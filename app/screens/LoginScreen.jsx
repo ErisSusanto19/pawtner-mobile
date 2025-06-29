@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 
 const LoginScreen = () => {
+    const navigation = useNavigation();
+    
     return (
         <View style={styles.container}>
         <Image
@@ -13,7 +16,7 @@ const LoginScreen = () => {
         <Text style={styles.title}>Welcome back!</Text>
         <Text style={styles.subtitle}>
             Login below or{' '}
-            <Text style={styles.linkText}>create an account</Text>
+            <Text style={styles.linkText} onPress={() => navigation.navigate('Register')}>create an account</Text>
         </Text>
 
         <TextInput
