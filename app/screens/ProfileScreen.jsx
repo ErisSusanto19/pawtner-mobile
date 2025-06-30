@@ -1,0 +1,235 @@
+import React from 'react';
+import { SafeAreaView, StyleSheet, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+
+const AccountMenuItem = ({ iconName, text }) => (
+  <TouchableOpacity style={styles.menuItem}>
+    <View style={styles.menuIconContainer}>
+      <Icon name={iconName} size={24} color="#5A4239" />
+    </View>
+    <Text style={styles.menuItemText}>{text}</Text>
+  </TouchableOpacity>
+);
+
+const ProfileScreen = () => {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.profileInfo}>
+            <View style={styles.profileImageContainer}>
+              <View style={styles.profileImagePlaceholder}>
+                <Icon name="person-circle-outline" size={80} color="#A9A9A9" />
+              </View>
+              <TouchableOpacity style={styles.cameraIconContainer}>
+                <Icon name="camera" size={16} color="#fff" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.name}>Olivia Bennett</Text>
+            <Text style={styles.email}>olivia.bennett@email.com</Text>
+            <TouchableOpacity style={styles.editButton}>
+              <Text style={styles.editButtonText}>Edit profile</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionTitle}>My Pets</Text>
+            <View style={styles.petsContainer}>
+              <View style={styles.petCard}>
+                <View style={styles.petImagePlaceholder}>
+                  <Icon name="paw" size={40} color="#778899" />
+                </View>
+                <Text style={styles.petName}>Buddy</Text>
+              </View>
+              <View style={styles.petCard}>
+                <View style={styles.petImagePlaceholder}>
+                  <Icon name="paw" size={40} color="#778899" />
+                </View>
+                <Text style={styles.petName}>Whiskers</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionTitle}>Activities</Text>
+            <View style={styles.activitiesContainer}>
+              <View style={styles.activityCard}>
+                <Text style={styles.activityNumber}>15</Text>
+                <Text style={styles.activityLabel}>Orders</Text>
+              </View>
+              <View style={styles.activityCard}>
+                <Text style={styles.activityNumber}>7</Text>
+                <Text style={styles.activityLabel}>Bookings</Text>
+              </View>
+              <View style={styles.activityCard}>
+                <Text style={styles.activityNumber}>$750</Text>
+                <Text style={styles.activityLabel}>Spent</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.sectionContainer}>
+            <Text style={styles.sectionTitle}>Account</Text>
+            <AccountMenuItem iconName="notifications-outline" text="Notifications" />
+            <AccountMenuItem iconName="settings-outline" text="Account Settings" />
+          </View>
+
+          <View style={{ height: 30 }} />
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F9F9F9',
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: 24,
+  },
+  logo: {
+    fontFamily: 'Besley-Bold',
+    fontSize: 28,
+    color: '#5A4239',
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  profileInfo: {
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  profileImageContainer: {
+    width: 100,
+    height: 100,
+    position: 'relative',
+  },
+  profileImagePlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#EAEAEA',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cameraIconContainer: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#E57373',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#F9F9F9',
+  },
+  name: {
+    fontFamily: 'Besley-Bold',
+    fontSize: 24,
+    color: '#333',
+    marginTop: 15,
+  },
+  email: {
+    fontFamily: 'Nunito-Regular',
+    fontSize: 16,
+    color: '#777',
+    marginTop: 4,
+    marginBottom: 15,
+  },
+  editButton: {
+    backgroundColor: '#E57373',
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    borderRadius: 25,
+  },
+  editButtonText: {
+    fontFamily: 'Nunito-Bold',
+    color: '#fff',
+    fontSize: 16,
+  },
+  // Style yang hilang ditambahkan
+  sectionContainer: {
+    marginTop: 30,
+  },
+  sectionTitle: {
+    fontFamily: 'Besley-Bold',
+    fontSize: 22,
+    color: '#5A4239',
+    marginBottom: 20,
+  },
+  petsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: 20,
+  },
+  petCard: {
+    alignItems: 'center',
+  },
+  petImagePlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  petName: {
+    fontFamily: 'Besley-Regular',
+    marginTop: 10,
+    fontSize: 16,
+    color: '#5A4239',
+  },
+  activities: { // Ini bisa dihapus jika semua section pakai sectionContainer
+    marginTop: 30,
+  },
+  activitiesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  activityCard: {
+    backgroundColor: '#DDE6ED',
+    padding: 15,
+    borderRadius: 15,
+    alignItems: 'center',
+    width: '31%',
+  },
+  activityNumber: {
+    fontFamily: 'Nunito-Bold',
+    fontSize: 20,
+    color: '#27374D',
+    marginBottom: 5,
+  },
+  activityLabel: {
+    fontFamily: 'Nunito-Regular',
+    fontSize: 14,
+    color: '#526D82',
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  menuIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  menuItemText: {
+    fontFamily: 'Besley-SemiBold',
+    fontSize: 18,
+    color: '#5A4239',
+  },
+});
+
+export default ProfileScreen;
