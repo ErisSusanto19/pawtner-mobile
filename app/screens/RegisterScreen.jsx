@@ -2,11 +2,11 @@ import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const RegisterScreen = () => {
+const RegisterScreen = ({ navigation }) => {
     return (
         <View style={styles.container}>
-        <TouchableOpacity style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#6f4e37" />
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#495057" />
         </TouchableOpacity>
 
         <Text style={styles.title}>Create an account</Text>
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#e9ecef',
         padding: 12,
         borderRadius: 8,
-        marginBottom: 14,
+        marginBottom: 26,
         fontSize: 14,
         borderWidth: 1,
         borderColor: '#adb5bd',
