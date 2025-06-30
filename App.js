@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import AppNavigator from "./app/navigation/AppNavigator";
 import { NavigationContainer } from '@react-navigation/native';
 
+import AppNavigator from "./app/navigation/AppNavigator";
 import SplashScreen from "./app/screens/SplashScreen";
 import LoginScreen from "./app/screens/LoginScreen";
 import RegisterScreen from "./app/screens/RegisterScreen";
