@@ -15,11 +15,12 @@
       "supportsTablet": true
     },
     "android": {
-      "adaptiveIcon": {
-      },
+      "adaptiveIcon": {},
       "edgeToEdgeEnabled": true
     },
-    "web": {
-    }
+    "web": {},
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
