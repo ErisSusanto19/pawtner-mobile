@@ -4,7 +4,7 @@ import { View, Text, StyleSheet } from "react-native";
 const ShopScreen = () => {
     return (
         <View style={styles.container}>
-        <Text>Profile Screen</Text>
+        <Text>Shop Screen</Text>
         </View>
     );
 };
