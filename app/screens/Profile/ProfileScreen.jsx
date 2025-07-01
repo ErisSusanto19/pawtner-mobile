@@ -1,5 +1,6 @@
 import React from 'react';
 import { SafeAreaView, StyleSheet, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 const AccountMenuItem = ({ iconName, text }) => (
@@ -11,7 +12,10 @@ const AccountMenuItem = ({ iconName, text }) => (
   </TouchableOpacity>
 );
 
+
 const ProfileScreen = () => {
+  const navigation = useNavigation();
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -22,14 +26,15 @@ const ProfileScreen = () => {
                 <Icon name="person-circle-outline" size={80} color="#A9A9A9" />
               </View>
               <TouchableOpacity style={styles.cameraIconContainer}>
-                <Icon name="camera" size={16} color="#fff" />
+                <Icon name="camera" size={16} color="#6F4E37" />
               </TouchableOpacity>
             </View>
             <Text style={styles.name}>Olivia Bennett</Text>
             <Text style={styles.email}>olivia.bennett@email.com</Text>
-            <TouchableOpacity style={styles.editButton}>
+            <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('EditProfileScreen')}>
               <Text style={styles.editButtonText}>Edit profile</Text>
             </TouchableOpacity>
+
           </View>
 
           <View style={styles.sectionContainer}>
