@@ -84,7 +84,7 @@ const ProfileScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F9F9F9',
+    backgroundColor: '#F8F9FA',
   },
   container: {
     flex: 1,
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: '#EAEAEA',
+    backgroundColor: '#F8F9FA',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -144,14 +144,14 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   editButton: {
-    backgroundColor: '#E57373',
+    backgroundColor: '#E98074',
     paddingVertical: 10,
     paddingHorizontal: 30,
     borderRadius: 25,
   },
   editButtonText: {
     fontFamily: 'Nunito_700Bold',
-    color: '#fff',
+    color: '#6F4E37',
     fontSize: 16,
   },
   sectionContainer: {
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: '#E9ECEF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 12,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: '#E9ECEF',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
