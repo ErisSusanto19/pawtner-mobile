@@ -1,5 +1,3 @@
-// app/screens/Home/HomeScreen.jsx
-
 import React, { useState, useCallback } from "react";
 import {
   StyleSheet,
@@ -17,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
 
 const { width } = Dimensions.get("window");
-const CONTENT_WIDTH = width - 48;
+const CONTENT_WIDTH = width - 40;
 
 const colors = {
   appBackground: "#F8F9FA",
@@ -31,7 +29,6 @@ const colors = {
   iconBrown: "#6F4E37",
 };
 
-// --- Dummy Data ---
 const dummyFeaturedProducts = [
   { id: "1" },
   { id: "2" },
@@ -64,7 +61,10 @@ const HomeScreenHeader = () => (
     <View style={styles.carouselPlaceholder} />
 
     <View style={styles.emergencyContainer}>
-      <View>
+      <View
+        style={styles.emergencyTexts}
+      >
+        <Text style={styles.emergencyTitle}>🚨🚑🐾</Text>
         <Text style={styles.emergencyTitle}>Emergency Help</Text>
         <Text style={styles.emergencySubtitle}>
           Find nearby 24/7 available pet care
@@ -80,7 +80,7 @@ const HomeScreenHeader = () => (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 15 }}
+        contentContainerStyle={{ gap: 20 }}
       >
         {dummyNearbyServices.map((item) => (
           <View key={item.id} style={styles.nearbyServiceCard} />
@@ -192,9 +192,9 @@ const styles = StyleSheet.create({
   carouselPlaceholder: {
     height: 200,
     borderRadius: 10,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.secondaryText,
-    backgroundColor: "#E9ECEF",
+    backgroundColor: colors.placeholderGray,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
@@ -203,17 +203,23 @@ const styles = StyleSheet.create({
   // Emergency Help Banner
   emergencyContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "space-evenly",
     alignItems: "center",
-    backgroundColor: "#C3D3E0",
+    backgroundColor: colors.emergencyBackground,
     borderRadius: 10,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 15,
     marginBottom: 20,
     marginHorizontal: -5,
   },
+  emergencyTexts: {
+    flex: 1,
+    alignItems: "flex-start",
+    flexWrap: "wrap",
+    paddingRight: 15,
+  },
   emergencyTitle: {
-    fontFamily: "Besley_800ExtraBold",
+    fontFamily: "Besley_500Medium",
     fontSize: 22,
     color: colors.primaryText,
   },
@@ -226,7 +232,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderRadius: 6,
     paddingVertical: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
   },
   findNowButtonText: {
     fontFamily: "Nunito_700Bold",
@@ -238,23 +244,27 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   sectionHeader: {
-    fontSize: 28,
-    fontFamily: "Besley_800ExtraBold",
+    fontSize: 22,
+    fontFamily: "Besley_500Medium",
     color: colors.primaryText,
-    marginBottom: 16,
+    marginBottom: 15,
   },
   // Nearby Service Card (Placeholder)
   nearbyServiceCard: {
     width: 180,
     height: 130,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.secondaryText,
     backgroundColor: colors.placeholderGray,
   },
   // Featured Product Grid (Placeholder)
   featuredProductCard: {
-    width: (CONTENT_WIDTH - 15) / 2,
+    width: (CONTENT_WIDTH - 25) / 2,
     height: 130,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.secondaryText,
     backgroundColor: colors.placeholderGray,
     marginBottom: 15,
   },
