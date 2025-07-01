@@ -153,15 +153,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   listContentContainer: {
-    paddingHorizontal: 25,
+    paddingHorizontal: 20,
     paddingBottom: 30,
   },
   greetingContainer: {
-    marginBottom: 10,
+    marginTop: 20,
+    marginBottom: 20,
   },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
-    fontSize: 24,
+    fontSize: 26,
     color: colors.primaryText,
   },
   greetingSubheader: {
@@ -174,10 +175,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.searchBarBackground,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
+    elevation: 2,
     borderColor: colors.secondaryText,
-    height: 45,
+    height: 48,
     paddingHorizontal: 15,
     marginBottom: 20,
   },
@@ -186,7 +188,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Nunito_400Regular",
     color: colors.secondaryText,
-    marginLeft: 8,
+    marginLeft: 10,
   },
   // Carousel Placeholder
   carouselPlaceholder: {
