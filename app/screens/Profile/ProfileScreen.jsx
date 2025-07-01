@@ -72,8 +72,10 @@ const ProfileScreen = () => {
             <Text style={styles.sectionTitle}>Account</Text>
             <AccountMenuItem iconName="notifications-outline" text="Notifications" />
             <AccountMenuItem iconName="settings-outline" text="Account Settings" />
+            <TouchableOpacity style={styles.buttonLogout}>
+              <Text style={styles.editButtonText}>Logout</Text>
+            </TouchableOpacity>
           </View>
-
           <View style={{ height: 30 }} />
         </ScrollView>
       </View>
@@ -148,6 +150,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 30,
     borderRadius: 25,
+  },
+  buttonLogout : {
+    backgroundColor: '#E98074',
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    borderRadius: 25,
+    alignSelf: "center",
+    marginTop: 20
   },
   editButtonText: {
     fontFamily: 'Nunito_700Bold',
