@@ -9,7 +9,7 @@ const SplashScreen = () => {
                 <Text style={styles.bookBuyAnd}>— smarter with</Text>
             </View>
             <Image
-                source={require('../../assets/pawtner-logo.png')}
+                source={require('../../../assets/pawtner-logo.png')}
                 style={styles.pawtnerLogoIcon}
                 resizeMode="contain"
             />
