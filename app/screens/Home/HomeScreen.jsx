@@ -70,7 +70,7 @@ const HomeScreenHeader = () => (
           Find nearby 24/7 available pet care
         </Text>
       </View>
-      <TouchableOpacity style={styles.findNowButton}>
+      <TouchableOpacity style={styles.findNowButton} onPress={() => console.log("Find Now Pressed")}>
         <Text style={styles.findNowButtonText}>Find now</Text>
       </TouchableOpacity>
     </View>
