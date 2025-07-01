@@ -17,10 +17,10 @@ import {
   useFonts,
 } from "@expo-google-fonts/nunito";
 import AppNavigator from "./app/navigation/AppNavigator";
-import SplashScreen from "./app/screens/SplashScreen";
-// import LoginScreen from "./app/screens/LoginScreen";
-// import RegisterScreen from "./app/screens/RegisterScreen";
-// import VerifyCodeScreen from "./app/screens/VerifyCodeScreen";
+import SplashScreen from "./app/screens/Splash/SplashScreen";
+// import LoginScreen from "./app/screens/Login/LoginScreen";
+// import RegisterScreen from "./app/screens/Register/RegisterScreen";
+// import VerifyCodeScreen from "./app/screens/Verification/VerifyCodeScreen";
 
 ExpoSplashScreen.preventAutoHideAsync();
 

@@ -1,18 +1,17 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
-import HomeScreen from "../screens/HomeScreen";
-import ShopScreen from "../screens/ShopScreen";
-import MenuScreen from "../screens/MenuScreen";
-import PawAiScreen from "../screens/PawAiScreen";
-import ProfileScreen from "../screens/ProfileScreen";
+import HomeScreen from "../screens/Home/HomeScreen";
+import ShopScreen from "../screens/Shop/ShopScreen";
+import MenuScreen from "../screens/Menu/MenuScreen";
+import PawAiScreen from "../screens/PawAI/PawAiScreen";
+import ProfileScreen from "../screens/Profile/ProfileScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ShopIcon from "../components/icons/ShopIcon";
 import MenuIcon from "../components/icons/MenuIcon";
 import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
-import { Nunito_700Bold } from "@expo-google-fonts/nunito";
 
 const Tab = createBottomTabNavigator();
 
@@ -37,8 +36,8 @@ const BottomTabNavigator = () => {
         tabBarInactiveTintColor: "#6F4E37",
         headerShown: false,
         tabBarStyle: {
-          paddingBottom: 5,
-          height: 60,
+          paddingBottom: 0,
+          height: 75,
         },
         tabBarLabelStyle: {
           fontFamily: "Nunito_700Bold",

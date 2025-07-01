@@ -8,7 +8,7 @@ const LoginScreen = () => {
     return (
         <View style={styles.container}>
         <Image
-            source={require('../../assets/pawtner-logo.png')}
+            source={require('../../../assets/pawtner-logo.png')}
             style={styles.logo}
             resizeMode="contain"
         />
