@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   logo: {
-    fontFamily: 'Besley-Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 28,
     color: '#5A4239',
   },
@@ -131,13 +131,13 @@ const styles = StyleSheet.create({
     borderColor: '#F9F9F9',
   },
   name: {
-    fontFamily: 'Besley-Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 24,
     color: '#333',
     marginTop: 15,
   },
   email: {
-    fontFamily: 'Nunito-Regular',
+    fontFamily: 'Nunito_400Regular',
     fontSize: 16,
     color: '#777',
     marginTop: 4,
@@ -150,16 +150,15 @@ const styles = StyleSheet.create({
     borderRadius: 25,
   },
   editButtonText: {
-    fontFamily: 'Nunito-Bold',
+    fontFamily: 'Nunito_700Bold',
     color: '#fff',
     fontSize: 16,
   },
-  // Style yang hilang ditambahkan
   sectionContainer: {
     marginTop: 30,
   },
   sectionTitle: {
-    fontFamily: 'Besley-Bold',
+    fontFamily: 'Besley_700Bold',
     fontSize: 22,
     color: '#5A4239',
     marginBottom: 20,
@@ -181,12 +180,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   petName: {
-    fontFamily: 'Besley-Regular',
+    fontFamily: 'Besley_400Regular',
     marginTop: 10,
     fontSize: 16,
     color: '#5A4239',
   },
-  activities: { // Ini bisa dihapus jika semua section pakai sectionContainer
+  activities: {
     marginTop: 30,
   },
   activitiesContainer: {
@@ -201,13 +200,13 @@ const styles = StyleSheet.create({
     width: '31%',
   },
   activityNumber: {
-    fontFamily: 'Nunito-Bold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 20,
     color: '#27374D',
     marginBottom: 5,
   },
   activityLabel: {
-    fontFamily: 'Nunito-Regular',
+    fontFamily: 'Nunito_400Regular',
     fontSize: 14,
     color: '#526D82',
   },
@@ -226,7 +225,7 @@ const styles = StyleSheet.create({
     marginRight: 15,
   },
   menuItemText: {
-    fontFamily: 'Besley-SemiBold',
+    fontFamily: 'Besley_600SemiBold',
     fontSize: 18,
     color: '#5A4239',
   },
