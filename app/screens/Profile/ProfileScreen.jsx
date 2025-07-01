@@ -3,8 +3,8 @@ import { SafeAreaView, StyleSheet, View, Text, TouchableOpacity, ScrollView } fr
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 
-const AccountMenuItem = ({ iconName, text }) => (
-  <TouchableOpacity style={styles.menuItem}>
+const AccountMenuItem = ({ iconName, text, onPress }) => (
+  <TouchableOpacity style={styles.menuItem} onPress={onPress}>
     <View style={styles.menuIconContainer}>
       <Icon name={iconName} size={24} color="#5A4239" />
     </View>
@@ -75,8 +75,8 @@ const ProfileScreen = () => {
 
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Account</Text>
-            <AccountMenuItem iconName="notifications-outline" text="Notifications" />
-            <AccountMenuItem iconName="settings-outline" text="Account Settings" />
+            <AccountMenuItem iconName="notifications-outline" text="Notifications" onPress={() => navigation.navigate("NotificationsSetting")}/>
+            <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/>
             <TouchableOpacity style={styles.buttonLogout}>
               <Text style={styles.editButtonText}>Logout</Text>
             </TouchableOpacity>
