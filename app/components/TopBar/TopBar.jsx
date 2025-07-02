@@ -35,6 +35,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 20,
+    marginBottom: 20,
   },
   logo: {
     width: 127,

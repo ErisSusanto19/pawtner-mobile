@@ -1,75 +1,43 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
+import { View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import * as ExpoSplashScreen from "expo-splash-screen";
-import {
-  Besley_400Regular,
-  Besley_500Medium,
-  Besley_600SemiBold,
-  Besley_700Bold,
-  Besley_800ExtraBold,
-} from "@expo-google-fonts/besley";
+import { useFonts } from "expo-font";
+import { Ionicons } from "@expo/vector-icons";
 
-import {
-  Nunito_400Regular,
-  Nunito_500Medium,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  useFonts,
-} from "@expo-google-fonts/nunito";
 import AppNavigator from "./app/navigation/AppNavigator";
-import SplashScreen from "./app/screens/Splash/SplashScreen";
-// import LoginScreen from "./app/screens/Login/LoginScreen";
-// import RegisterScreen from "./app/screens/Register/RegisterScreen";
-// import VerifyCodeScreen from "./app/screens/Verification/VerifyCodeScreen";
 
 ExpoSplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const [isShowSplash, setIsShowSplash] = useState(true);
-
-  const [fontsLoaded] = useFonts({
-    Besley_400Regular,
-    Besley_500Medium,
-    Besley_600SemiBold,
-    Besley_700Bold,
-    Besley_800ExtraBold,
-    Nunito_400Regular,
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
+  const [fontsLoaded, fontError] = useFonts({
+    Besley_400Regular: require("./assets/fonts/Besley-Regular.ttf"),
+    Besley_500Medium: require("./assets/fonts/Besley-Medium.ttf"),
+    Besley_600SemiBold: require("./assets/fonts/Besley-SemiBold.ttf"),
+    Besley_700Bold: require("./assets/fonts/Besley-Bold.ttf"),
+    Besley_800ExtraBold: require("./assets/fonts/Besley-ExtraBold.ttf"),
+    Nunito_400Regular: require("./assets/fonts/Nunito-Regular.ttf"),
+    Nunito_500Medium: require("./assets/fonts/Nunito-Medium.ttf"),
+    Nunito_600SemiBold: require("./assets/fonts/Nunito-SemiBold.ttf"),
+    Nunito_700Bold: require("./assets/fonts/Nunito-Bold.ttf"),
+    ...Ionicons.font,
   });
 
-  useEffect(() => {
-    const hideNativeSplash = async () => {
-      if (fontsLoaded) {
-        await ExpoSplashScreen.hideAsync();
-      }
-    };
-
-    hideNativeSplash();
-
-    const timer = setTimeout(() => {
-      setIsShowSplash(false);
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [fontsLoaded]);
-
   const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded && !isShowSplash) {
-      setIsShowSplash(false);
+    if (fontsLoaded || fontError) {
+      await ExpoSplashScreen.hideAsync();
     }
-  }, [fontsLoaded, isShowSplash]);
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
 
   return (
-    <>
-      {isShowSplash && fontsLoaded ? (
-        <SplashScreen />
-      ) : (
-        <NavigationContainer onReady={onLayoutRootView}>
-          <AppNavigator />
-        </NavigationContainer>
-      )}
-    </>
+    <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
+      <NavigationContainer>
+        <AppNavigator />
+      </NavigationContainer>
+    </View>
   );
 }
