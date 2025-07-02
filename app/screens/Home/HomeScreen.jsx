@@ -51,16 +51,17 @@ const HomeScreenHeader = () => (
     <View style={styles.carouselPlaceholder} />
 
     <View style={styles.emergencyContainer}>
-      <View
-        style={styles.emergencyTexts}
-      >
+      <View style={styles.emergencyTexts}>
         <Text style={styles.emergencyTitle}>🚨🚑🐾</Text>
         <Text style={styles.emergencyTitle}>Emergency Help</Text>
         <Text style={styles.emergencySubtitle}>
           Find nearby 24/7 available pet care
         </Text>
       </View>
-      <TouchableOpacity style={styles.findNowButton} onPress={() => console.log("Find Now Pressed")}>
+      <TouchableOpacity
+        style={styles.findNowButton}
+        onPress={() => console.log("Find Now Pressed")}
+      >
         <Text style={styles.findNowButtonText}>Find now</Text>
       </TouchableOpacity>
     </View>
@@ -91,7 +92,7 @@ export default function HomeScreen({ navigation }) {
   };
 
   const handleCartPress = () => {
-    // navigation.navigate("Cart");
+    navigation.navigate("Cart");
     console.log("Navigate to Cart");
   };
 
