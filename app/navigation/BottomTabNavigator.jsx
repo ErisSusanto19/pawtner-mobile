@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useNavigation, useIsFocused } from "@react-navigation/native";
 import { TouchableOpacity, View } from "react-native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import HomeScreen from "../screens/Home/HomeScreen";
 import ShopScreen from "../screens/Shop/ShopScreen";
@@ -9,6 +10,7 @@ import MenuScreen from "../screens/Menu/MenuScreen";
 import PawAiScreen from "../screens/PawAI/PawAiScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
 import PawscriptionModal from "../screens/Menu/PawscriptionModal";
+import ProductScreen from "../screens/Product/ProductScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ShopIcon from "../components/icons/ShopIcon";
@@ -18,6 +20,16 @@ import ProfileIcon from "../components/icons/ProfileIcon";
 
 const Tab = createBottomTabNavigator();
 const DummyMenuComponent = () => null;
+const Stack = createNativeStackNavigator();
+
+const ShopStack = () => {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="ShopScreen" component={ShopScreen} />
+      <Stack.Screen name="ProductScreen" component={ProductScreen} />
+    </Stack.Navigator>
+  );
+}
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
@@ -77,7 +89,7 @@ const BottomTabNavigator = () => {
         })}
       >
         <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen name="Shop" component={ShopScreen} />
+        <Tab.Screen name="Shop" component={ShopStack} />
         {/* <Tab.Screen name="Menu" component={MenuScreen} /> */}
         <Tab.Screen
           name="Menu"

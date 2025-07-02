@@ -106,7 +106,6 @@ const mockData = [
   },
 ];
 
-// Komponen Header untuk FlatList (termasuk filter dan sorting)
 const ShopScreenHeader = ({ activeFilter, setActiveFilter }) => (
   <>
     <View style={styles.greetingContainer}>
