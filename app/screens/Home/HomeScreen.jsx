@@ -1,17 +1,7 @@
 import React, { useState, useCallback } from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Dimensions,
-  FlatList,
-  RefreshControl,
-  SafeAreaView,
-} from "react-native";
+import { StyleSheet, View, Text, ScrollView, TextInput, TouchableOpacity, Dimensions, FlatList, RefreshControl, SafeAreaView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
 import TopBar from "../../components/TopBar/TopBar";
 
 const { width } = Dimensions.get("window");

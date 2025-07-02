@@ -28,15 +28,16 @@ const colors = {
 
 // --- Dummy Data ---
 const mockData = [
-    { id: '1', name: 'Full Grooming', price: '$80', image: require('../../../assets/food-puppy.png') },
-    { id: '2', name: 'Bath & Brush', price: '$50', image: require('../../../assets/food-puppy.png') },
-    { id: '3', name: 'Full Grooming', price: '$80', image: require('../../../assets/food-puppy.png') },
-    { id: '4', name: 'Nail Clipping', price: '$25', image: require('../../../assets/food-puppy.png') },
-    { id: '5', name: 'Nail Clipping', price: '$25', image: require('../../../assets/food-puppy.png') },
-    { id: '6', name: 'Nail Clipping', price: '$25', image: require('../../../assets/food-puppy.png') },
+    { id: '1', name: 'Premium Dog Food', price: 80.00, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '2', name: 'Bath & Brush', price: 50.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '3', name: 'Full Grooming', price: 80.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '4', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '5', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
 ];
 
-// Komponen Header untuk FlatList (termasuk filter dan sorting)
 const ShopScreenHeader = ({ activeFilter, setActiveFilter }) => (
     <>
         <View style={styles.greetingContainer}>
@@ -71,13 +72,12 @@ const ShopScreenHeader = ({ activeFilter, setActiveFilter }) => (
     </>
 );
 
-// Komponen untuk setiap kartu produk
-const ProductCard = ({ item }) => (
-    <View style={styles.cardContainer}>
+const ProductCard = ({ item, onPress }) => (
+    <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
         <Image source={item.image} style={styles.cardImage} />
         <Text style={styles.cardTitle}>{item.name}</Text>
-        <Text style={styles.cardPrice}>{item.price}</Text>
-    </View>
+        <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+    </TouchableOpacity>
 );
 
 
@@ -98,6 +98,10 @@ const ShopScreen = ({ navigation }) => {
         }, 2000);
     }, []);
 
+    const handleProductPress = (product) => {
+        navigation.navigate('ProductScreen', { product: product })
+    }
+
     return (
         <SafeAreaView style={styles.container} >
             <View style={styles.topBarWrapper}>
@@ -108,7 +112,12 @@ const ShopScreen = ({ navigation }) => {
             </View>
             <FlatList
                 data={mockData}
-                renderItem={({ item }) => <ProductCard item={item} />}
+                renderItem={({ item }) => 
+                <ProductCard 
+                item={item} 
+                onPress={() => handleProductPress(item)}
+                />
+            }
                 keyExtractor={item => item.id}
                 numColumns={2}
                 ListHeaderComponent={<ShopScreenHeader activeFilter={activeFilter} setActiveFilter={setActiveFilter} />}

@@ -1,14 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  SafeAreaView,
-  Pressable,
-  Button,
-} from "react-native";
+import { View, Text, StyleSheet, Modal, TouchableOpacity, SafeAreaView, Pressable } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome5";
 
 const MenuItem = ({ iconName, text, onPress }) => (
