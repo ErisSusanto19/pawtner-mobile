@@ -1,14 +1,5 @@
 import React, { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  FlatList,
-  TouchableOpacity,
-  Image,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, View, Text, Image, ScrollView, TextInput, TouchableOpacity, Dimensions, FlatList, RefreshControl, SafeAreaView } from "react-native";
 import TopBar from "../../components/TopBar/TopBar";
 import Ionicons from "react-native-vector-icons/Ionicons";
 
@@ -159,15 +150,18 @@ const ProductCard = ({ item, onPress }) => (
 
 const ShopScreen = ({ navigation }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeFilter, setActiveFilter] = useState("Services");
+  const [activeFilter, setActiveFilter] = useState("Products");
 
   const handleNotificationPress = () => {
+    // navigation.navigate("Notifications");
     console.log("Navigate to Notifications");
   };
+
   const handleCartPress = () => {
     navigation.navigate("Cart");
     console.log("Navigate to Cart");
   };
+
   const onRefresh = useCallback(() => {
     setIsRefreshing(true);
     setTimeout(() => {
@@ -202,8 +196,14 @@ const ShopScreen = ({ navigation }) => {
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContentContainer}
-        onRefresh={onRefresh}
-        refreshing={isRefreshing}
+        refreshControl={
+                  <RefreshControl
+                    refreshing={isRefreshing}
+                    onRefresh={onRefresh}
+                    colors={[colors.accent]}
+                    tintColor={colors.accent}
+                    />
+        }
       />
     </SafeAreaView>
   );
