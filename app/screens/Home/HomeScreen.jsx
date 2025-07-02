@@ -157,12 +157,12 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   greetingContainer: {
-    marginTop: 20,
-    marginBottom: 20,
+    marginTop: 10,
+    marginBottom: 10,
   },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
-    fontSize: 26,
+    fontSize: 24,
     color: colors.primaryText,
   },
   greetingSubheader: {

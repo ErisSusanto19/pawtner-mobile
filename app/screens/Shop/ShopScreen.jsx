@@ -226,11 +226,11 @@ const styles = StyleSheet.create({
   },
   greetingContainer: {
     marginTop: 10,
-    marginBottom: 20,
+    marginBottom: 10,
   },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
-    fontSize: 26,
+    fontSize: 24,
     color: colors.primaryText,
   },
   searchBarContainer: {
