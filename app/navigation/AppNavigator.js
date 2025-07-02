@@ -7,6 +7,8 @@ import RegisterScreen from "../screens/Register/RegisterScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
 import EditProfileScreen from "../screens/Profile/EditProfileScreen";
 import NotificationsSetting from "../screens/Setting/NotificationsSetting";
+import ShopScreen from "../screens/Shop/ShopScreen";
+import ProductScreen from "../screens/Product/ProductScreen";
 import MyOrdersScreen from "../screens/Orders/MyOrdersScreen";
 import MyBookingsScreen from "../screens/Bookings/MyBookingsScreen";
 import CartScreen from "../screens/Cart/CartScreen";
@@ -24,8 +26,8 @@ const AppNavigator = () => {
         name="NotificationsSetting"
         component={NotificationsSetting}
       />
-      <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
+      <Stack.Screen name="ShopScreen" component={ShopScreen} />
+      <Stack.Screen name="ProductScreen" component={ProductScreen} />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
     </Stack.Navigator>
