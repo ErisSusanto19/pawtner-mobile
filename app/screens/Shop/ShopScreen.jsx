@@ -1,9 +1,18 @@
 import React, { useState, useCallback } from "react";
-import { StyleSheet, View, Text, Image, ScrollView, TextInput, TouchableOpacity, Dimensions, FlatList, RefreshControl, SafeAreaView } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  RefreshControl,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import TopBar from "../../components/TopBar/TopBar";
-import Ionicons from "react-native-vector-icons/Ionicons";
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
-// Palet warna dari kode Anda
 const colors = {
   appBackground: "#F8F9FA",
   primaryText: "#495057",
@@ -11,134 +20,22 @@ const colors = {
   searchBarBackground: "#E9ECEF",
   activeFilterBackground: "#E98074",
   inactiveFilterBackground: "#E9ECEF",
-  white: "#FFFFFF",
+  white: '#FFFFFF',
   accent: "#E98074",
   buttonText: "#6F4E37",
   iconBrown: "#6F4E37",
 };
 
-// --- Dummy Data ---
 const mockData = [
-  {
-    id: "1",
-    name: "Premium Dog Food",
-    price: 80.0,
-    image: require("../../../assets/premium-dog-food.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "2",
-    name: "Bath & Brush",
-    price: 50.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "3",
-    name: "Full Grooming",
-    price: 80.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "4",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "5",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "6",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "6",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
-  {
-    id: "6",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-  },
+    { id: '1', name: 'Premium Dog Food', price: 80.00, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '2', name: 'Bath & Brush', price: 50.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '3', name: 'Full Grooming', price: 80.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '4', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '5', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '7', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '8', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
 ];
-
-const ShopScreenHeader = ({ activeFilter, setActiveFilter }) => (
-  <>
-    <View style={styles.greetingContainer}>
-      <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
-    </View>
-
-    <View style={styles.searchBarContainer}>
-      <Ionicons name="search-outline" size={20} color={colors.secondaryText} />
-      <TextInput
-        style={styles.searchInput}
-        placeholder="dry foods, toys, obedience, grooming, etc..."
-        placeholderTextColor={colors.secondaryText}
-      />
-    </View>
-
-    <View style={styles.filterContainer}>
-      {["All", "Products", "Services"].map((item) => (
-        <TouchableOpacity
-          key={item}
-          style={[
-            styles.filterButton,
-            activeFilter === item
-              ? styles.activeFilterButton
-              : styles.inactiveFilterButton,
-          ]}
-          onPress={() => setActiveFilter(item)}
-        >
-          <Text
-            style={
-              activeFilter === item
-                ? styles.activeFilterText
-                : styles.inactiveFilterText
-            }
-          >
-            {item}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-
-    <TouchableOpacity style={styles.sortContainer}>
-      <Text style={styles.sortText}>Name A-Z</Text>
-      <Ionicons name="swap-vertical" size={18} color={colors.primaryText} />
-    </TouchableOpacity>
-  </>
-);
 
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
@@ -159,7 +56,6 @@ const ShopScreen = ({ navigation }) => {
 
   const handleCartPress = () => {
     navigation.navigate("Cart");
-    console.log("Navigate to Cart");
   };
 
   const onRefresh = useCallback(() => {
@@ -175,12 +71,42 @@ const ShopScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.topBarWrapper}>
+      <View style={styles.headerContainer}>
         <TopBar
           onNotificationPress={handleNotificationPress}
           onCartPress={handleCartPress}
         />
+        <View style={styles.greetingContainer}>
+            <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
+        </View>
+
+        <View style={styles.searchBarContainer}>
+            <Ionicons name="search-outline" size={20} color={colors.secondaryText} />
+            <TextInput
+                style={styles.searchInput}
+                placeholder="dry foods, toys, obedience, grooming, etc..."
+                placeholderTextColor={colors.secondaryText}
+            />
+        </View>
+
+        <View style={styles.filterContainer}>
+            {['All', 'Products', 'Services'].map((item) => (
+                <TouchableOpacity
+                    key={item}
+                    style={[styles.filterButton, activeFilter === item ? styles.activeFilterButton : styles.inactiveFilterButton]}
+                    onPress={() => setActiveFilter(item)}
+                >
+                    <Text style={activeFilter === item ? styles.activeFilterText : styles.inactiveFilterText}>{item}</Text>
+                </TouchableOpacity>
+            ))}
+        </View>
+        
+        <TouchableOpacity style={styles.sortContainer}>
+            <Text style={styles.sortText}>Name A-Z</Text>
+            <Ionicons name="swap-vertical" size={18} color={colors.primaryText} />
+        </TouchableOpacity>
       </View>
+      
       <FlatList
         data={mockData}
         renderItem={({ item }) => (
@@ -188,21 +114,15 @@ const ShopScreen = ({ navigation }) => {
         )}
         keyExtractor={(item) => item.id}
         numColumns={2}
-        ListHeaderComponent={
-          <ShopScreenHeader
-            activeFilter={activeFilter}
-            setActiveFilter={setActiveFilter}
-          />
-        }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContentContainer}
         refreshControl={
-                  <RefreshControl
-                    refreshing={isRefreshing}
-                    onRefresh={onRefresh}
-                    colors={[colors.accent]}
-                    tintColor={colors.accent}
-                    />
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
         }
       />
     </SafeAreaView>
@@ -216,13 +136,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
-  topBarWrapper: {
+  headerContainer: {
     paddingHorizontal: 20,
     backgroundColor: colors.appBackground,
-  },
-  listContentContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 30,
   },
   greetingContainer: {
     marginTop: 10,
@@ -291,6 +207,10 @@ const styles = StyleSheet.create({
   sortText: {
     fontFamily: "Nunito_600SemiBold",
     color: colors.primaryText,
+  },
+  // List specific styles
+  listContentContainer: {
+      paddingHorizontal: 12, // Adjusted for card margin
   },
   cardContainer: {
     flex: 1,
