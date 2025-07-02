@@ -89,6 +89,15 @@ const CartScreen = ({ navigation }) => {
     );
   };
 
+  const handleCheckout = () => {
+    const checkedItems = cartItems.filter((item) => item.checked);
+    navigation.navigate("Checkout", {
+      items: checkedItems,
+      subtotal: subtotal,
+      shipping: currentShipping,
+    });
+  };
+
   const toggleCheckbox = (id) => {
     setCartItems(
       cartItems.map((item) => {
@@ -223,6 +232,7 @@ const CartScreen = ({ navigation }) => {
               isCheckoutDisabled && styles.disabledCheckoutButton,
             ]}
             disabled={isCheckoutDisabled}
+            onPress={handleCheckout}
           >
             <Text style={styles.checkoutButtonText}>Buy</Text>
           </TouchableOpacity>
