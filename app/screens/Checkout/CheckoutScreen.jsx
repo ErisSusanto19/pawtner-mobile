@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   View,
   Text,
@@ -6,23 +6,32 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 const colors = {
-  background: '#F8F9FA',
-  textPrimary: '#495057',
-  textSecondary: '#6F4E37',
-  textMuted: '#ADB5BD',
-  accent: '#E98074',
-  cardBg: '#E0E6EB',
-  iconGray: '#5A4239',
+  background: "#F8F9FA",
+  textPrimary: "#495057",
+  textSecondary: "#6F4E37",
+  textMuted: "#ADB5BD",
+  accent: "#E98074",
+  cardBg: "#E0E6EB",
+  iconGray: "#5A4239",
 };
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
 
   const total = subtotal + shipping;
+
+  const handleFinalCheckout = () => {
+    const mockOrderNumber = "123456789";
+
+    navigation.replace("OrderSuccess", {
+      orderNumber: mockOrderNumber,
+      totalAmount: total,
+    });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -43,7 +52,7 @@ const CheckoutScreen = ({ route, navigation }) => {
           {/* Order Summary */}
           <Text style={styles.sectionTitle}>Order Summary</Text>
           <View style={styles.orderSummaryContainer}>
-            {items.map(item => (
+            {items.map((item) => (
               <View key={item.id} style={styles.orderItem}>
                 <View>
                   <Text style={styles.itemName}>
@@ -111,7 +120,7 @@ const CheckoutScreen = ({ route, navigation }) => {
       </ScrollView>
       {/* Checkout Button */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.checkoutButton}>
+        <TouchableOpacity style={styles.checkoutButton} onPress={handleFinalCheckout}>
           <Text style={styles.checkoutButtonText}>Checkout</Text>
         </TouchableOpacity>
       </View>
@@ -125,23 +134,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 20,
   },
   backButton: {
-    backgroundColor: '#EDEDED',
+    backgroundColor: "#EDEDED",
     width: 40,
     height: 40,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTitle: {
-    fontFamily: 'Besley_700Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 28,
     color: colors.textPrimary,
   },
@@ -149,7 +158,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   sectionTitle: {
-    fontFamily: 'Besley_600SemiBold',
+    fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textPrimary,
     marginBottom: 20,
@@ -158,23 +167,23 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   orderItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: 15,
   },
   itemName: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textSecondary,
   },
   itemQuantity: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     fontSize: 14,
     color: colors.textMuted,
   },
   itemPrice: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textSecondary,
   },
@@ -182,29 +191,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardBg,
     borderRadius: 15,
     padding: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: 30,
   },
   addressDetails: {
     flex: 1,
   },
   addressLine: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textSecondary,
     marginBottom: 4,
   },
   changeLink: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.textPrimary,
-    textDecorationLine: 'underline',
+    textDecorationLine: "underline",
     marginBottom: 8,
   },
   addressCity: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     fontSize: 14,
     color: colors.textPrimary,
   },
@@ -212,26 +221,26 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   paymentMethodContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 30,
   },
   paymentIconContainer: {
     width: 50,
     height: 50,
     borderRadius: 12,
-    backgroundColor: '#E9ECEF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "#E9ECEF",
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 15,
   },
   paymentText: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textSecondary,
   },
   paymentSubtext: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     fontSize: 14,
     color: colors.accent,
   },
@@ -241,33 +250,33 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 15,
   },
   finalTotalRow: {
     borderTopWidth: 1,
-    borderColor: '#C8CDD0',
+    borderColor: "#C8CDD0",
     paddingTop: 15,
     marginBottom: 0,
   },
   totalLabel: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
   },
   finalTotalLabel: {
-    fontFamily: 'Besley_700Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 22,
     color: colors.textSecondary,
   },
   totalValue: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textPrimary,
   },
   finalTotalValue: {
-    fontFamily: 'Besley_700Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 24,
     color: colors.textSecondary,
   },
@@ -278,12 +287,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     padding: 18,
     borderRadius: 15,
-    alignItems: 'center',
+    alignItems: "center",
   },
   checkoutButtonText: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
     fontSize: 18,
-    color: 'white',
+    color: "white",
   },
 });
 
