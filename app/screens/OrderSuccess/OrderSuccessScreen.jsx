@@ -36,7 +36,7 @@ const InfoRow = ({ iconName, title, value, valueColor }) => (
 );
 
 const OrderSuccessScreen = ({ route, navigation }) => {
-  const { orderNumber, totalAmount } = route.params;
+  const { orderData } = route.params;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -56,13 +56,13 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         <InfoRow
           iconName="pricetag-outline"
           title="Order Number"
-          value={orderNumber}
+          value={orderData.orderNumber}
           valueColor={colors.accent}
         />
         <InfoRow
           iconName="chatbox-ellipses-outline"
           title="Order Amount"
-          value={`Total: $${totalAmount.toFixed(2)}`}
+          value={`Total: $${orderData.total.toFixed(2)}`}
           valueColor={colors.accent}
         />
         <InfoRow
@@ -82,7 +82,7 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.detailsButton}
-          onPress={() => navigation.navigate("MyOrders")} // Assuming you have a MyOrders screen
+          onPress={() => navigation.replace("OrderDetails", { orderData })}
         >
           <Text style={styles.detailsButtonText}>Order details</Text>
         </TouchableOpacity>

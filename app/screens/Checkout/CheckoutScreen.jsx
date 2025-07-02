@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useOrders } from "../../context/OrderContext"; // <-- IMPORT THE HOOK
 
 const colors = {
   background: "#F8F9FA",
@@ -21,16 +22,35 @@ const colors = {
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
-
+  const { addOrder } = useOrders(); // <-- GET THE addOrder FUNCTION
   const total = subtotal + shipping;
 
   const handleFinalCheckout = () => {
-    const mockOrderNumber = "123456789";
+    // Create the full new order object
+    const newOrder = {
+      id: Date.now().toString(), // Unique ID for the new order
+      orderNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
+      orderDate: "July 26, 2024",
+      status: "Completed",
+      shippingAddress: "456 Oak Avenue, Anytown, CA 91234",
+      paymentMethod: "Credit Card ending in 1234",
+      items: items.map((item) => ({
+        ...item,
+        // Add images based on name for the details screen
+        image:
+          item.name === "Dog Food"
+            ? require("../../../assets/pawtner-logo.png")
+            : require("../../../assets/pawtner-logo.png"),
+      })),
+      total: total,
+      itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    };
 
-    navigation.replace("OrderSuccess", {
-      orderNumber: mockOrderNumber,
-      totalAmount: total,
-    });
+    // Add the new order to our global state
+    addOrder(newOrder);
+
+    // Navigate to the success screen, passing the new order data
+    navigation.replace("OrderSuccess", { orderData: newOrder });
   };
 
   return (
@@ -74,11 +94,12 @@ const CheckoutScreen = ({ route, navigation }) => {
           <Text style={styles.sectionTitle}>Shipping Address</Text>
           <View style={styles.card}>
             <View style={styles.addressDetails}>
-              <Text style={styles.addressLine}>123 Maple Street, Apt 4B</Text>
+              <Text style={styles.addressLine}>
+                456 Oak Avenue, Anytown, CA 91234
+              </Text>
               <TouchableOpacity>
                 <Text style={styles.changeLink}>Change</Text>
               </TouchableOpacity>
-              <Text style={styles.addressCity}>Anytown, CA 91234</Text>
             </View>
             <TouchableOpacity style={styles.editButton}>
               <Ionicons name="pencil" size={20} color={colors.textSecondary} />
@@ -120,7 +141,10 @@ const CheckoutScreen = ({ route, navigation }) => {
       </ScrollView>
       {/* Checkout Button */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.checkoutButton} onPress={handleFinalCheckout}>
+        <TouchableOpacity
+          style={styles.checkoutButton}
+          onPress={handleFinalCheckout}
+        >
           <Text style={styles.checkoutButtonText}>Checkout</Text>
         </TouchableOpacity>
       </View>

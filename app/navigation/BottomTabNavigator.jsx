@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { useNavigation, useIsFocused } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { TouchableOpacity, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -9,7 +9,6 @@ import ShopScreen from "../screens/Shop/ShopScreen";
 import MenuScreen from "../screens/Menu/MenuScreen";
 import PawAiScreen from "../screens/PawAI/PawAiScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
-import PawscriptionModal from "../screens/Menu/PawscriptionModal";
 import ProductScreen from "../screens/Product/ProductScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
@@ -29,31 +28,27 @@ const ShopStack = () => {
       <Stack.Screen name="ProductScreen" component={ProductScreen} />
     </Stack.Navigator>
   );
-}
+};
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
-  const [isPawscriptionVisible, setPawscriptionVisible] = useState(false);
-
   const navigation = useNavigation();
+
   const handleOpenMenu = () => setMenuVisible(true);
   const handleCloseMenu = () => setMenuVisible(false);
 
   const handlePawscriptionPress = () => {
     handleCloseMenu();
-    console.log("Action: Opening Pawscription Modal");
-    setTimeout(() => setPawscriptionVisible(true), 300);
   };
 
   const handleOrdersPress = () => {
     handleCloseMenu();
-    console.log("Action: Navigating to My Orders");
-    // navigation.navigate("MyOrders");
+    navigation.navigate("MyOrders");
   };
 
   const handleBookingsPress = () => {
     handleCloseMenu();
-    console.log("Action: Navigating to My Bookings");
+    console.log("Navigating to MyBookings");
     // navigation.navigate("MyBookings");
   };
 
@@ -90,7 +85,6 @@ const BottomTabNavigator = () => {
       >
         <Tab.Screen name="Home" component={HomeScreen} />
         <Tab.Screen name="Shop" component={ShopStack} />
-        {/* <Tab.Screen name="Menu" component={MenuScreen} /> */}
         <Tab.Screen
           name="Menu"
           component={DummyMenuComponent}
@@ -110,10 +104,6 @@ const BottomTabNavigator = () => {
         onPressMyBookings={handleBookingsPress}
         onPressPawscription={handlePawscriptionPress}
       />
-      {/* <PawscriptionModal
-        isVisible={isPawscriptionVisible}
-        onClose={() => setPawscriptionVisible(false)}
-      /> */}
     </View>
   );
 };
