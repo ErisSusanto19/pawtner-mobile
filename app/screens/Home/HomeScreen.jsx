@@ -164,6 +164,7 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.primaryText,
+    letterSpacing: 0,
   },
   greetingSubheader: {
     fontFamily: "Nunito_600SemiBold",
@@ -224,6 +225,7 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_500Medium",
     fontSize: 22,
     color: colors.primaryText,
+    letterSpacing: 0,
   },
   emergencySubtitle: {
     fontFamily: "Nunito_400Regular",
@@ -250,6 +252,7 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_500Medium",
     color: colors.primaryText,
     marginBottom: 15,
+    letterSpacing: 0,
   },
   // Nearby Service Card (Placeholder)
   nearbyServiceCard: {

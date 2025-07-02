@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
         letterSpacing: -0.7,
         lineHeight: 22,
         fontWeight: "700",
-        fontFamily: "Nunito-Bold",
+        fontFamily: "Nunito_700Bold",
         color: "#6f4e37",
         textAlign: "left",
         display: "flex",
