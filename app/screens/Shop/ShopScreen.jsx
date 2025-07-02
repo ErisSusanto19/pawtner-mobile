@@ -171,6 +171,7 @@ const ShopScreen = ({ navigation }) => {
     console.log("Navigate to Notifications");
   };
   const handleCartPress = () => {
+    navigation.navigate("Cart");
     console.log("Navigate to Cart");
   };
   const onRefresh = useCallback(() => {
@@ -181,7 +182,7 @@ const ShopScreen = ({ navigation }) => {
   }, []);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.topBarWrapper}>
         <TopBar
           onNotificationPress={handleNotificationPress}
