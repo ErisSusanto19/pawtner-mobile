@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Text, Image, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import TopBarProducts from '../../components/TopBar/TopBarProducts';
+import { useCart } from '../../context/CartContext';
 
 const colors = {
     primaryText: '#6F4E37',
@@ -30,18 +31,18 @@ const StarRating = ({ rating }) => {
 
 const ProductDetailScreen = ({ route, navigation }) => { 
     const { product } = route.params;
+    const { addToCart, cartItemCount } = useCart();
 
     const handleBackPress = () => navigation.goBack();
-    const handleCartPress = () => console.log("Cart button pressed");
+    const handleCartPress = () => navigation.navigate('Cart');
     const handleViewComments = () => console.log("Navigating to comments for product:", product.id);
 
     return (
         <SafeAreaView style={styles.safeArea}>
             <ScrollView style={styles.scrollContainer}>
-                <TopBarProducts onBackPress={handleBackPress} onCartPress={handleCartPress} />
+                <TopBarProducts onBackPress={handleBackPress} onCartPress={handleCartPress} cartItemCount={cartItemCount} />
 
                 <View style={styles.container}>
-                    {/* 2. Gunakan data dinamis */}
                     <Image
                         source={product.image} 
                         style={styles.productImage}
@@ -67,7 +68,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
                         </View>
                     </View>
 
-                    <TouchableOpacity style={styles.addButton}>
+                    <TouchableOpacity style={styles.addButton} onPress={() => addToCart(product)}>
                         <Text style={styles.addButtonText}>Add to cart</Text>
                     </TouchableOpacity>
                 </View>

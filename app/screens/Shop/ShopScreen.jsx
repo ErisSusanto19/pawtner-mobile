@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import TopBar from "../../components/TopBar/TopBar";
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useCart } from "../../context/CartContext";
 
 const colors = {
     appBackground: "#F8F9FA",
@@ -33,6 +34,8 @@ const productsData = [
     { id: 'p4', type: 'product', name: 'Food Puppy', price: 14.99, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
     { id: 'p5', type: 'product', name: 'Premium Dog Food', price: 29.99, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
     { id: 'p6', type: 'product', name: 'Food Puppy', price: 14.99, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
+    { id: 'p7', type: 'product', name: 'Whiskas', price: 29.99, image: require('../../../assets/whiskas.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
+    { id: 'p8', type: 'product', name: 'Whiskas', price: 14.99, image: require('../../../assets/whiskas.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
 ];
 
 const servicesData = [
@@ -45,11 +48,12 @@ const servicesData = [
 ]
 
 // This header component contains all the non-scrolling UI
-const ShopScreenHeader = ({ activeFilter, setActiveFilter, onNotificationPress, onCartPress }) => (
+const ShopScreenHeader = ({ activeFilter, setActiveFilter, onNotificationPress, onCartPress, cartItemCount }) => (
     <View style={styles.headerOuterContainer}>
         <TopBar
             onNotificationPress={onNotificationPress}
             onCartPress={onCartPress}
+            cartItemCount={cartItemCount}
         />
         <View style={styles.greetingContainer}>
             <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
@@ -94,6 +98,7 @@ const ProductCard = ({ item, onPress }) => (
 const ShopScreen = ({ navigation }) => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [activeFilter, setActiveFilter] = useState("All");
+    const { cartItemCount } = useCart();
 
     const displayedData = useMemo(() => {
         switch (activeFilter) {
@@ -137,6 +142,7 @@ const ShopScreen = ({ navigation }) => {
             setActiveFilter={setActiveFilter}
             onNotificationPress={handleNotificationPress}
             onCartPress={handleCartPress}
+            cartItemCount={cartItemCount}
         />
         
         <FlatList

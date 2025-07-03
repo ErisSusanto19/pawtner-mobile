@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { OrderProvider } from "./app/context/OrderContext";
 import { AuthProvider } from "./app/context/AuthContext";
 import RootNavigator from "./app/navigation/RootNavigator";
+import { CartProvider } from "./app/context/CartContext";
 
 ExpoSplashScreen.preventAutoHideAsync();
 
@@ -39,9 +40,11 @@ export default function App() {
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>
         <OrderProvider>
-          <NavigationContainer>
-            <RootNavigator />
-          </NavigationContainer>
+          <CartProvider>
+            <NavigationContainer>
+              <RootNavigator />
+            </NavigationContainer>
+          </CartProvider>
         </OrderProvider>
       </AuthProvider>
     </View>

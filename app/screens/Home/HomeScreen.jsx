@@ -12,8 +12,9 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
 import TopBar from "../../components/TopBar/TopBar";
+import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
+import { useCart } from "../../context/CartContext";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
@@ -41,7 +42,7 @@ const dummyFeaturedProducts = [
 
 const dummyNearbyServices = [{ id: "1" }, { id: "2" }, { id: "3" }];
 
-const HomeScreenHeader = () => (
+const HomeScreenHeader = ({ onFindNowPress }) => (
   <>
     <View style={styles.greetingContainer}>
       <Text style={styles.greetingHeader}>Hello, Olivia!</Text>
@@ -71,7 +72,7 @@ const HomeScreenHeader = () => (
       </View>
       <TouchableOpacity
         style={styles.findNowButton}
-        onPress={() => console.log("Find Now Pressed")}
+        onPress={(onFindNowPress)}
       >
         <Text style={styles.findNowButtonText}>Find now</Text>
       </TouchableOpacity>
@@ -96,9 +97,10 @@ const HomeScreenHeader = () => (
 
 export default function HomeScreen({ navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
+  const { cartItemCount } = useCart();
 
   const handleNotificationPress = () => {
-    // navigation.navigate("Notifications");
     console.log("Navigate to Notifications");
   };
 
@@ -106,6 +108,14 @@ export default function HomeScreen({ navigation }) {
     navigation.navigate("Cart");
     console.log("Navigate to Cart");
   };
+
+  const handleOpenEmergencyModal = () => {
+    setEmergencyModalVisible(true);
+  };
+
+  const handleCloseEmergencyModal = () => {
+    setEmergencyModalVisible(false);
+  }
 
   const onRefresh = useCallback(() => {
     setIsRefreshing(true);
@@ -120,6 +130,7 @@ export default function HomeScreen({ navigation }) {
         <TopBar
           onNotificationPress={handleNotificationPress}
           onCartPress={handleCartPress}
+          cartItemCount={cartItemCount}
         />
       </View>
 
@@ -128,7 +139,7 @@ export default function HomeScreen({ navigation }) {
         renderItem={() => <View style={styles.featuredProductCard} />}
         keyExtractor={(item) => item.id}
         numColumns={2}
-        ListHeaderComponent={HomeScreenHeader}
+        ListHeaderComponent={<HomeScreenHeader onFindNowPress={handleOpenEmergencyModal} />}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContentContainer}
         columnWrapperStyle={styles.columnWrapper}
@@ -140,6 +151,11 @@ export default function HomeScreen({ navigation }) {
             tintColor={colors.accent}
           />
         }
+      />
+
+      <EmergencyContactsModal 
+      isVisible={isEmergencyModalVisible}
+      onClose={handleCloseEmergencyModal}
       />
     </SafeAreaView>
   );

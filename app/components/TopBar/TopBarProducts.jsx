@@ -7,10 +7,12 @@ const colors = {
     textPrimary: "#495057",
     backButtonBackground: "#E9ECEF",
     backButtonIcon: "#495057",
+    badgeBackground: '#E98074',
+    badgeText: '#FFFFFF',
 };
 
 
-const TopBarProducts = ({ onBackPress, onCartPress }) => {
+const TopBarProducts = ({ onBackPress, onCartPress, cartItemCount }) => {
     return (
         <View style={styles.container}>
             <TouchableOpacity onPress={onBackPress} style={styles.backButton}>
@@ -19,8 +21,13 @@ const TopBarProducts = ({ onBackPress, onCartPress }) => {
 
             <Text style={styles.title}>Merchant Petshop</Text>
 
-            <TouchableOpacity onPress={onCartPress}>
+            <TouchableOpacity onPress={onCartPress} style={styles.cartItemContainer}>
                 <Ionicons name="cart-outline" size={28} color={colors.iconBrown} />
+                {cartItemCount > 0 && (
+                    <View style={styles.badgeContainer}>
+                        <Text style={styles.badgeText}>{cartItemCount}</Text>
+                    </View>
+                )}
             </TouchableOpacity>
         </View>
     )
@@ -37,6 +44,28 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         width: '100%',
         paddingTop: 30
+    },
+    cartIconContainer: {
+        position: 'relative',
+        padding: 5,
+    },
+    badgeContainer: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        backgroundColor: colors.badgeBackground,
+        borderRadius: 10,
+        width: 20,
+        height: 20,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#fff'
+    },
+    badgeText: {
+        color: colors.badgeText,
+        fontSize: 12,
+        fontWeight: 'bold',
     },
     backButton: {
         backgroundColor: colors.backButtonBackground, 
