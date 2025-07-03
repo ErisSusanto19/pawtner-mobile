@@ -17,6 +17,8 @@ import MenuIcon from "../components/icons/MenuIcon";
 import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
 
+import PawscriptionModal from "../screens/Menu/PawscriptionModal";
+
 const Tab = createBottomTabNavigator();
 const DummyMenuComponent = () => null;
 const Stack = createNativeStackNavigator();
@@ -35,6 +37,7 @@ const ShopStack = () => {
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
+  const [isPawscriptionVisible, setPawscriptionVisible] = useState(false)
   const navigation = useNavigation();
 
   const handleOpenMenu = () => setMenuVisible(true);
@@ -42,6 +45,9 @@ const BottomTabNavigator = () => {
 
   const handlePawscriptionPress = () => {
     handleCloseMenu();
+    setTimeout(() => {
+      setPawscriptionVisible(true);
+    }, 300);
   };
 
   const handleOrdersPress = () => {
@@ -105,6 +111,11 @@ const BottomTabNavigator = () => {
         onPressMyOrders={handleOrdersPress}
         onPressMyBookings={handleBookingsPress}
         onPressPawscription={handlePawscriptionPress}
+      />
+
+      <PawscriptionModal 
+      isVisible={isPawscriptionVisible}
+      onClose={() => setPawscriptionVisible(false)}
       />
     </View>
   );
