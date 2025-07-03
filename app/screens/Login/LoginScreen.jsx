@@ -11,12 +11,20 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../constants/colors";
+import ForgotPasswordModal from "../../components/modals/ForgotPasswordModal";
 
-// Dummy user data for login
+// --- Updated Dummy Data ---
 const DUMMY_USER = {
   email: "user@email.com",
   password: "password123",
   name: "Olivia Bennett",
+  is_verified: true, // <-- This user is verified
+};
+const UNVERIFIED_USER = {
+  email: "new@email.com",
+  password: "password123",
+  name: "New User",
+  is_verified: false, // <-- This user is not
 };
 
 const LoginScreen = () => {
@@ -24,16 +32,52 @@ const LoginScreen = () => {
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
+    useState(false);
 
   const handleLogin = () => {
-    if (
-      email.toLowerCase().trim() === DUMMY_USER.email &&
-      password === DUMMY_USER.password
+    const trimmedEmail = email.toLowerCase().trim();
+    let foundUser = null;
+
+    if (trimmedEmail === DUMMY_USER.email && password === DUMMY_USER.password) {
+      foundUser = DUMMY_USER;
+    } else if (
+      trimmedEmail === UNVERIFIED_USER.email &&
+      password === UNVERIFIED_USER.password
     ) {
-      login({ email: DUMMY_USER.email, name: DUMMY_USER.name });
+      foundUser = UNVERIFIED_USER;
+    }
+
+    if (foundUser) {
+      if (!foundUser.is_verified) {
+        Alert.alert(
+          "Account Not Verified",
+          "Please check your email and complete the verification process before logging in.",
+          [
+            { text: "OK" },
+            {
+              text: "Resend Code",
+              onPress: () =>
+                navigation.navigate("VerifyCode", {
+                  userEmail: foundUser.email,
+                }),
+            },
+          ]
+        );
+        return;
+      }
+      login({ email: foundUser.email, name: foundUser.name });
     } else {
       Alert.alert("Login Failed", "Invalid email or password.");
     }
+  };
+
+  const handleSendResetLink = (modalEmail) => {
+    setForgotPasswordModalVisible(false);
+    Alert.alert(
+      "Check Your Email",
+      `If an account with the address ${modalEmail} exists, a password reset link has been sent.`
+    );
   };
 
   return (
@@ -78,9 +122,15 @@ const LoginScreen = () => {
         <Text style={styles.loginButtonText}>Login</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
         <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
       </TouchableOpacity>
+
+      <ForgotPasswordModal
+        isVisible={isForgotPasswordModalVisible}
+        onClose={() => setForgotPasswordModalVisible(false)}
+        onSubmit={handleSendResetLink}
+      />
     </View>
   );
 };

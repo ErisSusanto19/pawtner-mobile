@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -9,14 +9,55 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../constants/colors";
+import { useAuth } from "../../context/AuthContext";
+import ActionModal from "../../components/modals/ActionModal";
+
+const RESEND_LIMIT = 2;
+const FINAL_WAIT_SECONDS = 10;
 
 const VerifyCodeScreen = ({ route, navigation }) => {
-  const { userEmail, userName } = route.params;
-  const { registerAndLogin } = useAuth();
+  const { userEmail } = route.params;
+  const { verificationState, resendVerificationCode, resetVerificationState } = useAuth();
+
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [isResendModalVisible, setResendModalVisible] = useState(false);
+  const [displayTimer, setDisplayTimer] = useState(0);
+  const [showRepeatRegistration, setShowRepeatRegistration] = useState(false);
+
   const inputs = useRef([]);
+  const finalTimeoutRef = useRef(null);
+
+  const currentState = verificationState[userEmail] || {
+    attempts: 1,
+    cooldownUntil: 0,
+  };
+  const { attempts, cooldownUntil } = currentState;
+
+  useEffect(() => {
+    const updateTimer = () => {
+      const now = Date.now();
+      const remainingTime = Math.round((cooldownUntil - now) / 1000);
+      setDisplayTimer(Math.max(0, remainingTime));
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownUntil]);
+
+  useEffect(() => {
+    if (
+      attempts >= 1 + RESEND_LIMIT &&
+      displayTimer === 0 &&
+      !showRepeatRegistration
+    ) {
+      finalTimeoutRef.current = setTimeout(() => {
+        setShowRepeatRegistration(true);
+      }, FINAL_WAIT_SECONDS * 1000);
+    }
+    return () => clearTimeout(finalTimeoutRef.current);
+  }, [attempts, displayTimer, showRepeatRegistration]);
 
   const handleChange = (text, index) => {
     const newOtp = [...otp];
@@ -37,15 +78,66 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   const handleConfirm = () => {
     const enteredOtp = otp.join("");
     if (enteredOtp.length === 6) {
-      Alert.alert("Success!", "Your account has been verified.", [
-        {
-          text: "Continue",
-          onPress: () => registerAndLogin({ email: userEmail, name: userName }),
-        },
-      ]);
+      Alert.alert(
+        "Verification Successful",
+        "Your account is ready. Please log in to continue.",
+        [{ text: "OK", onPress: () => navigation.navigate("Login") }]
+      );
     } else {
-      Alert.alert("Invalid Code", "Please enter a 6-digit code.");
+      Alert.alert(
+        "Verification Failed",
+        "The code you entered is incorrect. Please try again."
+      );
     }
+  };
+
+  const handleResendCode = () => {
+    setResendModalVisible(false);
+    resendVerificationCode(userEmail);
+    Alert.alert(
+      "Code Sent",
+      `A new verification code has been sent to ${userEmail}. Please also check your spam folder.`
+    );
+  };
+
+  const handleRepeatRegistration = () => {
+    resetVerificationState(userEmail);
+    navigation.navigate("Register");
+  };
+
+  const renderResendComponent = () => {
+    if (showRepeatRegistration) {
+      return (
+        <Text style={styles.disabledResendText}>
+          Email unreachable?{" "}
+          <Text style={styles.resendText} onPress={handleRepeatRegistration}>
+            Repeat Registration
+          </Text>
+        </Text>
+      );
+    }
+
+    if (attempts >= 1 + RESEND_LIMIT) {
+      return (
+        <Text style={styles.disabledResendText}>
+          Resend limit reached. Please wait.
+        </Text>
+      );
+    }
+
+    if (displayTimer > 0) {
+      return (
+        <Text style={styles.disabledResendText}>
+          Request new code in {displayTimer}s
+        </Text>
+      );
+    }
+
+    return (
+      <TouchableOpacity onPress={() => setResendModalVisible(true)}>
+        <Text style={styles.resendText}>Request new code</Text>
+      </TouchableOpacity>
+    );
   };
 
   return (
@@ -83,9 +175,27 @@ const VerifyCodeScreen = ({ route, navigation }) => {
           <Text style={styles.confirmText}>Confirm</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity>
-          <Text style={styles.resendText}>Request new code</Text>
-        </TouchableOpacity>
+        {renderResendComponent()}
+
+        <ActionModal
+          isVisible={isResendModalVisible}
+          onClose={() => setResendModalVisible(false)}
+          title="Resend Code?"
+          message={`A new verification code will be sent to ${userEmail}.`}
+          buttons={[
+            {
+              text: "Cancel",
+              style: "secondary",
+              onPress: () => setResendModalVisible(false),
+            },
+            {
+              text: "Resend",
+              style: "primary",
+              onPress: handleResendCode,
+              color: colors.alertPositive,
+            },
+          ]}
+        />
       </View>
     </SafeAreaView>
   );
@@ -168,6 +278,14 @@ const styles = StyleSheet.create({
   },
   resendText: {
     color: colors.textLink,
+    fontSize: 16,
+    fontFamily: "Nunito_500Medium",
+    letterSpacing: -0.2,
+    textAlign: "center",
+    marginTop: 16,
+  },
+  disabledResendText: {
+    color: colors.textSecondary,
     fontSize: 16,
     fontFamily: "Nunito_500Medium",
     letterSpacing: -0.2,

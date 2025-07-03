@@ -62,8 +62,9 @@ const ProfileScreen = () => {
       return;
     }
 
+    // --- THE FIX IS HERE ---
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ImagePicker.MediaType.Images, // Changed from MediaTypeOptions
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
@@ -183,6 +184,7 @@ const ProfileScreen = () => {
   );
 };
 
+// ... styles are unchanged
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
