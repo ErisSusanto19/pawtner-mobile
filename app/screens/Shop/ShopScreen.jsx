@@ -1,32 +1,31 @@
 import React, { useState, useCallback } from "react";
-import { 
-    View, 
-    Text, 
-    StyleSheet, 
-    TextInput, 
-    FlatList, 
-    TouchableOpacity,
-    Image 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TopBar from "../../components/TopBar/TopBar";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
-// Palet warna dari kode Anda
 const colors = {
-    appBackground: "#F8F9FA",
-    primaryText: "#495057",
-    secondaryText: "#ADB5BD",
-    searchBarBackground: "#E9ECEF",
-    activeFilterBackground: '#8D7B75',
-    inactiveFilterBackground: '#E9ECEF',
-    white: '#FFFFFF',
-    accent: "#E98074",
-    buttonText: "#6F4E37",
-    iconBrown: "#6F4E37",
+  appBackground: "#F8F9FA",
+  primaryText: "#495057",
+  secondaryText: "#ADB5BD",
+  searchBarBackground: "#E9ECEF",
+  activeFilterBackground: "#E98074",
+  inactiveFilterBackground: "#E9ECEF",
+  white: '#FFFFFF',
+  accent: "#E98074",
+  buttonText: "#6F4E37",
+  iconBrown: "#6F4E37",
 };
 
-// --- Dummy Data ---
 const mockData = [
     { id: '1', name: 'Premium Dog Food', price: 80.00, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
     { id: '2', name: 'Bath & Brush', price: 50.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
@@ -34,12 +33,49 @@ const mockData = [
     { id: '4', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
     { id: '5', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
     { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
-    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
-    { id: '6', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '7', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
+    { id: '8', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8 },
 ];
 
-const ShopScreenHeader = ({ activeFilter, setActiveFilter }) => (
-    <>
+const ProductCard = ({ item, onPress }) => (
+  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
+    <Image source={item.image} style={styles.cardImage} />
+    <Text style={styles.cardTitle}>{item.name}</Text>
+    <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+  </TouchableOpacity>
+);
+
+const ShopScreen = ({ navigation }) => {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [activeFilter, setActiveFilter] = useState("Products");
+
+  const handleNotificationPress = () => {
+    // navigation.navigate("Notifications");
+    console.log("Navigate to Notifications");
+  };
+
+  const handleCartPress = () => {
+    navigation.navigate("Cart");
+  };
+
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 2000);
+  }, []);
+
+  const handleProductPress = (product) => {
+    navigation.navigate("ProductScreen", { product: product });
+  };
+
+  return (
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <View style={styles.headerContainer}>
+        <TopBar
+          onNotificationPress={handleNotificationPress}
+          onCartPress={handleCartPress}
+        />
         <View style={styles.greetingContainer}>
             <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
         </View>
@@ -133,113 +169,113 @@ const ShopScreen = ({ navigation }) => {
 export default ShopScreen;
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.appBackground,
-    },
-    topBarWrapper: {
-        paddingHorizontal: 20,
-        backgroundColor: colors.appBackground,
-    },
-    listContentContainer: {
-        paddingHorizontal: 20,
-        paddingBottom: 30,
-    },
-    greetingContainer: {
-        marginTop: 10,
-        marginBottom: 20,
-    },
-    greetingHeader: {
-        fontFamily: "Besley_600SemiBold",
-        fontSize: 26,
-        color: colors.primaryText,
-    },
-    searchBarContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: colors.searchBarBackground,
-        borderColor: colors.secondaryText,
-        borderRadius: 12,
-        height: 48,
-        paddingHorizontal: 15,
-        marginBottom: 20,
-        borderWidth: 1,
-        elevation: 2,
-    },
-    searchInput: {
-        flex: 1,
-        fontSize: 14,
-        fontFamily: "Nunito_400Regular",
-        color: colors.primaryText,
-        marginLeft: 10,
-    },
-    filterContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 20,
-    },
-    filterButton: {
-        flex: 1,
-        paddingVertical: 10,
-        borderRadius: 20,
-        alignItems: 'center',
-        marginHorizontal: 4,
-    },
-    activeFilterButton: {
-        backgroundColor: colors.activeFilterBackground,
-    },
-    inactiveFilterButton: {
-        backgroundColor: colors.inactiveFilterBackground,
-    },
-    activeFilterText: {
-        color: colors.white,
-        fontFamily: 'Nunito_700Bold',
-    },
-    inactiveFilterText: {
-        color: colors.primaryText,
-        fontFamily: 'Nunito_600SemiBold',
-    },
-    sortContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: colors.inactiveFilterBackground,
-        paddingHorizontal: 15,
-        paddingVertical: 12,
-        borderRadius: 8,
-        marginBottom: 20,
-    },
-    sortText: {
-        fontFamily: 'Nunito_600SemiBold',
-        color: colors.primaryText,
-    },
-    cardContainer: {
-        flex: 1,
-        margin: 8,
-        backgroundColor: colors.white,
-        borderRadius: 12,
-        padding: 10,
-        alignItems: 'flex-start',
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-    },
-    cardImage: {
-        width: '100%',
-        height: 120,
-        borderRadius: 8,
-        marginBottom: 10,
-    },
-    cardTitle: {
-        fontFamily: 'Nunito_700Bold',
-        fontSize: 15,
-        color: colors.primaryText,
-    },
-    cardPrice: {
-        fontFamily: 'Nunito_600SemiBold',
-        fontSize: 14,
-        color: colors.secondaryText,
-        marginTop: 4,
-    },
+  container: {
+    flex: 1,
+    backgroundColor: colors.appBackground,
+  },
+  headerContainer: {
+    paddingHorizontal: 20,
+    backgroundColor: colors.appBackground,
+  },
+  greetingContainer: {
+    marginTop: 10,
+    marginBottom: 20,
+  },
+  greetingHeader: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 26,
+    color: colors.primaryText,
+  },
+  searchBarContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.searchBarBackground,
+    borderColor: colors.secondaryText,
+    borderRadius: 12,
+    height: 48,
+    paddingHorizontal: 15,
+    marginBottom: 20,
+    borderWidth: 1,
+    elevation: 2,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Nunito_400Regular",
+    color: colors.primaryText,
+    marginLeft: 10,
+  },
+  filterContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 20,
+    alignItems: "center",
+    marginHorizontal: 4,
+  },
+  activeFilterButton: {
+    backgroundColor: colors.activeFilterBackground,
+  },
+  inactiveFilterButton: {
+    backgroundColor: colors.inactiveFilterBackground,
+  },
+  activeFilterText: {
+    color: colors.buttonText,
+    fontFamily: "Nunito_700Bold",
+  },
+  inactiveFilterText: {
+    color: colors.secondaryText,
+    fontFamily: "Nunito_600SemiBold",
+  },
+  sortContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colors.inactiveFilterBackground,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginBottom: 20,
+  },
+  sortText: {
+    fontFamily: "Nunito_600SemiBold",
+    color: colors.primaryText,
+  },
+  // List specific styles
+  listContentContainer: {
+      paddingHorizontal: 12, // Adjusted for card margin
+  },
+  cardContainer: {
+    flex: 1,
+    margin: 8,
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    padding: 10,
+    alignItems: "flex-start",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
+  cardImage: {
+    width: "100%",
+    height: 120,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  cardTitle: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 15,
+    color: colors.primaryText,
+  },
+  cardPrice: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.secondaryText,
+    marginTop: 4,
+  },
 });

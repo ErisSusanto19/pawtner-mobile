@@ -9,34 +9,19 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+// Updated cart items to match the final design
 const initialCartItems = [
   {
     id: 1,
     name: "Dog Food",
-    size: "5lb Bag",
     price: 12.99,
-    quantity: 1,
+    quantity: 2,
     checked: true,
   },
   {
     id: 2,
-    name: "Catnip Toy",
+    name: "Cat Litter",
     price: 8.5,
-    quantity: 1,
-    checked: true,
-  },
-  {
-    id: 3,
-    name: "Bird Seed",
-    size: "2lb Bag",
-    price: 15.0,
-    quantity: 1,
-    checked: true,
-  },
-  {
-    id: 4,
-    name: "Fish Flakes",
-    price: 5.99,
     quantity: 1,
     checked: true,
   },
@@ -87,6 +72,15 @@ const CartScreen = ({ navigation }) => {
         return item;
       })
     );
+  };
+
+  const handleCheckout = () => {
+    const checkedItems = cartItems.filter((item) => item.checked);
+    navigation.navigate("Checkout", {
+      items: checkedItems,
+      subtotal: subtotal,
+      shipping: currentShipping,
+    });
   };
 
   const toggleCheckbox = (id) => {
@@ -223,6 +217,7 @@ const CartScreen = ({ navigation }) => {
               isCheckoutDisabled && styles.disabledCheckoutButton,
             ]}
             disabled={isCheckoutDisabled}
+            onPress={handleCheckout}
           >
             <Text style={styles.checkoutButtonText}>Buy</Text>
           </TouchableOpacity>

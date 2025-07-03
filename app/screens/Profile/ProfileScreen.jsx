@@ -13,7 +13,6 @@ const AccountMenuItem = ({ iconName, text, onPress }) => (
   </TouchableOpacity>
 );
 
-
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const [profileImage, setProfileImage] = useState(null);
@@ -90,7 +89,6 @@ const ProfileScreen = () => {
             <TouchableOpacity style={styles.editButton} onPress={() => navigation.navigate('EditProfileScreen')}>
               <Text style={styles.editButtonText}>Edit profile</Text>
             </TouchableOpacity>
-
           </View>
 
           <View style={styles.sectionContainer}>
@@ -114,14 +112,14 @@ const ProfileScreen = () => {
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Activities</Text>
             <View style={styles.activitiesContainer}>
-              <View style={styles.activityCard}>
+              <TouchableOpacity style={styles.activityCard} onPress={() => navigation.navigate("MyOrders")}>
                 <Text style={styles.activityNumber}>15</Text>
                 <Text style={styles.activityLabel}>Orders</Text>
-              </View>
-              <View style={styles.activityCard}>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.activityCard} onPress={() => navigation.navigate("MyBookings")}>
                 <Text style={styles.activityNumber}>7</Text>
                 <Text style={styles.activityLabel}>Bookings</Text>
-              </View>
+              </TouchableOpacity>
               <View style={styles.activityCard}>
                 <Text style={styles.activityNumber}>$750</Text>
                 <Text style={styles.activityLabel}>Spent</Text>
@@ -132,7 +130,8 @@ const ProfileScreen = () => {
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Account</Text>
             <AccountMenuItem iconName="notifications-outline" text="Notifications" onPress={() => navigation.navigate("NotificationsSetting")}/>
-            <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/>
+            {/* The AccountSettings screen doesn't exist in the files, so this would cause an error if uncommented */}
+            {/* <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/> */}
             <TouchableOpacity style={styles.buttonLogout}>
               <Text style={styles.editButtonText}>Logout</Text>
             </TouchableOpacity>
@@ -153,15 +152,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
   },
-  logo: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 28,
-    color: '#5A4239',
-  },
-  headerIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   profileInfo: {
     alignItems: 'center',
     marginTop: 20,
@@ -179,12 +169,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F9FA',
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#E9ECEF',
   },
   cameraIconContainer: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#E57373',
+    backgroundColor: '#E98074',
     width: 30,
     height: 30,
     borderRadius: 15,
@@ -256,9 +248,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 16,
     color: '#5A4239',
-  },
-  activities: {
-    marginTop: 30,
   },
   activitiesContainer: {
     flexDirection: 'row',
