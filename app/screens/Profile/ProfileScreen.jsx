@@ -130,8 +130,6 @@ const ProfileScreen = () => {
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Account</Text>
             <AccountMenuItem iconName="notifications-outline" text="Notifications" onPress={() => navigation.navigate("NotificationsSetting")}/>
-            {/* The AccountSettings screen doesn't exist in the files, so this would cause an error if uncommented */}
-            {/* <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/> */}
             <TouchableOpacity style={styles.buttonLogout}>
               <Text style={styles.editButtonText}>Logout</Text>
             </TouchableOpacity>
