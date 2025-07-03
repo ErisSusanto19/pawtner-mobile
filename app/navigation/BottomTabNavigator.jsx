@@ -11,6 +11,7 @@ import PawAiScreen from "../screens/PawAI/PawAiScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
 import PawscriptionModal from "../screens/Menu/PawscriptionModal";
 import ProductScreen from "../screens/Product/ProductScreen";
+import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ShopIcon from "../components/icons/ShopIcon";
@@ -26,7 +27,7 @@ const ShopStack = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
-      <Stack.Screen name="ProductScreen" component={ProductScreen} />
+      <Stack.Screen name="ProductDetailScreen" component={ProductDetailScreen} />
     </Stack.Navigator>
   );
 }

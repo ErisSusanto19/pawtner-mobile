@@ -1,7 +1,8 @@
-import React from 'react';
-import { SafeAreaView, StyleSheet, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { SafeAreaView, StyleSheet, View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import * as ImagePicker from "expo-image-picker";
 
 const AccountMenuItem = ({ iconName, text, onPress }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
@@ -15,6 +16,57 @@ const AccountMenuItem = ({ iconName, text, onPress }) => (
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
+  const [profileImage, setProfileImage] = useState(null);
+
+  const handleChoosePhoto = () => {
+    Alert.alert(
+      "Change Photo Profile",
+      "Choose Your Photos",
+      [
+        { text: "Open Camera", onPress: () => openCamera() },
+        { text: "Open Gallery", onPress: () => openGallery() },
+        { text: "Cancel", style: "cancel" }
+      ]
+    );
+  };
+
+  const openCamera = async () => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (permissionResult.granted === false){
+      alert("You Denied Permission To Access The Camera!");
+      return;
+    }
+
+    const result =  await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1,1],
+      quality: 0.5,
+    });
+
+    if (!result.canceled) {
+      setProfileImage(result.assets[0].uri);
+    }
+  };
+
+  const openGallery = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      alert("You Denied Permission To Access The Gallery!");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1,1],
+      quality: 0.5
+    });
+
+    if (!result.canceled) {
+      setProfileImage(result.assets[0].uri);
+    }
+  }
+
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -23,9 +75,13 @@ const ProfileScreen = () => {
           <View style={styles.profileInfo}>
             <View style={styles.profileImageContainer}>
               <View style={styles.profileImagePlaceholder}>
-                <Icon name="person-circle-outline" size={80} color="#A9A9A9" />
+                {profileImage ? (
+                  <Image source={{ uri: profileImage }} style={styles.profileImage}/>
+                ) : (
+                  <Icon name="person-circle-outline" size={80} color="#A9A9A9" />
+                )}
               </View>
-              <TouchableOpacity style={styles.cameraIconContainer}>
+              <TouchableOpacity style={styles.cameraIconContainer} onPress={handleChoosePhoto}>
                 <Icon name="camera" size={16} color="#6F4E37" />
               </TouchableOpacity>
             </View>
@@ -193,6 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E9ECEF',
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden'
   },
   petName: {
     fontFamily: 'Besley_400Regular',
@@ -244,6 +301,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#5A4239',
   },
+  profileImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 50,
+    },
 });
 
 export default ProfileScreen;

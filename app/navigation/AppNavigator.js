@@ -8,7 +8,7 @@ import ProfileScreen from "../screens/Profile/ProfileScreen";
 import EditProfileScreen from "../screens/Profile/EditProfileScreen";
 import NotificationsSetting from "../screens/Setting/NotificationsSetting";
 import ShopScreen from "../screens/Shop/ShopScreen";
-import ProductScreen from "../screens/Product/ProductScreen";
+import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
 import MyOrdersScreen from "../screens/Orders/MyOrdersScreen";
 import MyBookingsScreen from "../screens/Bookings/MyBookingsScreen";
 import CartScreen from "../screens/Cart/CartScreen";
@@ -27,7 +27,7 @@ const AppNavigator = () => {
         component={NotificationsSetting}
       />
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
-      <Stack.Screen name="ProductScreen" component={ProductScreen} />
+      <Stack.Screen name="ProductDetailScreen" component={ProductDetailScreen} />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
     </Stack.Navigator>

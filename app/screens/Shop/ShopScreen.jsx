@@ -99,7 +99,7 @@ const ShopScreen = ({ navigation }) => {
     }, []);
 
     const handleProductPress = (product) => {
-        navigation.navigate('ProductScreen', { product: product })
+        navigation.navigate('ProductDetailScreen', { product: product })
     }
 
     return (
