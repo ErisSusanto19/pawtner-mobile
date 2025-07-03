@@ -75,7 +75,6 @@ const EmergencyContactsModal = ({ isVisible, onClose }) => {
         >
         <SafeAreaView style={styles.modalContainer}>
             <View style={styles.header}>
-            <View style={styles.handleBar} />
             <Text style={styles.title}>Emergency Contacts</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeIcon}>
                 <Icon name="x" size={28} color="#333" />
@@ -120,14 +119,6 @@ const styles = StyleSheet.create({
         position: "relative",
         borderBottomWidth: 1,
         borderBottomColor: '#E9ECEF',
-    },
-    handleBar: {
-        width: 40,
-        height: 5,
-        backgroundColor: '#D3D3D3',
-        borderRadius: 3,
-        position: 'absolute',
-        top: 8,
     },
     title: {
         fontSize: 20,

@@ -22,7 +22,7 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
                 style={[
                   styles.button,
                   button.style === 'primary'
-                    ? { backgroundColor: button.color || colors.alertPositive } // Default primary to positive
+                    ? { backgroundColor: button.color || colors.alertPositive } 
                     : styles.secondaryButton,
                 ]}
                 onPress={button.onPress}

@@ -43,9 +43,6 @@ const MenuScreen = ({
               text="Pawscription for Buddy"
               onPress={onPressPawscription}
             />
-            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <Text style={styles.closeButtonText}>Close</Text>
-            </TouchableOpacity>
           </SafeAreaView>
         </Pressable>
       </Pressable>
