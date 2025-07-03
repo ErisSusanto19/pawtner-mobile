@@ -14,6 +14,9 @@ import ShopScreen from "../screens/Shop/ShopScreen";
 import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
 import ServiceDetailScreen from "../screens/Service/ServiceDetailScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
+import BookServiceScreen from "../screens/Bookings/BookServiceScreen";
+import BookingSuccessScreen from "../screens/BookingSuccess/BookingSuccessScreen";
+import BookingDetailsScreen from "../screens/Bookings/BookingDetailsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -45,6 +48,13 @@ const AppNavigator = () => {
         name="OrderSuccess"
         component={OrderSuccessScreen}
         initialParams={{ orderData: {} }}
+      />
+      <Stack.Screen name="BookService" component={BookServiceScreen} />
+      <Stack.Screen name="BookingDetails" component={BookingDetailsScreen} />
+      <Stack.Screen
+        name="BookingSuccess"
+        component={BookingSuccessScreen}
+        initialParams={{ bookingData: {} }}
       />
     </Stack.Navigator>
   );

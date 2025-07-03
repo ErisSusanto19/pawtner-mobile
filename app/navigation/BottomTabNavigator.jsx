@@ -25,7 +25,10 @@ const ShopStack = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
-      <Stack.Screen name="ProductDetailScreen" component={ProductDetailScreen} />
+      <Stack.Screen
+        name="ProductDetailScreen"
+        component={ProductDetailScreen}
+      />
     </Stack.Navigator>
   );
 };
@@ -48,8 +51,7 @@ const BottomTabNavigator = () => {
 
   const handleBookingsPress = () => {
     handleCloseMenu();
-    console.log("Navigating to MyBookings");
-    // navigation.navigate("MyBookings");
+    navigation.navigate("MyBookings");
   };
 
   return (

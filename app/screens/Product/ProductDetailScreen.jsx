@@ -1,18 +1,10 @@
 import React from 'react';
 import { StyleSheet, View, Text, Image, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import TopBarProducts from '../../components/TopBar/TopBarProducts';
+import TopBar from '../../components/TopBar/TopBar';
+import CartIconWithBadge from '../../components/TopBar/CartIconWithBadge';
 import { useCart } from '../../context/CartContext';
-
-const colors = {
-    primaryText: '#6F4E37',
-    secondaryText: '#495057',
-    star: '#E98074',
-    button: '#E98074', 
-    buttonText: '#6F4E37',
-    background: '#F8F9FA',
-    link: '#D37A7C' 
-};
+import { colors } from '../../constants/colors';
 
 const StarRating = ({ rating }) => {
     const totalStars = 5;
@@ -22,9 +14,9 @@ const StarRating = ({ rating }) => {
 
     return (
         <View style={styles.starContainer}>
-            {[...Array(fullStars)].map((_, i) => <Ionicons key={`full_${i}`} name="star" size={20} color={colors.star} />)}
-            {halfStar && <Ionicons name="star-half-sharp" size={20} color={colors.star} />}
-            {[...Array(emptyStars)].map((_, i) => <Ionicons key={`empty_${i}`} name="star-outline" size={20} color={colors.star} />)}
+            {[...Array(fullStars)].map((_, i) => <Ionicons key={`full_${i}`} name="star" size={20} color={colors.accent} />)}
+            {halfStar && <Ionicons name="star-half-sharp" size={20} color={colors.accent} />}
+            {[...Array(emptyStars)].map((_, i) => <Ionicons key={`empty_${i}`} name="star-outline" size={20} color={colors.accent} />)}
         </View>
     );
 };
@@ -38,10 +30,24 @@ const ProductDetailScreen = ({ route, navigation }) => {
     const handleViewComments = () => console.log("Navigating to comments for product:", product.id);
 
     return (
-        <SafeAreaView style={styles.safeArea}>
+        <View style={styles.safeArea}>
+            <TopBar
+                leftComponent={
+                    <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
+                        <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+                    </TouchableOpacity>
+                }
+                centerComponent={
+                    <Text style={styles.headerTitle}>Merchant Petshop</Text>
+                }
+                rightComponent={
+                    <CartIconWithBadge 
+                        onPress={handleCartPress} 
+                        itemCount={cartItemCount} 
+                    />
+                }
+            />
             <ScrollView style={styles.scrollContainer}>
-                <TopBarProducts onBackPress={handleBackPress} onCartPress={handleCartPress} cartItemCount={cartItemCount} />
-
                 <View style={styles.container}>
                     <Image
                         source={product.image} 
@@ -73,17 +79,31 @@ const ProductDetailScreen = ({ route, navigation }) => {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: colors.background,
+        backgroundColor: colors.appBackground,
     },
     scrollContainer: {
         flex: 1,
+    },
+    backButton: {
+        backgroundColor: colors.buttonSecondaryBg, 
+        borderRadius: 20, 
+        width: 40,
+        height: 40,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    headerTitle: {
+        fontSize: 22, 
+        fontWeight: "600", 
+        color: colors.textBrown, 
+        fontFamily: "Besley_600SemiBold"
     },
     container: {
         paddingHorizontal: 24,
@@ -98,12 +118,12 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: 'bold',
-        color: colors.primaryText,
+        color: colors.textBrown,
         marginBottom: 8,
     },
     description: {
         fontSize: 16,
-        color: colors.secondaryText,
+        color: colors.textPrimary,
         lineHeight: 22,
     },
     priceContainer: {
@@ -111,13 +131,13 @@ const styles = StyleSheet.create({
     },
     label: {
         fontSize: 16,
-        color: colors.secondaryText,
+        color: colors.textPrimary,
         marginBottom: 4,
     },
     price: {
         fontSize: 26,
         fontWeight: 'bold',
-        color: colors.primaryText,
+        color: colors.textBrown,
     },
     detailsRow: {
         flexDirection: 'row',
@@ -127,7 +147,7 @@ const styles = StyleSheet.create({
     },
     boldText: {
         fontWeight: 'bold',
-        color: colors.primaryText
+        color: colors.textPrimary
     },
     starContainer: {
         flexDirection: 'row',
@@ -138,12 +158,12 @@ const styles = StyleSheet.create({
     },
     viewAll: {
         fontSize: 16,
-        color: colors.link,
+        color: colors.textLink,
         fontWeight: 'bold',
         marginTop: 6,
     },
     addButton: {
-        backgroundColor: colors.button,
+        backgroundColor: colors.buttonPrimaryBg,
         paddingVertical: 18,
         borderRadius: 30, 
         alignItems: 'center',
@@ -160,7 +180,7 @@ const styles = StyleSheet.create({
         elevation: 5,
     },
     addButtonText: {
-        color: colors.buttonText,
+        color: colors.buttonPrimaryText,
         fontSize: 18,
         fontWeight: 'bold',
     },

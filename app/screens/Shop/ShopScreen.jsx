@@ -11,21 +11,10 @@ import {
     SafeAreaView,
 } from "react-native";
 import TopBar from "../../components/TopBar/TopBar";
+import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useCart } from "../../context/CartContext";
-
-const colors = {
-    appBackground: "#F8F9FA",
-    primaryText: "#495057",
-    secondaryText: "#ADB5BD",
-    searchBarBackground: "#E9ECEF",
-    activeFilterBackground: "#E98074",
-    inactiveFilterBackground: "#E9ECEF",
-    white: '#FFFFFF',
-    accent: "#E98074",
-    buttonText: "#6F4E37",
-    iconBrown: "#6F4E37",
-};
+import { colors } from "../../constants/colors";
 
 const productsData = [
     { id: 'p1', type: 'product', name: 'Premium Dog Food', price: 29.99, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
@@ -45,52 +34,12 @@ const servicesData = [
     { id: 's4', type: 'service', name: 'Full Grooming', price: 80.00, image: require('../../../assets/full-grooming.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
     { id: 's5', type: 'service', name: 'Bath & Brush', price: 50.00, image: require('../../../assets/bath-brush.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
     { id: 's6', type: 'service', name: 'Nail Clipping', price: 25.00, image: require('../../../assets/nail-clipping.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds."  },
-]
-
-// This header component contains all the non-scrolling UI
-const ShopScreenHeader = ({ activeFilter, setActiveFilter, onNotificationPress, onCartPress, cartItemCount }) => (
-    <View style={styles.headerOuterContainer}>
-        <TopBar
-            onNotificationPress={onNotificationPress}
-            onCartPress={onCartPress}
-            cartItemCount={cartItemCount}
-        />
-        <View style={styles.greetingContainer}>
-            <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
-        </View>
-
-        <View style={styles.searchBarContainer}>
-            <Ionicons name="search-outline" size={20} color={colors.secondaryText} />
-            <TextInput
-                style={styles.searchInput}
-                placeholder="dry foods, toys, obedience, grooming, etc..."
-                placeholderTextColor={colors.secondaryText}
-            />
-        </View>
-
-        <View style={styles.filterContainer}>
-            {['All', 'Products', 'Services'].map((item) => (
-                <TouchableOpacity
-                    key={item}
-                    style={[styles.filterButton, activeFilter === item ? styles.activeFilterButton : styles.inactiveFilterButton]}
-                    onPress={() => setActiveFilter(item)}
-                >
-                    <Text style={activeFilter === item ? styles.activeFilterText : styles.inactiveFilterText}>{item}</Text>
-                </TouchableOpacity>
-            ))}
-        </View>
-        
-        <TouchableOpacity style={styles.sortContainer}>
-            <Text style={styles.sortText}>Name A-Z</Text>
-            <Ionicons name="swap-vertical" size={18} color={colors.primaryText} />
-        </TouchableOpacity>
-    </View>
-);
+];
 
 const ProductCard = ({ item, onPress }) => (
     <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
         <Image source={item.image} style={styles.cardImage} />
-        <Text style={styles.cardTitle}>{item.name}</Text>
+        <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
         <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
     </TouchableOpacity>
 );
@@ -107,8 +56,8 @@ const ShopScreen = ({ navigation }) => {
             case 'Services':
                 return servicesData;
             case 'All':
-                default:
-                    return [...productsData, ...servicesData];
+            default:
+                return [...productsData, ...servicesData];
         }
     }, [activeFilter]);
 
@@ -123,7 +72,7 @@ const ShopScreen = ({ navigation }) => {
     const onRefresh = useCallback(() => {
         setIsRefreshing(true);
         setTimeout(() => {
-        setIsRefreshing(false);
+            setIsRefreshing(false);
         }, 2000);
     }, []);
 
@@ -136,36 +85,81 @@ const ShopScreen = ({ navigation }) => {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-        <ShopScreenHeader 
-            activeFilter={activeFilter} 
-            setActiveFilter={setActiveFilter}
-            onNotificationPress={handleNotificationPress}
-            onCartPress={handleCartPress}
-            cartItemCount={cartItemCount}
-        />
-        
-        <FlatList
-            data={displayedData}
-            renderItem={({ item }) => 
-                <ProductCard 
-                    item={item} 
-                    onPress={() => handleProductPress(item)}
-                />
-            }
-            keyExtractor={item => item.id}
-            numColumns={2}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContentContainer}
-            refreshControl={
-                <RefreshControl
-                    refreshing={isRefreshing}
-                    onRefresh={onRefresh}
-                    colors={[colors.accent]}
-                    tintColor={colors.accent}
-                />
-            }
-        />
+        <SafeAreaView style={styles.container}>
+            {/* --- Start of Non-Scrolling Header Area --- */}
+            <TopBar
+                leftComponent={
+                    <Image
+                        source={require('../../../assets/pawtner-logo.png')}
+                        style={styles.logo}
+                    />
+                }
+                rightComponent={
+                    <View style={styles.navIcons}>
+                         <TouchableOpacity onPress={handleNotificationPress}>
+                            <Ionicons name="notifications-outline" size={26} color={colors.iconBrown}/>
+                        </TouchableOpacity>
+                        <CartIconWithBadge
+                            onPress={handleCartPress}
+                            itemCount={cartItemCount}
+                        />
+                    </View>
+                }
+            />
+            <View style={styles.headerContentContainer}>
+                <View style={styles.greetingContainer}>
+                    <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
+                </View>
+
+                <View style={styles.searchBarContainer}>
+                    <Ionicons name="search-outline" size={20} color={colors.textSecondary} />
+                    <TextInput
+                        style={styles.searchInput}
+                        placeholder="dry foods, toys, obedience, grooming, etc..."
+                        placeholderTextColor={colors.textSecondary}
+                    />
+                </View>
+
+                <View style={styles.filterContainer}>
+                    {['All', 'Products', 'Services'].map((item) => (
+                        <TouchableOpacity
+                            key={item}
+                            style={[styles.filterButton, activeFilter === item ? styles.activeFilterButton : styles.inactiveFilterButton]}
+                            onPress={() => setActiveFilter(item)}
+                        >
+                            <Text style={activeFilter === item ? styles.activeFilterText : styles.inactiveFilterText}>{item}</Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+                
+                <TouchableOpacity style={styles.sortContainer}>
+                    <Text style={styles.sortText}>Name A-Z</Text>
+                    <Ionicons name="swap-vertical" size={18} color={colors.textPrimary} />
+                </TouchableOpacity>
+            </View>
+            {/* --- End of Non-Scrolling Header Area --- */}
+            
+            <FlatList
+                data={displayedData}
+                renderItem={({ item }) => 
+                    <ProductCard 
+                        item={item} 
+                        onPress={() => handleProductPress(item)}
+                    />
+                }
+                keyExtractor={item => item.id}
+                numColumns={2}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContentContainer}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={isRefreshing}
+                        onRefresh={onRefresh}
+                        colors={[colors.accent]}
+                        tintColor={colors.accent}
+                    />
+                }
+            />
         </SafeAreaView>
     );
 }
@@ -177,9 +171,20 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: colors.appBackground,
     },
-    headerOuterContainer: {
+    headerContentContainer: {
         paddingHorizontal: 20,
         backgroundColor: colors.appBackground,
+        paddingBottom: 10,
+    },
+    logo: {
+        width: 127,
+        height: 36,
+        resizeMode: "contain",
+    },
+    navIcons: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 15,
     },
     greetingContainer: {
         marginTop: 10,
@@ -188,13 +193,13 @@ const styles = StyleSheet.create({
     greetingHeader: {
         fontFamily: "Besley_600SemiBold",
         fontSize: 26,
-        color: colors.primaryText,
+        color: colors.textPrimary,
     },
     searchBarContainer: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: colors.searchBarBackground,
-        borderColor: colors.secondaryText,
+        backgroundColor: colors.appBackground,
+        borderColor: colors.inputBorder,
         borderRadius: 12,
         height: 48,
         paddingHorizontal: 15,
@@ -206,7 +211,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 14,
         fontFamily: "Nunito_400Regular",
-        color: colors.primaryText,
+        color: colors.textPrimary,
         marginLeft: 10,
     },
     filterContainer: {
@@ -222,24 +227,24 @@ const styles = StyleSheet.create({
         marginHorizontal: 4,
     },
     activeFilterButton: {
-        backgroundColor: colors.activeFilterBackground,
+        backgroundColor: colors.accent,
     },
     inactiveFilterButton: {
-        backgroundColor: colors.inactiveFilterBackground,
+        backgroundColor: colors.buttonSecondaryBg,
     },
     activeFilterText: {
-        color: colors.buttonText,
+        color: colors.buttonPrimaryText,
         fontFamily: "Nunito_700Bold",
     },
     inactiveFilterText: {
-        color: colors.secondaryText,
+        color: colors.textSecondary,
         fontFamily: "Nunito_600SemiBold",
     },
     sortContainer: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        backgroundColor: colors.inactiveFilterBackground,
+        backgroundColor: colors.buttonSecondaryBg,
         paddingHorizontal: 15,
         paddingVertical: 12,
         borderRadius: 8,
@@ -247,15 +252,16 @@ const styles = StyleSheet.create({
     },
     sortText: {
         fontFamily: "Nunito_600SemiBold",
-        color: colors.primaryText,
+        color: colors.textPrimary,
     },
     listContentContainer: {
         paddingHorizontal: 12,
+        paddingTop: 10,
     },
     cardContainer: {
         flex: 1,
         margin: 8,
-        backgroundColor: colors.white,
+        backgroundColor: '#FFFFFF',
         borderRadius: 12,
         padding: 10,
         alignItems: "flex-start",
@@ -275,12 +281,12 @@ const styles = StyleSheet.create({
     cardTitle: {
         fontFamily: "Nunito_700Bold",
         fontSize: 15,
-        color: colors.primaryText,
+        color: colors.textPrimary,
     },
     cardPrice: {
         fontFamily: "Nunito_600SemiBold",
         fontSize: 14,
-        color: colors.secondaryText,
+        color: colors.textSecondary,
         marginTop: 4,
     },
 });
