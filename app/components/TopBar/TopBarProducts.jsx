@@ -17,7 +17,7 @@ const TopBarProducts = ({ onBackPress, onCartPress }) => {
                 <Ionicons name="arrow-back" size={24} color={colors.backButtonIcon} />
             </TouchableOpacity>
 
-            <Text style={styles.title}>Merchan Petshop</Text>
+            <Text style={styles.title}>Merchant Petshop</Text>
 
             <TouchableOpacity onPress={onCartPress}>
                 <Ionicons name="cart-outline" size={28} color={colors.iconBrown} />
