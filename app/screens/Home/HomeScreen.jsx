@@ -10,36 +10,21 @@ import {
   FlatList,
   RefreshControl,
   SafeAreaView,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
+import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
 import { useCart } from "../../context/CartContext";
+import { colors } from "../../constants/colors";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
 
-const colors = {
-  appBackground: "#F8F9FA",
-  primaryText: "#495057",
-  secondaryText: "#ADB5BD",
-  searchBarBackground: "#E9ECEF",
-  placeholderGray: "#D9D9D9",
-  emergencyBackground: "#C3D3E0",
-  accent: "#E98074",
-  buttonText: "#6F4E37",
-  iconBrown: "#6F4E37",
-};
-
 const dummyFeaturedProducts = [
-  { id: "1" },
-  { id: "2" },
-  { id: "3" },
-  { id: "4" },
-  { id: "5" },
-  { id: "6" },
+  { id: "1" }, { id: "2" }, { id: "3" }, { id: "4" }, { id: "5" }, { id: "6" },
 ];
-
 const dummyNearbyServices = [{ id: "1" }, { id: "2" }, { id: "3" }];
 
 const HomeScreenHeader = ({ onFindNowPress }) => (
@@ -52,11 +37,11 @@ const HomeScreenHeader = ({ onFindNowPress }) => (
     </View>
 
     <View style={styles.searchBarContainer}>
-      <Ionicons name="search-outline" size={22} color={colors.secondaryText} />
+      <Ionicons name="search-outline" size={22} color={colors.textSecondary} />
       <TextInput
         style={styles.searchInput}
         placeholder="search for service, products, etc..."
-        placeholderTextColor={colors.secondaryText}
+        placeholderTextColor={colors.textSecondary}
       />
     </View>
 
@@ -106,7 +91,6 @@ export default function HomeScreen({ navigation }) {
 
   const handleCartPress = () => {
     navigation.navigate("Cart");
-    console.log("Navigate to Cart");
   };
 
   const handleOpenEmergencyModal = () => {
@@ -125,14 +109,30 @@ export default function HomeScreen({ navigation }) {
   }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.topBarWrapper}>
-        <TopBar
-          onNotificationPress={handleNotificationPress}
-          onCartPress={handleCartPress}
-          cartItemCount={cartItemCount}
-        />
-      </View>
+    <View style={styles.container}>
+      <TopBar
+        leftComponent={
+            <Image
+                source={require("../../../assets/pawtner-logo.png")}
+                style={styles.logo}
+            />
+        }
+        rightComponent={
+            <View style={styles.navIcons}>
+                <TouchableOpacity onPress={handleNotificationPress}>
+                    <Ionicons
+                        name="notifications-outline"
+                        size={26}
+                        color={colors.iconBrown}
+                    />
+                </TouchableOpacity>
+                <CartIconWithBadge 
+                    onPress={handleCartPress} 
+                    itemCount={cartItemCount} 
+                />
+            </View>
+        }
+      />
 
       <FlatList
         data={dummyFeaturedProducts}
@@ -154,10 +154,10 @@ export default function HomeScreen({ navigation }) {
       />
 
       <EmergencyContactsModal 
-      isVisible={isEmergencyModalVisible}
-      onClose={handleCloseEmergencyModal}
+        isVisible={isEmergencyModalVisible}
+        onClose={handleCloseEmergencyModal}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -166,9 +166,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
-  topBarWrapper: {
-    paddingHorizontal: 20,
-    backgroundColor: colors.appBackground,
+  logo: {
+    width: 127,
+    height: 36,
+    resizeMode: "contain",
+  },
+  navIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 15,
   },
   listContentContainer: {
     paddingHorizontal: 20,
@@ -181,15 +187,14 @@ const styles = StyleSheet.create({
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
-    color: colors.primaryText,
+    color: colors.textPrimary,
     letterSpacing: 0,
   },
   greetingSubheader: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    color: colors.primaryText,
+    color: colors.textPrimary,
   },
-  // Search Bar
   searchBarContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -197,7 +202,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     elevation: 2,
-    borderColor: colors.secondaryText,
+    borderColor: colors.textSecondary,
     height: 48,
     paddingHorizontal: 15,
     marginBottom: 20,
@@ -207,22 +212,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Nunito_400Regular",
     letterSpacing: -0.5,
-    color: colors.secondaryText,
+    color: colors.textSecondary,
     marginLeft: 10,
   },
-  // Carousel Placeholder
   carouselPlaceholder: {
     height: 200,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.secondaryText,
-    backgroundColor: colors.placeholderGray,
+    borderColor: colors.textSecondary,
+    backgroundColor: colors.placeholder,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
     marginHorizontal: -5,
   },
-  // Emergency Help Banner
   emergencyContainer: {
     flexDirection: "row",
     justifyContent: "space-evenly",
@@ -243,13 +246,13 @@ const styles = StyleSheet.create({
   emergencyTitle: {
     fontFamily: "Besley_500Medium",
     fontSize: 22,
-    color: colors.primaryText,
+    color: colors.textPrimary,
     letterSpacing: 0,
   },
   emergencySubtitle: {
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
-    color: colors.primaryText,
+    color: colors.textPrimary,
   },
   findNowButton: {
     backgroundColor: colors.accent,
@@ -262,34 +265,31 @@ const styles = StyleSheet.create({
     color: colors.buttonText,
     fontSize: 14,
   },
-  // Sections
   section: {
     marginBottom: 24,
   },
   sectionHeader: {
     fontSize: 22,
     fontFamily: "Besley_500Medium",
-    color: colors.primaryText,
+    color: colors.textPrimary,
     marginBottom: 15,
     letterSpacing: 0,
   },
-  // Nearby Service Card (Placeholder)
   nearbyServiceCard: {
     width: 180,
     height: 130,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.secondaryText,
-    backgroundColor: colors.placeholderGray,
+    borderColor: colors.textSecondary,
+    backgroundColor: colors.placeholder,
   },
-  // Featured Product Grid (Placeholder)
   featuredProductCard: {
     width: (CONTENT_WIDTH - 25) / 2,
     height: 130,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.secondaryText,
-    backgroundColor: colors.placeholderGray,
+    borderColor: colors.textSecondary,
+    backgroundColor: colors.placeholder,
     marginBottom: 15,
   },
   columnWrapper: {

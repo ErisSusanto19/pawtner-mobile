@@ -1,81 +1,46 @@
 import React from "react";
-import { StyleSheet, View, Image, TouchableOpacity, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, View, SafeAreaView } from "react-native";
+import { colors } from '../../constants/colors';
 
-const colors = {
-  iconBrown: "#6F4E37",
-  badgeBackground: '#E98074',
-  badgeText: '#FFFFFF',
-};
-
-const TopBar = ({ onNotificationPress, onCartPress, cartItemCount }) => {
+const TopBar = ({ leftComponent, centerComponent, rightComponent }) => {
   return (
-    <View style={styles.topNav}>
-      <Image
-        source={require("../../../assets/pawtner-logo.png")}
-        style={styles.logo}
-      />
-      <View style={styles.navIcons}>
-        <TouchableOpacity onPress={onNotificationPress}>
-          <Ionicons
-            name="notifications-outline"
-            size={26}
-            color={colors.iconBrown}
-          />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onCartPress} style={styles.cartIconContainer}>
-          <Ionicons name="cart-outline" size={28} color={colors.iconBrown} />
-          {cartItemCount > 0 && (
-            <View style={styles.badgeContainer}>
-                <Text style={styles.badgeText}>{cartItemCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+    <SafeAreaView style={{ backgroundColor: colors.appBackground }}>
+      <View style={styles.container}>
+        <View style={styles.left}>{leftComponent}</View>
+        <View style={styles.center}>{centerComponent}</View>
+        <View style={styles.right}>{rightComponent}</View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  topNav: {
+  container: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 20,
-    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    width: '100%',
+    height: 60,
+    backgroundColor: colors.appBackground,
   },
-  logo: {
-    width: 127,
-    height: 36,
-    resizeMode: "contain",
+  left: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
-  navIcons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
+  center: {
+    flex: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  cartIconContainer: {
-        position: 'relative',
-        padding: 5,
-    },
-    badgeContainer: {
-        position: 'absolute',
-        top: 0,
-        right: 0,
-        backgroundColor: colors.badgeBackground,
-        borderRadius: 10,
-        width: 20,
-        height: 20,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#fff'
-    },
-    badgeText: {
-        color: colors.badgeText,
-        fontSize: 12,
-        fontWeight: 'bold',
-    },
+  right: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
 });
 
 export default TopBar;

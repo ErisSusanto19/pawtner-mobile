@@ -9,6 +9,7 @@ import { OrderProvider } from "./app/context/OrderContext";
 import { AuthProvider } from "./app/context/AuthContext";
 import RootNavigator from "./app/navigation/RootNavigator";
 import { CartProvider } from "./app/context/CartContext";
+import { BookingProvider } from "./app/context/BookingContext";
 
 ExpoSplashScreen.preventAutoHideAsync();
 
@@ -40,11 +41,13 @@ export default function App() {
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>
         <OrderProvider>
-          <CartProvider>
-            <NavigationContainer>
-              <RootNavigator />
-            </NavigationContainer>
-          </CartProvider>
+          <BookingProvider>
+            <CartProvider>
+              <NavigationContainer>
+                <RootNavigator />
+              </NavigationContainer>
+            </CartProvider>
+          </BookingProvider>
         </OrderProvider>
       </AuthProvider>
     </View>

@@ -6,12 +6,13 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-  Image
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
+import TopBar from "../../components/TopBar/TopBar";
+import { colors } from "../../constants/colors";
 
-// Updated cart items to match the final design
 const initialCartItems = [
   {
     id: 1,
@@ -29,22 +30,9 @@ const initialCartItems = [
   },
 ];
 
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#495057",
-  textSecondary: "#ADB5BD",
-  brown: "#6F4E37",
-  salmon: "#E98074",
-  lightRed: "#FCE8E6",
-  lightGreen: "#E6F4EA",
-  summaryBg: "#E0E6EB",
-  iconGray: "#5A4239",
-  placeholderBg: "#E9ECEF",
-  disabled: "#CED4DA",
-};
-
 const CartScreen = ({ navigation }) => {
-  const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } = useCart();
+  const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
+    useCart();
   const [subtotal, setSubtotal] = useState(0);
   const baseShipping = 0.75;
 
@@ -82,7 +70,7 @@ const CartScreen = ({ navigation }) => {
           {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
         </TouchableOpacity>
         {item.image ? (
-          <Image source={item.image} style={styles.itemImage}/>
+          <Image source={item.image} style={styles.itemImage} />
         ) : (
           <View style={styles.itemImagePlaceholder} />
         )}
@@ -145,19 +133,22 @@ const CartScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.iconGray} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Cart</Text>
-        <TouchableOpacity onPress={handleDeleteAll}>
-          <Ionicons name="trash-outline" size={24} color={colors.brown} />
-        </TouchableOpacity>
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={<Text style={styles.headerTitle}>Cart</Text>}
+        rightComponent={
+          <TouchableOpacity onPress={handleDeleteAll}>
+            <Ionicons name="trash-outline" size={24} color={colors.iconBrown} />
+          </TouchableOpacity>
+        }
+      />
 
       {cartItems.length > 0 ? (
         <>
@@ -206,18 +197,10 @@ const CartScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 10,
+    backgroundColor: colors.appBackground,
   },
   backButton: {
-    backgroundColor: "#EDEDED",
+    backgroundColor: colors.inputBackground,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -240,8 +223,8 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 12,
-    backgroundColor: '#fff',
-    resizeMode: 'contain',
+    backgroundColor: "#fff",
+    resizeMode: "contain",
   },
   scrollContainer: {
     paddingHorizontal: 20,
@@ -256,19 +239,19 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.salmon,
+    borderColor: colors.accent,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 15,
   },
   checkedCheckbox: {
-    backgroundColor: colors.salmon,
+    backgroundColor: colors.accent,
   },
   itemImagePlaceholder: {
     width: 80,
     height: 80,
     borderRadius: 12,
-    backgroundColor: colors.placeholderBg,
+    backgroundColor: colors.placeholder,
     borderWidth: 1,
     borderColor: colors.textSecondary,
   },
@@ -279,7 +262,7 @@ const styles = StyleSheet.create({
   itemName: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
-    color: colors.brown,
+    color: colors.textBrown,
     marginBottom: 4,
   },
   itemTotalPrice: {
@@ -300,18 +283,18 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.lightRed,
+    backgroundColor: colors.alertNegative,
     justifyContent: "center",
     alignItems: "center",
   },
   plusButton: {
-    backgroundColor: colors.lightGreen,
+    backgroundColor: colors.alertPositive,
   },
   disabledButton: {
-    backgroundColor: colors.disabled,
+    backgroundColor: colors.placeholder,
   },
   quantityButtonText: {
-    color: colors.brown,
+    color: colors.textBrown,
     fontSize: 20,
     lineHeight: 22,
     fontWeight: "bold",
@@ -323,7 +306,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 15,
   },
   summaryContainer: {
-    backgroundColor: colors.summaryBg,
+    backgroundColor: colors.emergencyBackground,
     padding: 20,
     paddingBottom: 10,
     borderTopLeftRadius: 20,
@@ -356,15 +339,15 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontFamily: "Besley_700Bold",
     fontSize: 20,
-    color: colors.brown,
+    color: colors.textBrown,
   },
   totalValue: {
     fontFamily: "Besley_700Bold",
     fontSize: 22,
-    color: colors.brown,
+    color: colors.textBrown,
   },
   checkoutButton: {
-    backgroundColor: colors.salmon,
+    backgroundColor: colors.buttonPrimaryBg,
     padding: 18,
     marginHorizontal: 20,
     marginBottom: 20,
@@ -373,14 +356,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   disabledCheckoutButton: {
-    backgroundColor: colors.disabled,
+    backgroundColor: colors.buttonSecondaryBg,
   },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 18,
-    color: "#fff",
+    color: colors.textBrown,
   },
-  // New Empty Cart styles
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
@@ -390,7 +372,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: "Besley_700Bold",
     fontSize: 24,
-    color: colors.brown,
+    color: colors.textBrown,
     textAlign: "center",
     marginBottom: 10,
   },
@@ -402,14 +384,14 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   browseButton: {
-    backgroundColor: colors.salmon,
+    backgroundColor: colors.buttonPrimaryBg,
     paddingVertical: 12,
     paddingHorizontal: 30,
     borderRadius: 25,
   },
   browseButtonText: {
     fontFamily: "Nunito_700Bold",
-    color: "#fff",
+    color: colors.textBrown,
     fontSize: 16,
   },
 });
