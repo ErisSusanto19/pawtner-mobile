@@ -6,8 +6,10 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
+  Image
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useCart } from "../../context/CartContext";
 
 // Updated cart items to match the final design
 const initialCartItems = [
@@ -42,7 +44,7 @@ const colors = {
 };
 
 const CartScreen = ({ navigation }) => {
-  const [cartItems, setCartItems] = useState(initialCartItems);
+  const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } = useCart();
   const [subtotal, setSubtotal] = useState(0);
   const baseShipping = 0.75;
 
@@ -59,21 +61,6 @@ const CartScreen = ({ navigation }) => {
     setSubtotal(newSubtotal);
   }, [cartItems]);
 
-  const handleQuantityChange = (id, amount) => {
-    setCartItems(
-      cartItems.map((item) => {
-        if (item.id === id && item.checked) {
-          const newQuantity = item.quantity + amount;
-          if (newQuantity < 1) {
-            return { ...item, checked: false, quantity: 0 };
-          }
-          return { ...item, quantity: newQuantity };
-        }
-        return item;
-      })
-    );
-  };
-
   const handleCheckout = () => {
     const checkedItems = cartItems.filter((item) => item.checked);
     navigation.navigate("Checkout", {
@@ -81,23 +68,6 @@ const CartScreen = ({ navigation }) => {
       subtotal: subtotal,
       shipping: currentShipping,
     });
-  };
-
-  const toggleCheckbox = (id) => {
-    setCartItems(
-      cartItems.map((item) => {
-        if (item.id === id) {
-          const isNowChecked = !item.checked;
-          const newQuantity = isNowChecked ? 1 : 0;
-          return { ...item, checked: isNowChecked, quantity: newQuantity };
-        }
-        return item;
-      })
-    );
-  };
-
-  const handleDeleteAll = () => {
-    setCartItems([]);
   };
 
   const CartItem = ({ item }) => {
@@ -111,9 +81,14 @@ const CartScreen = ({ navigation }) => {
         >
           {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
         </TouchableOpacity>
-        <View style={styles.itemImagePlaceholder} />
+        {item.image ? (
+          <Image source={item.image} style={styles.itemImage}/>
+        ) : (
+          <View style={styles.itemImagePlaceholder} />
+        )}
+
         <View style={styles.itemInfo}>
-          <Text style={styles.itemName}>
+          <Text style={styles.itemName} numberOfLines={2}>
             {item.name}
             {item.size && ` - ${item.size}`}
           </Text>
@@ -184,7 +159,6 @@ const CartScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      {/* Conditional rendering: show cart items or empty view */}
       {cartItems.length > 0 ? (
         <>
           <Text style={styles.shopName}>Joe&Co. Petshop</Text>
@@ -261,6 +235,13 @@ const styles = StyleSheet.create({
     color: colors.brown,
     paddingHorizontal: 20,
     marginBottom: 20,
+  },
+  itemImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    resizeMode: 'contain',
   },
   scrollContainer: {
     paddingHorizontal: 20,

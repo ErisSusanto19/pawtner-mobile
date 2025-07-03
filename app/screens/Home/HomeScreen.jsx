@@ -12,9 +12,9 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
 import TopBar from "../../components/TopBar/TopBar";
 import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
+import { useCart } from "../../context/CartContext";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
@@ -97,10 +97,10 @@ const HomeScreenHeader = ({ onFindNowPress }) => (
 
 export default function HomeScreen({ navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false)
+  const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
+  const { cartItemCount } = useCart();
 
   const handleNotificationPress = () => {
-    // navigation.navigate("Notifications");
     console.log("Navigate to Notifications");
   };
 
@@ -130,6 +130,7 @@ export default function HomeScreen({ navigation }) {
         <TopBar
           onNotificationPress={handleNotificationPress}
           onCartPress={handleCartPress}
+          cartItemCount={cartItemCount}
         />
       </View>
 
