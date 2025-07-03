@@ -23,7 +23,6 @@ const AppNavigator = () => {
       <Stack.Screen name="Main" component={BottomTabNavigator} />
 
       <Stack.Screen name="Cart" component={CartScreen} />
-      <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
       <Stack.Screen
