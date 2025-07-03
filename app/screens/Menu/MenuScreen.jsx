@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, Modal, TouchableOpacity, SafeAreaView, Pressable } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome5";
 
-const MenuItem = ({ iconName, text, onPress }) => (
+const MenuItem = ({ iconName, text, onPress,  }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
     <View style={styles.iconContainer}>
       <Icon name={iconName} size={22} color="#5A4239" />
