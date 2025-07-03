@@ -18,6 +18,7 @@ import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
 
 import PawscriptionModal from "../screens/Menu/PawscriptionModal";
+import { colors } from "../constants/colors";
 
 const Tab = createBottomTabNavigator();
 const DummyMenuComponent = () => null;
@@ -37,7 +38,7 @@ const ShopStack = () => {
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
-  const [isPawscriptionVisible, setPawscriptionVisible] = useState(false)
+  const [isPawscriptionVisible, setPawscriptionVisible] = useState(false);
   const navigation = useNavigation();
 
   const handleOpenMenu = () => setMenuVisible(true);
@@ -78,8 +79,8 @@ const BottomTabNavigator = () => {
             }
             return null;
           },
-          tabBarActiveTintColor: "#E98074",
-          tabBarInactiveTintColor: "#6F4E37",
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.iconBrown,
           headerShown: false,
           tabBarStyle: {
             paddingBottom: 0,
@@ -112,10 +113,9 @@ const BottomTabNavigator = () => {
         onPressMyBookings={handleBookingsPress}
         onPressPawscription={handlePawscriptionPress}
       />
-
-      <PawscriptionModal 
-      isVisible={isPawscriptionVisible}
-      onClose={() => setPawscriptionVisible(false)}
+      <PawscriptionModal
+        isVisible={isPawscriptionVisible}
+        onClose={() => setPawscriptionVisible(false)}
       />
     </View>
   );
