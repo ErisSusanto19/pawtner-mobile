@@ -9,7 +9,6 @@ import ShopScreen from "../screens/Shop/ShopScreen";
 import MenuScreen from "../screens/Menu/MenuScreen";
 import PawAiScreen from "../screens/PawAI/PawAiScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
-import ProductScreen from "../screens/Product/ProductScreen";
 import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
