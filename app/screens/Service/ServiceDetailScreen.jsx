@@ -29,7 +29,6 @@ const StarRating = ({ rating }) => {
 };
 
 const ServiceDetailScreen = ({ route, navigation }) => { 
-    // Menggunakan 'service' sebagai nama parameter
     const { service } = route.params;
 
     const handleBackPress = () => navigation.goBack();
@@ -57,12 +56,10 @@ const ServiceDetailScreen = ({ route, navigation }) => {
 
                     <View style={styles.detailsRow}>
                         <View>
-                            {/* Pastikan service memiliki properti ratingCount & rating */}
                             <Text style={styles.label}>Rating <Text style={styles.boldText}>{service.ratingCount}</Text></Text>
                             <StarRating rating={service.rating} />
                         </View>
                         <View style={styles.commentsContainer}>
-                             {/* Pastikan service memiliki properti commentCount */}
                             <Text style={styles.label}>Comments <Text style={styles.boldText}>{service.commentCount}</Text></Text>
                             <TouchableOpacity onPress={handleViewComments}>
                                 <Text style={styles.viewAll}>View all</Text>
@@ -70,7 +67,6 @@ const ServiceDetailScreen = ({ route, navigation }) => {
                         </View>
                     </View>
 
-                    {/* Tombol diubah menjadi 'Book Now' */}
                     <TouchableOpacity style={styles.bookButton} onPress={handleBooking}>
                         <Text style={styles.bookButtonText}>Book Now</Text>
                     </TouchableOpacity>
@@ -145,7 +141,6 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginTop: 6,
     },
-    // Mengganti nama style untuk kejelasan (opsional, tapi disarankan)
     bookButton: {
         backgroundColor: colors.button,
         paddingVertical: 18,
