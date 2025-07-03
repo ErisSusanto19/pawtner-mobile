@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import TopBar from "../../components/TopBar/TopBar";
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useCart } from "../../context/CartContext";
 
 const colors = {
     appBackground: "#F8F9FA",
@@ -45,11 +46,12 @@ const servicesData = [
 ]
 
 // This header component contains all the non-scrolling UI
-const ShopScreenHeader = ({ activeFilter, setActiveFilter, onNotificationPress, onCartPress }) => (
+const ShopScreenHeader = ({ activeFilter, setActiveFilter, onNotificationPress, onCartPress, cartItemCount }) => (
     <View style={styles.headerOuterContainer}>
         <TopBar
             onNotificationPress={onNotificationPress}
             onCartPress={onCartPress}
+            cartItemCount={cartItemCount}
         />
         <View style={styles.greetingContainer}>
             <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
@@ -94,6 +96,7 @@ const ProductCard = ({ item, onPress }) => (
 const ShopScreen = ({ navigation }) => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [activeFilter, setActiveFilter] = useState("All");
+    const { cartItemCount } = useCart();
 
     const displayedData = useMemo(() => {
         switch (activeFilter) {
@@ -137,6 +140,7 @@ const ShopScreen = ({ navigation }) => {
             setActiveFilter={setActiveFilter}
             onNotificationPress={handleNotificationPress}
             onCartPress={handleCartPress}
+            cartItemCount={cartItemCount}
         />
         
         <FlatList
