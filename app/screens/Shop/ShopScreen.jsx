@@ -105,29 +105,66 @@ const ShopScreen = ({ navigation }) => {
             <Text style={styles.sortText}>Name A-Z</Text>
             <Ionicons name="swap-vertical" size={18} color={colors.primaryText} />
         </TouchableOpacity>
-      </View>
-      
-      <FlatList
-        data={mockData}
-        renderItem={({ item }) => (
-          <ProductCard item={item} onPress={() => handleProductPress(item)} />
-        )}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContentContainer}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            colors={[colors.accent]}
-            tintColor={colors.accent}
-          />
-        }
-      />
-    </SafeAreaView>
-  );
-};
+    </>
+);
+
+const ProductCard = ({ item, onPress }) => (
+    <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
+        <Image source={item.image} style={styles.cardImage} />
+        <Text style={styles.cardTitle}>{item.name}</Text>
+        <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+    </TouchableOpacity>
+);
+
+
+const ShopScreen = ({ navigation }) => { 
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [activeFilter, setActiveFilter] = useState('Services');
+
+    const handleNotificationPress = () => {
+        console.log("Navigate to Notifications");
+    };
+    const handleCartPress = () => {
+        console.log("Navigate to Cart");
+    };
+    const onRefresh = useCallback(() => {
+        setIsRefreshing(true);
+        setTimeout(() => {
+            setIsRefreshing(false);
+        }, 2000);
+    }, []);
+
+    const handleProductPress = (product) => {
+        navigation.navigate('ProductDetailScreen', { product: product })
+    }
+
+    return (
+        <SafeAreaView style={styles.container} >
+            <View style={styles.topBarWrapper}>
+                <TopBar
+                    onNotificationPress={handleNotificationPress}
+                    onCartPress={handleCartPress}
+                />
+            </View>
+            <FlatList
+                data={mockData}
+                renderItem={({ item }) => 
+                <ProductCard 
+                item={item} 
+                onPress={() => handleProductPress(item)}
+                />
+            }
+                keyExtractor={item => item.id}
+                numColumns={2}
+                ListHeaderComponent={<ShopScreenHeader activeFilter={activeFilter} setActiveFilter={setActiveFilter} />}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContentContainer}
+                onRefresh={onRefresh}
+                refreshing={isRefreshing}
+            />
+        </SafeAreaView>
+    );
+}
 
 export default ShopScreen;
 
