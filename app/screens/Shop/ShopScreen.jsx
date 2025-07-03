@@ -34,6 +34,8 @@ const productsData = [
     { id: 'p4', type: 'product', name: 'Food Puppy', price: 14.99, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
     { id: 'p5', type: 'product', name: 'Premium Dog Food', price: 29.99, image: require('../../../assets/premium-dog-food.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
     { id: 'p6', type: 'product', name: 'Food Puppy', price: 14.99, image: require('../../../assets/food-puppy.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
+    { id: 'p7', type: 'product', name: 'Whiskas', price: 29.99, image: require('../../../assets/whiskas.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "High-quality, nutrient-rich dog food for all breeds." },
+    { id: 'p8', type: 'product', name: 'Whiskas', price: 14.99, image: require('../../../assets/whiskas.png'), rating: 4.9, ratingCount: 600, commentCount: 8, description: "A refreshing bath and brush service for your furry friend." },
 ];
 
 const servicesData = [
