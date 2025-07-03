@@ -12,7 +12,6 @@ import EditProfileScreen from "../screens/Profile/EditProfileScreen";
 import NotificationsSetting from "../screens/Setting/NotificationsSetting";
 import ShopScreen from "../screens/Shop/ShopScreen";
 import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
-import ProfileScreen from "../screens/Profile/ProfileScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -22,7 +21,6 @@ const AppNavigator = () => {
       <Stack.Screen name="Main" component={BottomTabNavigator} />
 
       <Stack.Screen name="Cart" component={CartScreen} />
-      <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
       <Stack.Screen

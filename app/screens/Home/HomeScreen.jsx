@@ -1,5 +1,16 @@
 import React, { useState, useCallback } from "react";
-import { StyleSheet, View, Text, ScrollView, TextInput, TouchableOpacity, Dimensions, FlatList, RefreshControl, SafeAreaView } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Dimensions,
+  FlatList,
+  RefreshControl,
+  SafeAreaView,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import TopBar from "../../components/TopBar/TopBar";
@@ -177,8 +188,9 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Nunito_400Regular",
+    letterSpacing: -0.5,
     color: colors.secondaryText,
     marginLeft: 10,
   },

@@ -5,8 +5,9 @@ import * as ExpoSplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { Ionicons } from "@expo/vector-icons";
 
-import AppNavigator from "./app/navigation/AppNavigator";
 import { OrderProvider } from "./app/context/OrderContext";
+import { AuthProvider } from "./app/context/AuthContext";
+import RootNavigator from "./app/navigation/RootNavigator";
 
 ExpoSplashScreen.preventAutoHideAsync();
 
@@ -36,11 +37,13 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
-      <OrderProvider>
-        <NavigationContainer>
-          <AppNavigator />
-        </NavigationContainer>
-      </OrderProvider>
+      <AuthProvider>
+        <OrderProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </OrderProvider>
+      </AuthProvider>
     </View>
   );
 }
