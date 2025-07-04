@@ -8,6 +8,7 @@ import {
   ScrollView,
   Alert,
   Image,
+  FlatList,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -27,6 +28,28 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, logout } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
+  const [pets, setPets] = useState([
+    {
+        id: '1',
+        name: 'Buddy',
+        image: require('../../../assets/dog.jpg'),
+    },
+    {
+        id: '2',
+        name: 'Whiskers',
+        image: require('../../../assets/cat.jpg'),
+    },
+    {
+        id: '3',
+        name: 'Chirpy',
+        image: require('../../../assets/dog.jpg'),
+    },
+    {
+        id: '4',
+        name: 'Whiskers',
+        image: require('../../../assets/cat.jpg'),
+    },
+]);
 
   const handleChoosePhoto = () => {
     Alert.alert("Change Photo Profile", "Choose Your Photos", [
@@ -62,9 +85,8 @@ const ProfileScreen = () => {
       return;
     }
 
-    // --- THE FIX IS HERE ---
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images, // Changed from MediaTypeOptions
+      mediaTypes: ImagePicker.MediaType.Images, 
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
@@ -119,23 +141,19 @@ const ProfileScreen = () => {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>My Pets</Text>
-            <View style={styles.petsContainer}>
-              <View style={styles.petCard}>
-                <View style={styles.petImagePlaceholder}>
-                  <Icon name="paw" size={40} color="#778899" />
+          <ScrollView horizontal={true} style={styles.sectionContainer}>
+            <TouchableOpacity style={styles.sectionHeader} onPress={() => navigation.navigate('MyPets')}>
+              <Text style={styles.sectionTitle}>My Pets</Text>
+            </TouchableOpacity>
+              <View style={styles.petsContainer}>
+              {pets.map(pet => (
+                <View key={pet.id} style={styles.petCard}>
+                  <Image source={pet.image} style={styles.petImagePlaceholder} />
+                  <Text style={styles.petName}>{pet.name}</Text>
                 </View>
-                <Text style={styles.petName}>Buddy</Text>
-              </View>
-              <View style={styles.petCard}>
-                <View style={styles.petImagePlaceholder}>
-                  <Icon name="paw" size={40} color="#778899" />
-                </View>
-                <Text style={styles.petName}>Whiskers</Text>
-              </View>
+              ))}
             </View>
-          </View>
+          </ScrollView>
 
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Activities</Text>
@@ -168,8 +186,6 @@ const ProfileScreen = () => {
               text="Notifications"
               onPress={() => navigation.navigate("NotificationsSetting")}
             />
-            {/* The AccountSettings screen doesn't exist in the files, so this would cause an error if uncommented */}
-            {/* <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/> */}
             <TouchableOpacity
               style={styles.buttonLogout}
               onPress={handleLogout}
@@ -184,7 +200,6 @@ const ProfileScreen = () => {
   );
 };
 
-// ... styles are unchanged
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -267,11 +282,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: "#5A4239",
     marginBottom: 20,
+    textDecorationLine: 'underline',
   },
   petsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
     paddingHorizontal: 20,
+    gap: 20
   },
   petCard: {
     alignItems: "center",
