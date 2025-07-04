@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.appBackground,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: 8,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.appBackground,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: 8,
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   },
   inputIcon: { paddingHorizontal: 15 },
   card: {
-    backgroundColor: colors.buttonSecondaryBg,
+    backgroundColor: colors.appBackground,
     borderRadius: 15,
     padding: 20,
     flexDirection: "row",

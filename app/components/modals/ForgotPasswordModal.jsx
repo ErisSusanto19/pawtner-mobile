@@ -1,13 +1,22 @@
-import React, { useState } from 'react';
-import { View, Text, Modal, StyleSheet, TouchableOpacity, Pressable, TextInput, Alert } from 'react-native';
-import { colors } from '../../constants/colors';
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  Modal,
+  StyleSheet,
+  TouchableOpacity,
+  Pressable,
+  TextInput,
+  Alert,
+} from "react-native";
+import { colors } from "../../constants/colors";
 
 const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
 
   const handleSubmit = () => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
       Alert.alert("Invalid Email", "Please enter a valid email address.");
       return;
     }
@@ -64,41 +73,41 @@ const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 20,
   },
   modalContainer: {
-    width: '100%',
+    width: "100%",
     backgroundColor: colors.appBackground,
     borderRadius: 16,
     padding: 24,
-    alignItems: 'stretch',
-    shadowColor: '#000',
+    alignItems: "stretch",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
     elevation: 5,
   },
   title: {
-    fontFamily: 'Besley_700Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 24,
     color: colors.textBrown,
     marginBottom: 12,
-    textAlign: 'center',
+    textAlign: "center",
   },
   message: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     fontSize: 16,
     color: colors.textPrimary,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 24,
     lineHeight: 22,
   },
   input: {
     width: "100%",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.appBackground,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -110,13 +119,13 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
   },
   buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   button: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 14,
     borderRadius: 8,
     marginHorizontal: 8,
@@ -129,7 +138,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 16,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
   },
   primaryButtonText: {
     color: colors.textPrimary,

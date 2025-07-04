@@ -4,11 +4,11 @@
     "slug": "pawtner-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "assets/splashscreen.png",
+    "icon": "assets/pawtner-logo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "assets/splashscreen.png",
+      "image": "assets/pawtner-logo.png",
       "resizeMode": "contain"
     },
     "ios": {
@@ -19,8 +19,6 @@
       "edgeToEdgeEnabled": true
     },
     "web": {},
-    "plugins": [
-      "expo-font"
-    ]
+    "plugins": ["expo-font"]
   }
 }

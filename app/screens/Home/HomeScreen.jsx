@@ -198,11 +198,11 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.searchBarBackground,
+    backgroundColor: colors.appBackground,
     borderRadius: 12,
     borderWidth: 1,
     elevation: 2,
-    borderColor: colors.textSecondary,
+    borderColor: colors.inputBorder,
     height: 48,
     paddingHorizontal: 15,
     marginBottom: 20,

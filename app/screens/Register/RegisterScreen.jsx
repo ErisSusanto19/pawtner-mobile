@@ -7,18 +7,16 @@ import {
   StyleSheet,
   Alert,
   SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
-  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/;
-const MAX_IMAGE_SIZE_MB = 2;
 
 const RegisterScreen = ({ navigation }) => {
   const { verificationState, startVerificationProcess } = useAuth();
@@ -29,51 +27,6 @@ const RegisterScreen = ({ navigation }) => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [address, setAddress] = useState("");
-  const [profileImage, setProfileImage] = useState(null);
-
-  const handleChoosePhoto = () => {
-    Alert.alert("Profile Picture", "Choose a source", [
-      { text: "Open Camera", onPress: openCamera },
-      { text: "Open Gallery", onPress: openGallery },
-      { text: "Cancel", style: "cancel" },
-    ]);
-  };
-
-  const openCamera = async () => {
-    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permissionResult.granted) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the camera."
-      );
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-    if (!result.canceled) setProfileImage(result.assets[0].uri);
-  };
-
-  const openGallery = async () => {
-    const permissionResult =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permissionResult.granted) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the gallery."
-      );
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-    if (!result.canceled) setProfileImage(result.assets[0].uri);
-  };
 
   const handleRegister = async () => {
     const trimmedEmail = email.trim();
@@ -89,17 +42,6 @@ const RegisterScreen = ({ navigation }) => {
       );
     if (password !== confirmPassword) errors.push("• Passwords do not match.");
     if (!name.trim()) errors.push("• Name is required.");
-    if (!address.trim()) errors.push("• Address is required.");
-
-    if (profileImage) {
-      const imageInfo = await FileSystem.getInfoAsync(profileImage);
-      if (
-        imageInfo.exists &&
-        imageInfo.size > MAX_IMAGE_SIZE_MB * 1024 * 1024
-      ) {
-        errors.push(`• Image size cannot exceed ${MAX_IMAGE_SIZE_MB}MB.`);
-      }
-    }
 
     if (errors.length > 0) {
       Alert.alert("Registration Error", errors.join("\n\n"));
@@ -125,7 +67,6 @@ const RegisterScreen = ({ navigation }) => {
         username,
         password,
         address,
-        image_url: profileImage,
       };
       startVerificationProcess(trimmedEmail, userDetails);
       navigation.navigate("VerifyCode", { userEmail: trimmedEmail });
@@ -134,8 +75,14 @@ const RegisterScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
@@ -144,47 +91,27 @@ const RegisterScreen = ({ navigation }) => {
           </TouchableOpacity>
 
           <Text style={styles.title}>Create an account</Text>
-
-          <View style={styles.profilePicContainer}>
-            <TouchableOpacity
-              style={styles.profilePicTouchable}
-              onPress={handleChoosePhoto}
+          <Text style={styles.subtitle}>
+            Enter your account details below or{" "}
+            <Text
+              style={styles.linkText}
+              onPress={() => navigation.navigate("Login")}
             >
-              {profileImage ? (
-                <Image
-                  source={{ uri: profileImage }}
-                  style={styles.profileImage}
-                />
-              ) : (
-                <View style={styles.profileImagePlaceholder}>
-                  <Ionicons
-                    name="person-circle-outline"
-                    size={80}
-                    color={colors.textSecondary}
-                  />
-                  <Text style={styles.profilePicText}>Add Photo</Text>
-                </View>
-              )}
-              <View style={styles.cameraIconContainer}>
-                <Ionicons
-                  name="camera"
-                  size={16}
-                  color={colors.buttonPrimaryText}
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
+              log in
+            </Text>
+          </Text>
 
           <TextInput
             style={styles.input}
-            placeholder="Name"
+            placeholder="name"
             placeholderTextColor={colors.textSecondary}
             value={name}
             onChangeText={setName}
+            autoCapitalize="words"
           />
           <TextInput
             style={styles.input}
-            placeholder="Username"
+            placeholder="username"
             placeholderTextColor={colors.textSecondary}
             value={username}
             onChangeText={setUsername}
@@ -192,7 +119,7 @@ const RegisterScreen = ({ navigation }) => {
           />
           <TextInput
             style={styles.input}
-            placeholder="Email"
+            placeholder="email"
             placeholderTextColor={colors.textSecondary}
             value={email}
             onChangeText={setEmail}
@@ -201,15 +128,14 @@ const RegisterScreen = ({ navigation }) => {
           />
           <TextInput
             style={styles.input}
-            placeholder="Address"
+            placeholder="address (optional)"
             placeholderTextColor={colors.textSecondary}
             value={address}
             onChangeText={setAddress}
-            multiline
           />
           <TextInput
             style={styles.input}
-            placeholder="Password"
+            placeholder="password"
             placeholderTextColor={colors.textSecondary}
             secureTextEntry
             value={password}
@@ -217,21 +143,18 @@ const RegisterScreen = ({ navigation }) => {
           />
           <TextInput
             style={styles.input}
-            placeholder="Confirm Password"
+            placeholder="confirm password"
             placeholderTextColor={colors.textSecondary}
             secureTextEntry
             value={confirmPassword}
             onChangeText={setConfirmPassword}
           />
 
-          <TouchableOpacity
-            style={styles.signupButton}
-            onPress={handleRegister}
-          >
+          <TouchableOpacity style={styles.signupButton} onPress={handleRegister}>
             <Text style={styles.signupButtonText}>Sign up</Text>
           </TouchableOpacity>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -243,77 +166,48 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
-  scrollContainer: {
-    flexGrow: 1,
-  },
   container: {
-    flex: 1,
+    flexGrow: 1,
+    justifyContent: "center",
     paddingHorizontal: 30,
-    paddingTop: 40,
+    paddingTop: 20,
     paddingBottom: 40,
   },
   backButton: {
+    position: 'absolute',
+    top: 60,
+    left: 30,
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: colors.inputBackground,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    zIndex: 1
   },
   title: {
     fontSize: 32,
     fontFamily: "Besley_700Bold",
     color: colors.textTitle,
     letterSpacing: -2,
+    textAlign: "left",
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    fontFamily: "Nunito_500Medium",
+    color: colors.textPrimary,
+    letterSpacing: -0.2,
+    textAlign: "left",
     marginBottom: 25,
   },
-  profilePicContainer: {
-    alignItems: "center",
-    marginBottom: 30,
-  },
-  profilePicTouchable: {
-    position: "relative",
-    width: 120,
-    height: 120,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  profileImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-  },
-  profileImagePlaceholder: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.inputBackground,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: colors.inputBorder,
-    borderStyle: "dashed",
-  },
-  profilePicText: {
+  linkText: {
+    color: colors.textLink,
     fontFamily: "Nunito_600SemiBold",
-    color: colors.textSecondary,
-    marginTop: -5,
-  },
-  cameraIconContainer: {
-    position: "absolute",
-    bottom: 5,
-    right: 5,
-    backgroundColor: colors.accent,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
   },
   input: {
     width: "100%",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.appBackground,
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -335,7 +229,6 @@ const styles = StyleSheet.create({
   signupButtonText: {
     color: colors.buttonPrimaryText,
     fontSize: 16,
-    letterSpacing: -0.2,
-    fontFamily: "Nunito_500Medium",
+    fontFamily: "Nunito_600SemiBold",
   },
 });

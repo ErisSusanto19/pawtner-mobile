@@ -13,18 +13,17 @@ import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../constants/colors";
 import ForgotPasswordModal from "../../components/modals/ForgotPasswordModal";
 
-// --- Updated Dummy Data ---
 const DUMMY_USER = {
   email: "user@email.com",
   password: "password123",
   name: "Olivia Bennett",
-  is_verified: true, // <-- This user is verified
+  is_verified: true,
 };
 const UNVERIFIED_USER = {
   email: "new@email.com",
   password: "password123",
   name: "New User",
-  is_verified: false, // <-- This user is not
+  is_verified: false,
 };
 
 const LoginScreen = () => {
@@ -172,7 +171,7 @@ const styles = StyleSheet.create({
   },
   input: {
     width: "100%",
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.appBackground,
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 8,
