@@ -206,7 +206,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={15}
       >
         <TouchableOpacity
           style={styles.backButton}

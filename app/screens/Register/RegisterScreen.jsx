@@ -34,7 +34,11 @@ const RegisterScreen = ({ navigation }) => {
   const [focusedInput, setFocusedInput] = useState(null);
 
   const [isModalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({ title: "", message: "", buttons: [] });
+  const [modalContent, setModalContent] = useState({
+    title: "",
+    message: "",
+    buttons: [],
+  });
 
   const usernameRef = useRef(null);
   const emailRef = useRef(null);
@@ -67,14 +71,22 @@ const RegisterScreen = ({ navigation }) => {
     }
 
     if (errors.length > 0) {
-      const formattedMessage = errors.length === 1
-        ? errors[0]
-        : errors.map((error, index) => `${index + 1}. ${error}`).join("\n\n");
-      
+      const formattedMessage =
+        errors.length === 1
+          ? errors[0]
+          : errors.map((error, index) => `${index + 1}. ${error}`).join("\n\n");
+
       setModalContent({
         title: "Registration Error",
         message: formattedMessage,
-        buttons: [{ text: 'OK', style: 'primary', onPress: () => setModalVisible(false), color: colors.buttonPrimaryBg }]
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.buttonPrimaryBg,
+          },
+        ],
       });
       setModalVisible(true);
       return;
@@ -83,9 +95,16 @@ const RegisterScreen = ({ navigation }) => {
     const existingState = verificationState[trimmedEmail];
     if (existingState) {
       setModalContent({
-          title: "Verification Pending",
-          message: `You have already started the registration process for ${trimmedEmail}. Please complete the verification.`,
-          buttons: [{ text: 'OK', style: 'primary', onPress: () => setModalVisible(false), color: colors.buttonPrimaryBg }]
+        title: "Verification Pending",
+        message: `You have already started the registration process for ${trimmedEmail}. Please complete the verification.`,
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.buttonPrimaryBg,
+          },
+        ],
       });
       setModalVisible(true);
     } else {
@@ -105,7 +124,6 @@ const RegisterScreen = ({ navigation }) => {
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={15}
       >
         <ScrollView
           contentContainerStyle={styles.container}
@@ -115,10 +133,14 @@ const RegisterScreen = ({ navigation }) => {
         >
           <View>
             <TouchableOpacity
-                style={styles.backButton}
-                onPress={() => navigation.goBack()}
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
             >
-                <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+              <Ionicons
+                name="arrow-back"
+                size={24}
+                color={colors.textPrimary}
+              />
             </TouchableOpacity>
 
             <Text style={styles.title}>Create an account</Text>
@@ -132,11 +154,14 @@ const RegisterScreen = ({ navigation }) => {
               </Text>
             </Text>
             <Text style={styles.instructionText}>
-                All fields with an asterisk (*) are required.
+              All fields with an asterisk (*) are required.
             </Text>
 
             <TextInput
-              style={[styles.input, focusedInput === 'name' && styles.inputFocused]}
+              style={[
+                styles.input,
+                focusedInput === "name" && styles.inputFocused,
+              ]}
               placeholder="name *"
               placeholderTextColor={colors.textSecondary}
               value={name}
@@ -144,12 +169,15 @@ const RegisterScreen = ({ navigation }) => {
               autoCapitalize="words"
               returnKeyType="next"
               onSubmitEditing={() => usernameRef.current.focus()}
-              onFocus={() => setFocusedInput('name')}
+              onFocus={() => setFocusedInput("name")}
               onBlur={() => setFocusedInput(null)}
             />
             <TextInput
               ref={usernameRef}
-              style={[styles.input, focusedInput === 'username' && styles.inputFocused]}
+              style={[
+                styles.input,
+                focusedInput === "username" && styles.inputFocused,
+              ]}
               placeholder="username *"
               placeholderTextColor={colors.textSecondary}
               value={username}
@@ -157,12 +185,15 @@ const RegisterScreen = ({ navigation }) => {
               autoCapitalize="none"
               returnKeyType="next"
               onSubmitEditing={() => emailRef.current.focus()}
-              onFocus={() => setFocusedInput('username')}
+              onFocus={() => setFocusedInput("username")}
               onBlur={() => setFocusedInput(null)}
             />
             <TextInput
               ref={emailRef}
-              style={[styles.input, focusedInput === 'email' && styles.inputFocused]}
+              style={[
+                styles.input,
+                focusedInput === "email" && styles.inputFocused,
+              ]}
               placeholder="email *"
               placeholderTextColor={colors.textSecondary}
               value={email}
@@ -171,22 +202,30 @@ const RegisterScreen = ({ navigation }) => {
               autoCapitalize="none"
               returnKeyType="next"
               onSubmitEditing={() => addressRef.current.focus()}
-              onFocus={() => setFocusedInput('email')}
+              onFocus={() => setFocusedInput("email")}
               onBlur={() => setFocusedInput(null)}
             />
             <TextInput
               ref={addressRef}
-              style={[styles.input, focusedInput === 'address' && styles.inputFocused]}
+              style={[
+                styles.input,
+                focusedInput === "address" && styles.inputFocused,
+              ]}
               placeholder="address (optional)"
               placeholderTextColor={colors.textSecondary}
               value={address}
               onChangeText={setAddress}
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current.focus()}
-              onFocus={() => setFocusedInput('address')}
+              onFocus={() => setFocusedInput("address")}
               onBlur={() => setFocusedInput(null)}
             />
-            <View style={[styles.inputContainer, focusedInput === 'password' && styles.inputFocused]}>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedInput === "password" && styles.inputFocused,
+              ]}
+            >
               <TextInput
                 ref={passwordRef}
                 style={styles.inputInner}
@@ -197,15 +236,27 @@ const RegisterScreen = ({ navigation }) => {
                 onChangeText={setPassword}
                 returnKeyType="next"
                 onSubmitEditing={() => confirmPasswordRef.current.focus()}
-                onFocus={() => setFocusedInput('password')}
+                onFocus={() => setFocusedInput("password")}
                 onBlur={() => setFocusedInput(null)}
               />
-              <TouchableOpacity onPress={() => setPasswordVisible(!isPasswordVisible)} style={styles.eyeIcon}>
-                  <Ionicons name={isPasswordVisible ? "eye-off-outline" : "eye-outline"} size={22} color={colors.textSecondary} />
+              <TouchableOpacity
+                onPress={() => setPasswordVisible(!isPasswordVisible)}
+                style={styles.eyeIcon}
+              >
+                <Ionicons
+                  name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
+                  size={22}
+                  color={colors.textSecondary}
+                />
               </TouchableOpacity>
             </View>
 
-            <View style={[styles.inputContainer, focusedInput === 'confirmPassword' && styles.inputFocused]}>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedInput === "confirmPassword" && styles.inputFocused,
+              ]}
+            >
               <TextInput
                 ref={confirmPasswordRef}
                 style={styles.inputInner}
@@ -216,21 +267,35 @@ const RegisterScreen = ({ navigation }) => {
                 onChangeText={setConfirmPassword}
                 returnKeyType="done"
                 onSubmitEditing={handleRegister}
-                onFocus={() => setFocusedInput('confirmPassword')}
+                onFocus={() => setFocusedInput("confirmPassword")}
                 onBlur={() => setFocusedInput(null)}
               />
-              <TouchableOpacity onPress={() => setConfirmPasswordVisible(!isConfirmPasswordVisible)} style={styles.eyeIcon}>
-                  <Ionicons name={isConfirmPasswordVisible ? "eye-off-outline" : "eye-outline"} size={22} color={colors.textSecondary} />
+              <TouchableOpacity
+                onPress={() =>
+                  setConfirmPasswordVisible(!isConfirmPasswordVisible)
+                }
+                style={styles.eyeIcon}
+              >
+                <Ionicons
+                  name={
+                    isConfirmPasswordVisible ? "eye-off-outline" : "eye-outline"
+                  }
+                  size={22}
+                  color={colors.textSecondary}
+                />
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.signupButton} onPress={handleRegister}>
+            <TouchableOpacity
+              style={styles.signupButton}
+              onPress={handleRegister}
+            >
               <Text style={styles.signupButtonText}>Sign up</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-      
+
       <ActionModal
         isVisible={isModalVisible}
         onClose={() => setModalVisible(false)}
@@ -288,7 +353,7 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
   },
   instructionText: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     color: colors.textSecondary,
     fontSize: 14,
     marginBottom: 20,
@@ -311,8 +376,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.appBackground,
     borderRadius: 8,
     marginBottom: 16,
