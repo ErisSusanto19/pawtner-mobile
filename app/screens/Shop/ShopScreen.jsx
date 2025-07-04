@@ -16,95 +16,81 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import SegmentedControl from "../../components/SegmentedControl/SegmentedControl";
+import SortModal from "../../components/modals/SortModal";
 
 const productsData = [
   {
     id: "p1",
     type: "product",
-    name: "Premium Dog Food",
+    name: "Premium Dog Food (Chicken)",
     price: 29.99,
-    image: require("../../../assets/premium-dog-food.png"),
+    icon: "fast-food-outline",
+    bgColor: colors.alertPositive,
     rating: 4.9,
     ratingCount: 600,
-    commentCount: 8,
+    distance: 5.2,
     description: "High-quality, nutrient-rich dog food for all breeds.",
   },
   {
     id: "p2",
     type: "product",
-    name: "Food Puppy",
+    name: "Specialty Puppy Food",
     price: 14.99,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "A refreshing bath and brush service for your furry friend.",
+    icon: "paw",
+    bgColor: colors.emergencyBackground,
+    rating: 4.8,
+    ratingCount: 320,
+    distance: 2.1,
+    description: "Specially formulated food for growing puppies.",
   },
   {
     id: "p3",
     type: "product",
-    name: "Premium Dog Food",
-    price: 29.99,
-    image: require("../../../assets/premium-dog-food.png"),
+    name: "Whiskas Cat Food (Tuna)",
+    price: 19.99,
+    icon: "fish",
+    bgColor: colors.alertNegative,
     rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    ratingCount: 850,
+    distance: 8.5,
+    description: "Delicious and nutritious cat food your pet will love.",
   },
   {
     id: "p4",
     type: "product",
-    name: "Food Puppy",
-    price: 14.99,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "A refreshing bath and brush service for your furry friend.",
+    name: "Durable Chew Toy for Dogs",
+    price: 9.99,
+    icon: "tennisball",
+    bgColor: colors.buttonSecondaryBg,
+    rating: 4.5,
+    ratingCount: 410,
+    distance: 2.3,
+    description: "Durable and fun chew toy for dogs.",
   },
   {
     id: "p5",
     type: "product",
-    name: "Premium Dog Food",
-    price: 29.99,
-    image: require("../../../assets/premium-dog-food.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    name: "Eco-Friendly Cat Litter",
+    price: 22.5,
+    icon: "cube",
+    bgColor: colors.alertPositive,
+    rating: 4.7,
+    ratingCount: 550,
+    distance: 5.2,
+    description:
+      "Clumping cat litter made from natural, eco-friendly materials.",
   },
   {
     id: "p6",
     type: "product",
-    name: "Food Puppy",
-    price: 14.99,
-    image: require("../../../assets/food-puppy.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "A refreshing bath and brush service for your furry friend.",
-  },
-  {
-    id: "p7",
-    type: "product",
-    name: "Whiskas",
-    price: 29.99,
-    image: require("../../../assets/whiskas.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
-  },
-  {
-    id: "p8",
-    type: "product",
-    name: "Whiskas",
-    price: 14.99,
-    image: require("../../../assets/whiskas.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "A refreshing bath and brush service for your furry friend.",
+    name: "Adjustable Dog Leash & Collar Set",
+    price: 25.99,
+    icon: "walk",
+    bgColor: colors.emergencyBackground,
+    rating: 4.6,
+    ratingCount: 200,
+    distance: 2.1,
+    description: "A stylish and secure leash and collar set for daily walks.",
   },
 ];
 
@@ -112,78 +98,100 @@ const servicesData = [
   {
     id: "s1",
     type: "service",
-    name: "Full Grooming",
+    name: "Full Grooming Session",
     price: 80.0,
-    image: require("../../../assets/full-grooming.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    icon: "cut",
+    bgColor: colors.alertNegative,
+    rating: 4.8,
+    ratingCount: 512,
+    distance: 2.1,
+    description: "A full-body grooming session to make your pet shine.",
   },
   {
     id: "s2",
     type: "service",
-    name: "Bath & Brush",
+    name: "Simple Bath & Brush",
     price: 50.0,
-    image: require("../../../assets/bath-brush.png"),
+    icon: "water",
+    bgColor: colors.buttonSecondaryBg,
     rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    ratingCount: 630,
+    distance: 5.2,
+    description: "A refreshing bath and brush for a clean and happy pet.",
   },
   {
     id: "s3",
     type: "service",
-    name: "Nail Clipping",
+    name: "Professional Nail Clipping",
     price: 25.0,
-    image: require("../../../assets/nail-clipping.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    icon: "sparkles",
+    bgColor: colors.alertPositive,
+    rating: 4.7,
+    ratingCount: 450,
+    distance: 8.5,
+    description: "Safe and professional nail clipping service.",
   },
   {
     id: "s4",
     type: "service",
-    name: "Full Grooming",
-    price: 80.0,
-    image: require("../../../assets/full-grooming.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    name: "Pet Sitting (per day)",
+    price: 60.0,
+    icon: "home",
+    bgColor: colors.emergencyBackground,
+    rating: 5.0,
+    ratingCount: 150,
+    distance: 2.3,
+    description: "Trustworthy pet sitting services at your home or ours.",
   },
   {
     id: "s5",
     type: "service",
-    name: "Bath & Brush",
-    price: 50.0,
-    image: require("../../../assets/bath-brush.png"),
+    name: "Dog Walking (30 min)",
+    price: 20.0,
+    icon: "footsteps",
+    bgColor: colors.alertNegative,
     rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    ratingCount: 780,
+    distance: 5.2,
+    description:
+      "An energetic walk for your dog to keep them happy and healthy.",
   },
   {
     id: "s6",
     type: "service",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/nail-clipping.png"),
-    rating: 4.9,
-    ratingCount: 600,
-    commentCount: 8,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    name: "Basic Veterinary Check-up",
+    price: 95.0,
+    icon: "medkit",
+    bgColor: colors.buttonSecondaryBg,
+    rating: 4.8,
+    ratingCount: 300,
+    distance: 8.5,
+    description: "A routine check-up with a professional veterinarian.",
   },
 ];
 
+const sortOptions = {
+  distance_asc: { label: "Recommended (Nearest)" },
+  rating_desc: { label: "Rating (High to Low)" },
+  name_asc: { label: "Name (A-Z)" },
+  name_desc: { label: "Name (Z-A)" },
+  price_asc: { label: "Price (Low to High)" },
+  price_desc: { label: "Price (High to Low)" },
+};
+
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
-    <Image source={item.image} style={styles.cardImage} />
-    <Text style={styles.cardTitle} numberOfLines={1}>
-      {item.name}
-    </Text>
-    <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+    <View
+      style={[styles.cardIconPlaceholder, { backgroundColor: item.bgColor }]}
+    >
+      <Ionicons name={item.icon} size={60} color={colors.iconBrown} />
+    </View>
+    <View style={styles.cardInfoContainer}>
+      <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">
+        {item.name}
+      </Text>
+      <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+    </View>
   </TouchableOpacity>
 );
 
@@ -192,6 +200,8 @@ const ShopScreen = ({ navigation }) => {
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const { cartItemCount } = useCart();
+  const [isSortModalVisible, setSortModalVisible] = useState(false);
+  const [sortOption, setSortOption] = useState("distance_asc");
 
   const displayedData = useMemo(() => {
     let data = [];
@@ -206,13 +216,42 @@ const ShopScreen = ({ navigation }) => {
       default:
         data = [...productsData, ...servicesData];
     }
-    if (!searchQuery) {
-      return data;
+
+    let filteredData = data;
+    if (searchQuery) {
+      filteredData = data.filter((item) =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     }
-    return data.filter((item) =>
-      item.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [activeFilter, searchQuery]);
+
+    const sortedData = [...filteredData];
+
+    switch (sortOption) {
+      case "name_asc":
+        sortedData.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case "name_desc":
+        sortedData.sort((a, b) => b.name.localeCompare(a.name));
+        break;
+      case "price_asc":
+        sortedData.sort((a, b) => a.price - b.price);
+        break;
+      case "price_desc":
+        sortedData.sort((a, b) => b.price - a.price);
+        break;
+      case "rating_desc":
+        sortedData.sort((a, b) => b.rating - a.rating);
+        break;
+      case "distance_asc":
+        sortedData.sort((a, b) => a.distance - b.distance);
+        break;
+      default:
+        sortedData.sort((a, b) => a.distance - b.distance);
+        break;
+    }
+
+    return sortedData;
+  }, [activeFilter, searchQuery, sortOption]);
 
   const handleNotificationPress = () => {
     navigation.navigate("NotificationScreen");
@@ -235,6 +274,11 @@ const ShopScreen = ({ navigation }) => {
     } else if (item.type === "service") {
       navigation.navigate("ServiceDetailScreen", { service: item });
     }
+  };
+
+  const handleSelectSort = (option) => {
+    setSortOption(option);
+    setSortModalVisible(false);
   };
 
   return (
@@ -289,8 +333,16 @@ const ShopScreen = ({ navigation }) => {
               onFilterChange={setActiveFilter}
             />
           </View>
-          <TouchableOpacity style={styles.sortButton}>
-            <Text style={styles.sortButtonText}>A-Z</Text>
+          <TouchableOpacity
+            style={styles.sortButton}
+            onPress={() => setSortModalVisible(true)}
+          >
+            <Ionicons
+              name="swap-vertical-outline"
+              size={18}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.sortButtonText}>Sort</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -312,6 +364,13 @@ const ShopScreen = ({ navigation }) => {
             tintColor={colors.accent}
           />
         }
+      />
+      <SortModal
+        isVisible={isSortModalVisible}
+        onClose={() => setSortModalVisible(false)}
+        onSelectSort={handleSelectSort}
+        currentSortOption={sortOption}
+        sortOptions={sortOptions}
       />
     </SafeAreaView>
   );
@@ -379,12 +438,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sortButton: {
+    flexDirection: "row",
     backgroundColor: colors.buttonSecondaryBg,
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     height: 44,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
+    gap: 5,
   },
   sortButtonText: {
     fontFamily: "Nunito_600SemiBold",
@@ -401,24 +462,31 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 10,
-    alignItems: "flex-start",
     elevation: 3,
     shadowColor: "#000",
     shadowOpacity: 0.1,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
+    justifyContent: "space-between",
   },
-  cardImage: {
+  cardIconPlaceholder: {
     width: "100%",
     height: 120,
     borderRadius: 8,
     marginBottom: 10,
-    backgroundColor: colors.placeholder,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cardInfoContainer: {
+    flex: 1,
+    justifyContent: "space-between",
   },
   cardTitle: {
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
     color: colors.textPrimary,
+    lineHeight: 20,
+    minHeight: 40,
   },
   cardPrice: {
     fontFamily: "Nunito_600SemiBold",

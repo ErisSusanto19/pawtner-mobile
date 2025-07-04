@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  Image,
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
@@ -68,7 +67,9 @@ const ServiceDetailScreen = ({ route, navigation }) => {
       />
       <ScrollView style={styles.scrollContainer}>
         <View style={styles.container}>
-          <Image source={service.image} style={styles.productImage} />
+            <View style={[styles.productImage, { backgroundColor: service.bgColor }]}>
+                <Ionicons name={service.icon} size={150} color={colors.iconBrown} />
+            </View>
           <Text style={styles.title}>{service.name}</Text>
           <Text style={styles.description}>{service.description}</Text>
 
@@ -127,8 +128,9 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 340,
     borderRadius: 16,
-    resizeMode: "cover",
     marginVertical: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
     fontSize: 28,
