@@ -24,7 +24,6 @@ const EditProfileScreen = () => {
         <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.container}>
 
-            {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
                 <Icon name="arrow-back" size={24} color="#495057" />
@@ -33,7 +32,6 @@ const EditProfileScreen = () => {
                 <View style={{ width: 40 }} />
             </View>
 
-            {/* Profile Picture */}
             <View style={styles.profilePicContainer}>
                 <Image
                 source={{ }}
@@ -44,14 +42,12 @@ const EditProfileScreen = () => {
                 </TouchableOpacity>
             </View>
 
-            {/* Form Inputs */}
             <ProfileInput label="Full Name" />
             <ProfileInput label="Email"  />
             <ProfileInput label="Phone Number" />
             <ProfileInput label="Address" />
             <ProfileInput label="Date of Birth" />
 
-            {/* Save Button */}
             <TouchableOpacity style={styles.saveButton}>
                 <Text style={styles.saveButtonText}>Save changes</Text>
             </TouchableOpacity>

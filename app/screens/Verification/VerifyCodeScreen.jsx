@@ -28,7 +28,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
 
   const [focusedInput, setFocusedInput] = useState(null);
   const [isModalVisible, setModalVisible] = useState(false);
-  // --- THE FIX IS HERE: Initialize with a default buttons array ---
   const [modalContent, setModalContent] = useState({
     title: "",
     message: "",

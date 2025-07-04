@@ -16,61 +16,72 @@ import { useOrders } from "../../context/OrderContext";
 const initialNotificationsData = [
   {
     id: 1,
-    type: 'booking',
+    type: "booking",
     title: "Buddy's grooming session has been confirmed!",
     links: ["See booking details"],
     isRead: false,
-    targetId: "1", // Corresponds to booking id "1"
+    targetId: "1",
   },
   {
     id: 2,
-    type: 'booking',
+    type: "booking",
     title: "Max's training session has been completed!",
     links: ["See booking details", "Add review"],
     isRead: false,
-    targetId: "1", // Example, links to the same booking for now
+    targetId: "1",
   },
   {
     id: 3,
-    type: 'order',
+    type: "order",
     title: "Your order #123456789 from Joe&Co. Petshop is completed!",
     links: ["See order details", "Add review"],
     isRead: true,
-    targetId: "2", // Corresponds to order id "2"
+    targetId: "2",
   },
 ];
 
-const NotificationItem = ({ title, links, isRead, type, targetId, onPressItem, navigation }) => {
+const NotificationItem = ({
+  title,
+  links,
+  isRead,
+  type,
+  targetId,
+  onPressItem,
+  navigation,
+}) => {
   const { bookings } = useBookings();
   const { orders } = useOrders();
 
   const handleLinkPress = (link) => {
-    onPressItem(); // Mark as read when a link is pressed
-    if (link.includes('booking details')) {
-        const booking = bookings.find(b => b.id === targetId);
-        if (booking) {
-            navigation.navigate('BookingDetails', { bookingData: booking });
-        }
-    } else if (link.includes('order details')) {
-        const order = orders.find(o => o.id === targetId);
-        if (order) {
-            navigation.navigate('OrderDetails', { orderData: order });
-        }
-    } else if (link.includes('review')) {
-        console.log("Navigate to Add Review screen for item:", targetId);
+    onPressItem();
+    if (link.includes("booking details")) {
+      const booking = bookings.find((b) => b.id === targetId);
+      if (booking) {
+        navigation.navigate("BookingDetails", { bookingData: booking });
+      }
+    } else if (link.includes("order details")) {
+      const order = orders.find((o) => o.id === targetId);
+      if (order) {
+        navigation.navigate("OrderDetails", { orderData: order });
+      }
+    } else if (link.includes("review")) {
+      console.log("Navigate to Add Review screen for item:", targetId);
     }
   };
 
   return (
-    <TouchableOpacity onPress={onPressItem} style={[styles.notificationCard, !isRead && styles.unreadCard]}>
-        {!isRead && <View style={styles.unreadDot} />}
-        <Text style={styles.notificationTitle}>{title}</Text>
-        <View style={styles.linkContainer}>
-            {links.map((link, index) => (
-            <TouchableOpacity key={index} onPress={() => handleLinkPress(link)}>
-                <Text style={styles.linkText}>{link}</Text>
-            </TouchableOpacity>
-            ))}
+    <TouchableOpacity
+      onPress={onPressItem}
+      style={[styles.notificationCard, !isRead && styles.unreadCard]}
+    >
+      {!isRead && <View style={styles.unreadDot} />}
+      <Text style={styles.notificationTitle}>{title}</Text>
+      <View style={styles.linkContainer}>
+        {links.map((link, index) => (
+          <TouchableOpacity key={index} onPress={() => handleLinkPress(link)}>
+            <Text style={styles.linkText}>{link}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </TouchableOpacity>
   );
@@ -81,16 +92,16 @@ const NotificationsSetting = () => {
   const [notifications, setNotifications] = useState(initialNotificationsData);
 
   const handleMarkAsRead = (id) => {
-    setNotifications(currentNotifications => 
-        currentNotifications.map(notif => 
-            notif.id === id ? { ...notif, isRead: true } : notif
-        )
+    setNotifications((currentNotifications) =>
+      currentNotifications.map((notif) =>
+        notif.id === id ? { ...notif, isRead: true } : notif
+      )
     );
   };
 
   const handleMarkAllAsRead = () => {
-    setNotifications(currentNotifications => 
-        currentNotifications.map(notif => ({ ...notif, isRead: true }))
+    setNotifications((currentNotifications) =>
+      currentNotifications.map((notif) => ({ ...notif, isRead: true }))
     );
   };
 
@@ -122,7 +133,7 @@ const NotificationsSetting = () => {
             navigation={navigation}
           />
         )}
-        keyExtractor={item => item.id.toString()}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.container}
       />
     </SafeAreaView>
@@ -171,7 +182,7 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   notificationCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 20,
     marginBottom: 15,
@@ -181,14 +192,14 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: "transparent",
   },
   unreadCard: {
-    backgroundColor: `${colors.alertPositive}20`, // Use alertPositive with low opacity
+    backgroundColor: `${colors.alertPositive}20`,
     borderColor: colors.alertPositive,
   },
   unreadDot: {
-    position: 'absolute',
+    position: "absolute",
     top: 15,
     right: 15,
     width: 10,
@@ -202,12 +213,12 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_600SemiBold",
     marginBottom: 10,
     lineHeight: 26,
-    paddingRight: 15, // Space for the dot
+    paddingRight: 15,
   },
   linkContainer: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: 'wrap', // Allow links to wrap
+    flexWrap: "wrap",
     marginTop: 5,
   },
   linkText: {

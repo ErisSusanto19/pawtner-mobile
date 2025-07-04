@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   Image,
 } from "react-native";
-import Icon from "react-native-vector-icons/FontAwesome5"; // Using FontAwesome5 for consistency
+import Icon from "react-native-vector-icons/FontAwesome5";
 
 const colors = {
   background: "#F8F9FA",

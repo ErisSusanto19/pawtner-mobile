@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   secondaryButton: {
-    backgroundColor: colors.alertNegative, // Corrected to use negative color
+    backgroundColor: colors.alertNegative,
   },
   buttonText: {
     fontSize: 16,
