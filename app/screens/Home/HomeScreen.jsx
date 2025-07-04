@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
-import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
+import EmergencyContactsModal from "../../components/modals/EmergencyCallModal";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 
