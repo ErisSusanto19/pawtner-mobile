@@ -1,36 +1,40 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { colors } from '../../constants/colors';
+import PetDetailsModal from '../../components/modals/PetDetailsModal';
 
 const petsData = [
     {
         id: '1',
         name: 'Buddy',
         species: 'Dog',
+        breed: 'Golden Retriever',
+        gender: 'Male',
         age: '3 years old',
+        birthDate: '15-01-2022',
         image: require('../../../assets/dog.jpg'),
     },
     {
         id: '2',
         name: 'Whiskers',
         species: 'Cat',
+        breed: 'Domestic Shorthair',
+        gender: 'Female',
         age: '5 years old',
+        birthDate: '20-05-2020',
         image: require('../../../assets/cat.jpg'),
     },
     {
         id: '3',
         name: 'Chirpy',
         species: 'Bird',
+        breed: 'Cockatiel',
+        gender: 'Male',
         age: '1 year old',
+        birthDate: '10-11-2023',
         image: require('../../../assets/dog.jpg'),
-    },
-    {
-        id: '3',
-        name: 'Whiskers',
-        species: 'Cat',
-        age: '5 years old',
-        image: require('../../../assets/cat.jpg'),
     },
 ];
 
@@ -47,6 +51,19 @@ const PetItem = ({ pet }) => (
 const MyPetScreen = () => {
     const navigation = useNavigation();
 
+    const [isModalVisible, setModalVisible] = useState(false);
+    const [selectedPet, setSelectedPet] = useState(null);
+
+    const handlePetPress = (pet) => {
+        setSelectedPet(pet);
+        setModalVisible(true);
+    };
+
+    const handleCloseModal = () => {
+        setModalVisible(false);
+        setSelectedPet(null);
+    };
+
     const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
         <Text style={styles.emptyText}>Belum ada hewan peliharaan</Text>
@@ -62,17 +79,30 @@ const MyPetScreen = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
             <View style={styles.header}>
+                <TouchableOpacity style={styles.headerButton} onPress={() => navigation.goBack()}>
+                    <Icon name="arrow-back" size={24} color={colors.iconBrown} />
+                </TouchableOpacity>
                 <Text style={styles.headerTitle}>My Pets</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('AddPet')}>
-                <Icon name="add" size={32} color="#333" />
+                <TouchableOpacity style={styles.headerButton} onPress={() => navigation.navigate('AddPet')}>
+                    <Icon name="add" size={28} color={colors.iconBrown} />
                 </TouchableOpacity>
             </View>
             <FlatList
                 data={petsData}
-                renderItem={({ item }) => <PetItem pet={item} />}
+                renderItem={({ item }) => (
+                    <TouchableOpacity onPress={() => handlePetPress(item)}>
+                        <PetItem pet={item} />
+                    </TouchableOpacity>
+                )}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.listContainer}
                 ListEmptyComponent={renderEmptyState}
+            />
+
+            <PetDetailsModal
+                visible={isModalVisible}
+                onClose={handleCloseModal}
+                pet={selectedPet}
             />
         </SafeAreaView>
     )
@@ -81,25 +111,42 @@ const MyPetScreen = () => {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
-        backgroundColor: '#fff',
+        backgroundColor: colors.appBackground,
+        paddingTop: 5,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 20,
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        backgroundColor: colors.appBackground
     },
     headerTitle: {
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: 'bold',
+        color: colors.textBrown
+    },
+    headerButton: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: colors.buttonSecondaryBg,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     listContainer: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
+        paddingTop: 10,
+        flexGrow: 1
     },
     petItemContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         marginBottom: 20,
+        backgroundColor: '#fff',
+        padding: 15,
+        borderRadius: 12
     },
     petImage: {
         width: 80,
@@ -108,27 +155,31 @@ const styles = StyleSheet.create({
     },
     petInfo: {
         marginLeft: 15,
+        flex: 1
     },
     petName: {
         fontSize: 18,
         fontWeight: 'bold',
+        color: colors.textPrimary
     },
     petDetails: {
         fontSize: 14,
-        color: '#666',
+        color: colors.textSecondary,
     },
     emptyContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        marginTop: 100,
+        paddingHorizontal: 30,
     },
     emptyText: {
-        fontSize: 18,
+        fontSize: 20,
         marginBottom: 20,
+        fontWeight: "bold",
+        color: colors.textPrimary,
     },
     addButton: {
-        backgroundColor: '#007bff',
+        backgroundColor: colors.buttonPrimaryBg,
         width: 60,
         height: 60,
         borderRadius: 30,

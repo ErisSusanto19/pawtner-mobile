@@ -15,6 +15,7 @@ import { colors } from '../../constants/colors';
 
 const AddPetScreen = ({ navigation }) => {
     const [petImage, setPetImage] = useState(null);
+    const [gender, setGender] = useState(null);
 
     const handleChoosePhoto = async () => {
         let result = await ImagePicker.launchImageLibraryAsync({
@@ -30,66 +31,74 @@ const AddPetScreen = ({ navigation }) => {
     };
 
     const handleSave = () => {
-        console.log('Pet data saved!');
+        console.log('Pet data saved!', { petImage, gender });
         navigation.goBack();
     };
 
     return (
         <SafeAreaView style={styles.safeArea}>
-        <ScrollView>
             <View style={styles.header}>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-                <Icon name="close" size={24} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Add Pet</Text>
-            <View style={{ width: 24 }} />
-            </View>
-
-            <View style={styles.container}>
-            <TouchableOpacity onPress={handleChoosePhoto} style={styles.imageUploader}>
-                {petImage ? (
-                <Image source={{ uri: petImage }} style={styles.petImage} />
-                ) : (
-                <Icon name="camera" size={40} color="#ccc" />
-                )}
-            </TouchableOpacity>
-            
-            <Text style={styles.label}>Pet Name</Text>
-            <TextInput placeholder="Enter pet's name" style={styles.input} />
-
-            <Text style={styles.label}>Species</Text>
-            <TextInput placeholder="Select species" style={styles.input} />
-
-            <Text style={styles.label}>Breed</Text>
-            <TextInput placeholder="Enter breed" style={styles.input} />
-            
-            <View style={styles.genderContainer}>
-                <TouchableOpacity style={styles.genderButton}>
-                <Text>Male</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Icon name="arrow-back" size={24} color={colors.textPrimary} />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.genderButton}>
-                <Text>Female</Text>
-                </TouchableOpacity>
+                <Text style={styles.headerTitle}>My Pets</Text>
+                <View style={{ width: 24 }} />
             </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+                <View style={styles.container}>
+                    <TouchableOpacity onPress={handleChoosePhoto} style={styles.imageUploader}>
+                        {petImage ? (
+                        <Image source={{ uri: petImage }} style={styles.petImage} />
+                        ) : (
+                        <View style={styles.imagePlaceholder}>
+                            <Icon name="add" size={48} color={colors.textSecondary} />
+                        </View>
+                        )}
+                    </TouchableOpacity>
+                    
+                    <Text style={styles.label}>Pet Name</Text>
+                    <TextInput placeholder="Enter pet's name" style={styles.input} />
 
-            <Text style={styles.label}>Birth Date</Text>
-            <TextInput placeholder="Select date" style={styles.input} />
+                    <Text style={styles.label}>Species</Text>
+                    <TextInput placeholder="Select species" style={styles.input} />
 
-            <Text style={styles.label}>Special Notes</Text>
-            <TextInput
-                placeholder="Any special notes about your pet"
-                style={[styles.input, styles.textArea]}
-                multiline
-            />
+                    <Text style={styles.label}>Breed</Text>
+                    <TextInput placeholder="Enter breed" style={styles.input} />
+                    
+                    <Text style={styles.label}>Gender</Text>
+                    <View style={styles.genderContainer}>
+                        <TouchableOpacity 
+                            style={[styles.genderButton, gender === 'male' && styles.genderButtonActive]}
+                            onPress={() => setGender('male')}
+                        >
+                            <Text style={[styles.genderButtonText, gender === 'male' && styles.genderButtonTextActive]}>Male</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity 
+                            style={[styles.genderButton, gender === 'female' && styles.genderButtonActive]}
+                            onPress={() => setGender('female')}
+                        >
+                            <Text style={[styles.genderButtonText, gender === 'female' && styles.genderButtonTextActive]}>Female</Text>
+                        </TouchableOpacity>
+                    </View>
 
-            <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                <Text style={styles.saveButtonText}>Save</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
-            </View>
-        </ScrollView>
+                    <Text style={styles.label}>Birth Date</Text>
+                    <TextInput placeholder="Select date (DD-MM-YYYY)" style={styles.input} />
+
+                    <Text style={styles.label}>Special Notes</Text>
+                    <TextInput
+                        placeholder="Any special notes about your pet"
+                        style={[styles.input, styles.textArea]}
+                        multiline
+                    />
+
+                    <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+                        <Text style={styles.saveButtonText}>Save</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
+                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
         </SafeAreaView>
     );
 };
@@ -98,30 +107,45 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: colors.appBackground,
-        marginTop: 30,
+        paddingTop: 10, 
     },
     container: {
-        padding: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 40,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 20,
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.inputBorder,
     },
     headerTitle: {
         fontSize: 18,
         fontWeight: 'bold',
+        color: colors.textPrimary,
     },
     imageUploader: {
         width: 120,
         height: 120,
         borderRadius: 60,
-        backgroundColor: colors.appBackground,
+        alignSelf: 'center',
+        marginBottom: 30,
+        marginTop: 20,
+        overflow: 'hidden', 
+    },
+    imagePlaceholder: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 60,
+        backgroundColor: colors.buttonSecondaryBg, 
         justifyContent: 'center',
         alignItems: 'center',
-        alignSelf: 'center',
-        marginBottom: 20,
+        borderWidth: 2,
+        borderColor: colors.inputBorder,
+        borderStyle: 'dashed',
     },
     petImage: {
         width: '100%',
@@ -130,14 +154,18 @@ const styles = StyleSheet.create({
     },
     label: {
         fontSize: 16,
+        color: colors.textPrimary,
         marginBottom: 8,
+        fontWeight: '600',
     },
     input: {
+        backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: colors.placeholder,
+        borderColor: colors.inputBorder,
         borderRadius: 8,
         padding: 12,
-        marginBottom: 16,
+        marginBottom: 20,
+        fontSize: 16,
     },
     textArea: {
         height: 100,
@@ -145,15 +173,28 @@ const styles = StyleSheet.create({
     },
     genderContainer: {
         flexDirection: 'row',
-        marginBottom: 16,
+        marginBottom: 20,
     },
     genderButton: {
+        flex: 1,
         borderWidth: 1,
-        borderColor: colors.buttonSecondaryText,
-        borderRadius: 20,
-        paddingVertical: 10,
-        paddingHorizontal: 20,
+        borderColor: colors.inputBorder,
+        borderRadius: 8,
+        paddingVertical: 12,
+        alignItems: 'center',
         marginRight: 10,
+        backgroundColor: '#FFFFFF',
+    },
+    genderButtonText: {
+        color: colors.textPrimary,
+        fontWeight: '600',
+    },
+    genderButtonActive: {
+        backgroundColor: colors.accent,
+        borderColor: colors.accent,
+    },
+    genderButtonTextActive: {
+        color: '#FFFFFF',
     },
     saveButton: {
         backgroundColor: colors.buttonPrimaryBg,
@@ -165,15 +206,17 @@ const styles = StyleSheet.create({
     saveButtonText: {
         color: '#fff',
         fontWeight: 'bold',
+        fontSize: 16,
     },
     cancelButton: {
-        backgroundColor: colors.textSecondary,
-        padding: 16,
+        backgroundColor: 'transparent', 
         borderRadius: 8,
         alignItems: 'center',
+        paddingVertical: 10,
     },
     cancelButtonText: {
-        color: '#000',
+        color: colors.textSecondary,
+        fontWeight: 'bold',
     }
 });
 
