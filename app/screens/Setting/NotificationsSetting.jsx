@@ -42,7 +42,6 @@ const NotificationsSetting = () => {
     return (
         <SafeAreaView style={styles.safeArea}>
         <ScrollView style={styles.container}>
-            {/* Header */}
             <View style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
                 <Icon name="arrow-back" size={24} color="#495057" />
@@ -50,7 +49,6 @@ const NotificationsSetting = () => {
             <Text style={styles.headerTitle}>Notifications</Text>
             </View>
 
-            {/* Notification Badge Section */}
             <View style={styles.badgeSection}>
             <View style={styles.badgeTextContainer}>
                 <Text style={styles.sectionTitle}>Notification badge</Text>
@@ -66,7 +64,6 @@ const NotificationsSetting = () => {
             />
             </View>
 
-            {/* Push Notifications Section */}
             <View style={styles.pushSection}>
             <Text style={styles.sectionTitle}>Push notifications</Text>
             <SettingItem

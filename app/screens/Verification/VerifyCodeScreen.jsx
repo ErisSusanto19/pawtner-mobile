@@ -28,7 +28,11 @@ const VerifyCodeScreen = ({ route, navigation }) => {
 
   const [focusedInput, setFocusedInput] = useState(null);
   const [isModalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({});
+  const [modalContent, setModalContent] = useState({
+    title: "",
+    message: "",
+    buttons: [],
+  });
 
   const inputs = useRef([]);
   const finalTimeoutRef = useRef(null);
@@ -202,7 +206,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        // keyboardVerticalOffset={15}
       >
         <TouchableOpacity
           style={styles.backButton}

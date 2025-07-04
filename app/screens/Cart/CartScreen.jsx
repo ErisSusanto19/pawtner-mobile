@@ -208,9 +208,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 28,
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 24,
     color: colors.textPrimary,
+    letterSpacing: 0,
   },
   shopName: {
     fontFamily: "Besley_600SemiBold",

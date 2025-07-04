@@ -8,12 +8,12 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useBookings } from "../../context/BookingContext"; // <-- Import the hook
+import { useBookings } from "../../context/BookingContext";
 
 const colors = {
   background: "#F8F9FA",
   textPrimary: "#495057",
-  textSecondary: "#6F4E37",
+  textSecondary: "#020100FF",
   accent: "#E98074",
   cardBg: "#FFFFFF",
   shadow: "#000000",
@@ -42,7 +42,7 @@ const BookingCard = ({ booking, onPress }) => (
 );
 
 const MyBookingsScreen = ({ navigation }) => {
-  const { bookings } = useBookings(); // Get bookings from context
+  const { bookings } = useBookings();
 
   return (
     <SafeAreaView style={styles.container}>

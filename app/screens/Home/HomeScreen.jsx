@@ -12,14 +12,13 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
-import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
+import EmergencyContactsModal from "../../components/modals/EmergencyCallModal";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 
 const { width } = Dimensions.get("window");
-const CONTENT_WIDTH = width - 40; // 20 padding on each side
+const CONTENT_WIDTH = width - 40;
 
-// --- DUMMY DATA ---
 const nearbyServicesData = [
   {
     id: "s1",
@@ -103,7 +102,6 @@ const featuredProductsData = [
   },
 ];
 
-// Combine all items for easy lookup from the carousel
 const allItems = [...featuredProductsData, ...nearbyServicesData];
 
 const carouselData = [
@@ -127,7 +125,6 @@ const carouselData = [
   },
 ];
 
-// --- COMPONENTS ---
 const Carousel = ({ navigation }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
@@ -478,7 +475,7 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   productCardContainer: {
-    width: (CONTENT_WIDTH - 15) / 2, // (screen_width - padding - gap) / 2
+    width: (CONTENT_WIDTH - 15) / 2,
     marginBottom: 15,
     backgroundColor: "#FFFFFF",
     borderRadius: 12,

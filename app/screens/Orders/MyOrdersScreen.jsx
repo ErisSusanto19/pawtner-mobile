@@ -40,7 +40,7 @@ const OrderCard = ({ order, onPress }) => (
 );
 
 const MyOrdersScreen = ({ navigation }) => {
-  const { orders } = useOrders(); // Get orders from context
+  const { orders } = useOrders();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -55,7 +55,7 @@ const MyOrdersScreen = ({ navigation }) => {
         <View style={{ width: 40 }} />
       </View>
       <FlatList
-        data={orders} // Use the orders from context
+        data={orders}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <OrderCard

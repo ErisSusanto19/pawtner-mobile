@@ -126,7 +126,6 @@ const LoginScreen = () => {
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        // keyboardVerticalOffset={15}
       >
         <ScrollView
           contentContainerStyle={styles.container}

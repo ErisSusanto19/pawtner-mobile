@@ -22,51 +22,64 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
   };
-  
+
   const startVerificationProcess = (email, userDetails) => {
     const existingState = verificationState[email];
 
     if (existingState) {
-      console.log(`Continuing verification for ${email}. Original user details are preserved. State not reset.`);
+      console.log(
+        `Continuing verification for ${email}. Original user details are preserved. State not reset.`
+      );
       return;
     }
 
-    setVerificationState(prevState => ({
+    setVerificationState((prevState) => ({
       ...prevState,
       [email]: {
         attempts: 1,
         cooldownUntil: 0,
         userDetails: userDetails,
-      }
+      },
     }));
-    console.log(`(Simulated) INITIAL verification code sent to ${email}. Attempt: 1. UserDetails stored.`);
+    console.log(
+      `(Simulated) INITIAL verification code sent to ${email}. UserDetails stored.`
+    );
   };
 
   const resendVerificationCode = (email) => {
     const now = Date.now();
-    const currentState = verificationState[email] || { attempts: 0, cooldownUntil: 0 };
-    const remainingAttempts = RESEND_LIMIT - (currentState.attempts - 1);
+    const currentState = verificationState[email] || {
+      attempts: 0,
+      cooldownUntil: 0,
+    };
 
-    if (currentState.attempts >= 1 + RESEND_LIMIT) {
+    const resendsDone = currentState.attempts - 1;
+
+    if (resendsDone >= RESEND_LIMIT) {
       console.log(`Resend limit reached for ${email}.`);
       return;
     }
-    
-    console.log(`(Simulated) RESENDING code to ${email}. Total attempts used: ${currentState.attempts}. Resend attempts left: ${remainingAttempts}.`);
-    
-    setVerificationState(prevState => ({
+
+    const resendAttemptNumber = resendsDone + 1;
+    const resendsLeft = RESEND_LIMIT - resendAttemptNumber;
+
+    console.log(
+      `(Simulated) RESENDING code to ${email}. Resend attempt #${resendAttemptNumber}. Resends left: ${resendsLeft}.`
+    );
+
+    setVerificationState((prevState) => ({
       ...prevState,
       [email]: {
         ...prevState[email],
         attempts: currentState.attempts + 1,
         cooldownUntil: now + COOLDOWN_SECONDS * 1000,
-      }
+      },
     }));
   };
 
   const resetVerificationState = (email) => {
     console.log(`Verification state for ${email} has been manually reset.`);
-    setVerificationState(prevState => {
+    setVerificationState((prevState) => {
       const newState = { ...prevState };
       delete newState[email];
       return newState;
@@ -75,7 +88,16 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, logout, verificationState, startVerificationProcess, resendVerificationCode, resetVerificationState }}
+      value={{
+        user,
+        isLoading,
+        login,
+        logout,
+        verificationState,
+        startVerificationProcess,
+        resendVerificationCode,
+        resetVerificationState,
+      }}
     >
       {children}
     </AuthContext.Provider>

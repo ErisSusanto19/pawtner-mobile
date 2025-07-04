@@ -215,7 +215,7 @@ const ShopScreen = ({ navigation }) => {
   }, [activeFilter, searchQuery]);
 
   const handleNotificationPress = () => {
-    navigation.navigate("NotificationScreen")
+    navigation.navigate("NotificationScreen");
   };
 
   const handleCartPress = () => {
@@ -345,8 +345,9 @@ const styles = StyleSheet.create({
   },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
-    fontSize: 26,
+    fontSize: 24,
     color: colors.textPrimary,
+    letterSpacing: 0,
   },
   searchBarContainer: {
     flexDirection: "row",

@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useOrders } from "../../context/OrderContext"; // <-- IMPORT THE HOOK
+import { useOrders } from "../../context/OrderContext";
 
 const colors = {
   background: "#F8F9FA",
@@ -22,13 +22,12 @@ const colors = {
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
-  const { addOrder } = useOrders(); // <-- GET THE addOrder FUNCTION
+  const { addOrder } = useOrders();
   const total = subtotal + shipping;
 
   const handleFinalCheckout = () => {
-    // Create the full new order object
     const newOrder = {
-      id: Date.now().toString(), // Unique ID for the new order
+      id: Date.now().toString(),
       orderNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
       orderDate: "July 26, 2024",
       status: "Completed",
@@ -36,7 +35,6 @@ const CheckoutScreen = ({ route, navigation }) => {
       paymentMethod: "Credit Card ending in 1234",
       items: items.map((item) => ({
         ...item,
-        // Add images based on name for the details screen
         image:
           item.name === "Dog Food"
             ? require("../../../assets/pawtner-logo.png")
@@ -46,17 +44,14 @@ const CheckoutScreen = ({ route, navigation }) => {
       itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     };
 
-    // Add the new order to our global state
     addOrder(newOrder);
 
-    // Navigate to the success screen, passing the new order data
     navigation.replace("OrderSuccess", { orderData: newOrder });
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView>
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -69,7 +64,6 @@ const CheckoutScreen = ({ route, navigation }) => {
         </View>
 
         <View style={styles.content}>
-          {/* Order Summary */}
           <Text style={styles.sectionTitle}>Order Summary</Text>
           <View style={styles.orderSummaryContainer}>
             {items.map((item) => (
@@ -90,7 +84,6 @@ const CheckoutScreen = ({ route, navigation }) => {
             ))}
           </View>
 
-          {/* Shipping Address */}
           <Text style={styles.sectionTitle}>Shipping Address</Text>
           <View style={styles.card}>
             <View style={styles.addressDetails}>
@@ -106,7 +99,6 @@ const CheckoutScreen = ({ route, navigation }) => {
             </TouchableOpacity>
           </View>
 
-          {/* Payment Method */}
           <Text style={styles.sectionTitle}>Payment Method</Text>
           <View style={styles.paymentMethodContainer}>
             <View style={styles.paymentIconContainer}>
@@ -118,7 +110,6 @@ const CheckoutScreen = ({ route, navigation }) => {
             </View>
           </View>
 
-          {/* Totals */}
           <View style={styles.totalsContainer}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Subtotal</Text>
@@ -139,7 +130,6 @@ const CheckoutScreen = ({ route, navigation }) => {
           </View>
         </View>
       </ScrollView>
-      {/* Checkout Button */}
       <View style={styles.footer}>
         <TouchableOpacity
           style={styles.checkoutButton}

@@ -64,9 +64,7 @@ const ServiceDetailScreen = ({ route, navigation }) => {
         centerComponent={
           <Text style={styles.headerTitle}>Joe&Co. Petshop</Text>
         }
-        rightComponent={
-          <View style={{ width: 40 }} /> // Empty placeholder for alignment
-        }
+        rightComponent={<View style={{ width: 40 }} />}
       />
       <ScrollView style={styles.scrollContainer}>
         <View style={styles.container}>

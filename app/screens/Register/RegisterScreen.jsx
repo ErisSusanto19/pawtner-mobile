@@ -34,7 +34,11 @@ const RegisterScreen = ({ navigation }) => {
   const [focusedInput, setFocusedInput] = useState(null);
 
   const [isModalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({ title: "", message: "" });
+  const [modalContent, setModalContent] = useState({
+    title: "",
+    message: "",
+    buttons: [],
+  });
 
   const usernameRef = useRef(null);
   const emailRef = useRef(null);
@@ -75,6 +79,14 @@ const RegisterScreen = ({ navigation }) => {
       setModalContent({
         title: "Registration Error",
         message: formattedMessage,
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.buttonPrimaryBg,
+          },
+        ],
       });
       setModalVisible(true);
       return;
@@ -85,6 +97,14 @@ const RegisterScreen = ({ navigation }) => {
       setModalContent({
         title: "Verification Pending",
         message: `You have already started the registration process for ${trimmedEmail}. Please complete the verification.`,
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.buttonPrimaryBg,
+          },
+        ],
       });
       setModalVisible(true);
     } else {
@@ -104,7 +124,6 @@ const RegisterScreen = ({ navigation }) => {
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={35}
       >
         <ScrollView
           contentContainerStyle={styles.container}
@@ -282,14 +301,7 @@ const RegisterScreen = ({ navigation }) => {
         onClose={() => setModalVisible(false)}
         title={modalContent.title}
         message={modalContent.message}
-        buttons={[
-          {
-            text: "OK",
-            style: "primary",
-            onPress: () => setModalVisible(false),
-            color: colors.buttonPrimaryBg,
-          },
-        ]}
+        buttons={modalContent.buttons}
       />
     </SafeAreaView>
   );

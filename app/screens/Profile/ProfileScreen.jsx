@@ -86,7 +86,11 @@ const ProfileScreen = () => {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
+<<<<<<< HEAD
       mediaTypes: ImagePicker.MediaType.Images, 
+=======
+      mediaTypes: ImagePicker.MediaType.Images,
+>>>>>>> 487e866b24b47a86904d50da5e33c2ad35368cbe
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,

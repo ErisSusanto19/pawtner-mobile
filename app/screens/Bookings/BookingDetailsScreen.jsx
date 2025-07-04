@@ -9,16 +9,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Icon from "react-native-vector-icons/FontAwesome5";
-
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#6F4E37",
-  textValue: "#495057",
-  accent: "#E98074",
-  headerText: "#495057",
-  backButtonBackground: "#E9ECEF",
-  iconBg: "#E9ECEF",
-};
+import { colors } from "../../constants/colors";
 
 const BookingDetailsScreen = ({ route, navigation }) => {
   const { bookingData } = route.params;
@@ -30,7 +21,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color={colors.headerText} />
+          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Booking Details</Text>
         <View style={{ width: 40 }} />
@@ -81,7 +72,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           <Text style={styles.label}>Service Summary</Text>
           <View style={styles.itemContainer}>
             <View style={styles.itemIconContainer}>
-              <Icon name="cut" size={22} color={colors.textPrimary} />
+              <Icon name="cut" size={22} color={colors.iconBrown} />
             </View>
             <View>
               <Text style={styles.itemName}>Service</Text>
@@ -90,7 +81,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           </View>
           <View style={styles.itemContainer}>
             <View style={styles.itemIconContainer}>
-              <Icon name="clock" size={22} color={colors.textPrimary} />
+              <Icon name="clock" size={22} color={colors.iconBrown} />
             </View>
             <View>
               <Text style={styles.itemName}>Duration</Text>
@@ -106,7 +97,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -116,7 +107,7 @@ const styles = StyleSheet.create({
     paddingBottom: 15,
   },
   backButton: {
-    backgroundColor: colors.backButtonBackground,
+    backgroundColor: colors.buttonSecondaryBg,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -125,7 +116,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 28,
-    color: colors.headerText,
+    color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
   },
   scrollContainer: { paddingHorizontal: 20, paddingBottom: 20 },
@@ -140,7 +131,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 22,
     fontFamily: "Besley_500Medium",
-    color: colors.textPrimary,
+    color: colors.textBrown,
   },
   value: {
     fontSize: 16,
@@ -154,7 +145,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 12,
-    backgroundColor: colors.iconBg,
+    backgroundColor: colors.buttonSecondaryBg,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 15,
@@ -162,13 +153,13 @@ const styles = StyleSheet.create({
   itemName: {
     fontSize: 18,
     fontFamily: "Besley_600SemiBold",
-    color: colors.textValue,
+    color: colors.textPrimary,
     marginBottom: 4,
   },
   itemDetail: {
     fontSize: 16,
     fontFamily: "Nunito_400Regular",
-    color: colors.textPrimary,
+    color: colors.textBrown,
   },
 });
 
