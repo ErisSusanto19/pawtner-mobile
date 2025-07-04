@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Image,
   StyleSheet,
-  Alert,
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
@@ -16,19 +15,20 @@ import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../constants/colors";
 import ForgotPasswordModal from "../../components/modals/ForgotPasswordModal";
+import ActionModal from "../../components/modals/ActionModal";
+import { Ionicons } from "@expo/vector-icons";
 
-// --- Updated Dummy Data ---
 const DUMMY_USER = {
   email: "user@email.com",
   password: "password123",
   name: "Olivia Bennett",
-  is_verified: true, // <-- This user is verified
+  is_verified: true,
 };
 const UNVERIFIED_USER = {
   email: "new@email.com",
   password: "password123",
   name: "New User",
-  is_verified: false, // <-- This user is not
+  is_verified: false,
 };
 
 const LoginScreen = () => {
@@ -38,6 +38,17 @@ const LoginScreen = () => {
   const [password, setPassword] = useState("");
   const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
     useState(false);
+
+  const [focusedInput, setFocusedInput] = useState(null);
+  const [isPasswordVisible, setPasswordVisible] = useState(false);
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [modalContent, setModalContent] = useState({
+    title: "",
+    message: "",
+    buttons: [],
+  });
+
+  const passwordRef = useRef(null);
 
   const handleLogin = () => {
     const trimmedEmail = email.toLowerCase().trim();
@@ -54,34 +65,60 @@ const LoginScreen = () => {
 
     if (foundUser) {
       if (!foundUser.is_verified) {
-        Alert.alert(
-          "Account Not Verified",
-          "Please check your email and complete the verification process before logging in.",
-          [
-            { text: "OK" },
+        setModalContent({
+          title: "Account Not Verified",
+          message:
+            "Please check your email and complete the verification process before logging in.",
+          buttons: [
+            {
+              text: "Cancel",
+              style: "secondary",
+              onPress: () => setModalVisible(false),
+            },
             {
               text: "Resend Code",
-              onPress: () =>
+              style: "primary",
+              onPress: () => {
+                setModalVisible(false);
                 navigation.navigate("VerifyCode", {
                   userEmail: foundUser.email,
-                }),
+                });
+              },
+              color: colors.buttonPrimaryBg,
             },
-          ]
-        );
+          ],
+        });
+        setModalVisible(true);
         return;
       }
       login({ email: foundUser.email, name: foundUser.name });
     } else {
-      Alert.alert("Login Failed", "Invalid email or password.");
+      setModalContent({
+        title: "Login Failed",
+        message: "Invalid email or password.",
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.alertNegative,
+          },
+        ],
+      });
+      setModalVisible(true);
     }
   };
 
   const handleSendResetLink = (modalEmail) => {
     setForgotPasswordModalVisible(false);
-    Alert.alert(
-      "Check Your Email",
-      `If an account with the address ${modalEmail} exists, a password reset link has been sent.`
-    );
+    setModalContent({
+      title: "Check Your Email",
+      message: `If an account with the address ${modalEmail} exists, a password reset link has been sent.`,
+      buttons: [
+        { text: "OK", style: "primary", onPress: () => setModalVisible(false) },
+      ],
+    });
+    setModalVisible(true);
   };
 
   return (
@@ -89,6 +126,7 @@ const LoginScreen = () => {
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
+        // keyboardVerticalOffset={15}
       >
         <ScrollView
           contentContainerStyle={styles.container}
@@ -113,7 +151,10 @@ const LoginScreen = () => {
           </Text>
 
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              focusedInput === "email" && styles.inputFocused,
+            ]}
             placeholder="username/email"
             placeholderTextColor={colors.textSecondary}
             value={email}
@@ -121,15 +162,41 @@ const LoginScreen = () => {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current.focus()}
+            onFocus={() => setFocusedInput("email")}
+            onBlur={() => setFocusedInput(null)}
           />
-          <TextInput
-            style={styles.input}
-            placeholder="password"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+          <View
+            style={[
+              styles.inputContainer,
+              focusedInput === "password" && styles.inputFocused,
+            ]}
+          >
+            <TextInput
+              ref={passwordRef}
+              style={styles.inputInner}
+              placeholder="password"
+              placeholderTextColor={colors.textSecondary}
+              secureTextEntry={!isPasswordVisible}
+              value={password}
+              onChangeText={setPassword}
+              returnKeyType="done"
+              onSubmitEditing={handleLogin}
+              onFocus={() => setFocusedInput("password")}
+              onBlur={() => setFocusedInput(null)}
+            />
+            <TouchableOpacity
+              onPress={() => setPasswordVisible(!isPasswordVisible)}
+              style={styles.eyeIcon}
+            >
+              <Ionicons
+                name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
+                size={22}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <Text style={styles.loginButtonText}>Login</Text>
@@ -144,13 +211,18 @@ const LoginScreen = () => {
             onClose={() => setForgotPasswordModalVisible(false)}
             onSubmit={handleSendResetLink}
           />
+          <ActionModal
+            isVisible={isModalVisible}
+            onClose={() => setModalVisible(false)}
+            title={modalContent.title}
+            message={modalContent.message}
+            buttons={modalContent.buttons}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
-
-export default LoginScreen;
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -205,6 +277,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
+  inputFocused: {
+    borderColor: colors.accent,
+    borderWidth: 1.5,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+    borderRadius: 8,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  inputInner: {
+    flex: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    fontFamily: "Nunito_400Regular",
+    letterSpacing: -0.5,
+  },
+  eyeIcon: {
+    paddingHorizontal: 16,
+  },
   loginButton: {
     backgroundColor: colors.buttonPrimaryBg,
     paddingVertical: 16,
@@ -229,3 +325,5 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
 });
+
+export default LoginScreen;
