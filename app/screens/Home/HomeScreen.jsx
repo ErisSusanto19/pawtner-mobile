@@ -23,35 +23,38 @@ const nearbyServicesData = [
   {
     id: "s1",
     type: "service",
-    name: "Full Grooming",
+    name: "Full Grooming Session",
     price: 80.0,
-    image: require("../../../assets/full-grooming.png"),
-    description: "A full-body grooming session to make your pet shine.",
+    icon: "cut",
+    bgColor: colors.alertNegative,
     rating: 4.8,
     ratingCount: 512,
-    commentCount: 12,
+    distance: 2.1,
+    description: "A full-body grooming session to make your pet shine.",
   },
   {
     id: "s2",
     type: "service",
-    name: "Bath & Brush",
+    name: "Simple Bath & Brush",
     price: 50.0,
-    image: require("../../../assets/bath-brush.png"),
-    description: "A refreshing bath and brush for a clean and happy pet.",
+    icon: "water",
+    bgColor: colors.buttonSecondaryBg,
     rating: 4.9,
     ratingCount: 630,
-    commentCount: 18,
+    distance: 5.2,
+    description: "A refreshing bath and brush for a clean and happy pet.",
   },
   {
-    id: "s3",
+    id: "s6",
     type: "service",
-    name: "Nail Clipping",
-    price: 25.0,
-    image: require("../../../assets/nail-clipping.png"),
-    description: "Safe and professional nail clipping service.",
-    rating: 4.7,
-    ratingCount: 450,
-    commentCount: 9,
+    name: "Basic Veterinary Check-up",
+    price: 95.0,
+    icon: "medkit",
+    bgColor: colors.alertPositive,
+    rating: 4.8,
+    ratingCount: 300,
+    distance: 8.5,
+    description: "A routine check-up with a professional veterinarian.",
   },
 ];
 
@@ -61,44 +64,48 @@ const featuredProductsData = [
     type: "product",
     name: "Premium Dog Food",
     price: 29.99,
-    image: require("../../../assets/premium-dog-food.png"),
-    description: "High-quality, nutrient-rich dog food for all breeds.",
+    icon: "fast-food-outline",
+    bgColor: colors.alertPositive,
     rating: 4.9,
     ratingCount: 600,
-    commentCount: 8,
+    distance: 5.2,
+    description: "High-quality, nutrient-rich dog food for all breeds.",
   },
   {
-    id: "p2",
+    id: "p4",
     type: "product",
-    name: "Food Puppy",
-    price: 14.99,
-    image: require("../../../assets/food-puppy.png"),
-    description: "Specially formulated food for growing puppies.",
-    rating: 4.8,
-    ratingCount: 320,
-    commentCount: 5,
+    name: "Durable Chew Toy",
+    price: 9.99,
+    icon: "tennisball",
+    bgColor: colors.emergencyBackground,
+    rating: 4.5,
+    ratingCount: 410,
+    distance: 2.3,
+    description: "Durable and fun chew toy for dogs.",
   },
   {
-    id: "p7",
+    id: "p3",
     type: "product",
-    name: "Whiskas",
-    price: 29.99,
-    image: require("../../../assets/whiskas.png"),
-    description: "Delicious and nutritious cat food your pet will love.",
+    name: "Whiskas Cat Food",
+    price: 19.99,
+    icon: "fish",
+    bgColor: colors.alertNegative,
     rating: 4.9,
     ratingCount: 850,
-    commentCount: 22,
+    distance: 8.5,
+    description: "Delicious and nutritious cat food your pet will love.",
   },
-  {
-    id: "p8",
+    {
+    id: "p6",
     type: "product",
-    name: "Whiskas",
-    price: 14.99,
-    image: require("../../../assets/whiskas.png"),
-    description: "A smaller pack of our popular cat food.",
-    rating: 4.9,
-    ratingCount: 410,
-    commentCount: 11,
+    name: "Leash & Collar Set",
+    price: 25.99,
+    icon: "walk",
+    bgColor: colors.buttonSecondaryBg,
+    rating: 4.6,
+    ratingCount: 200,
+    distance: 2.1,
+    description: "A stylish and secure leash and collar set for daily walks.",
   },
 ];
 
@@ -106,22 +113,22 @@ const allItems = [...featuredProductsData, ...nearbyServicesData];
 
 const carouselData = [
   {
-    id: "1",
-    image: require("../../../assets/premium-dog-food.png"),
-    type: "product",
+    id: "c1",
     targetId: "p1",
+    icon: "fast-food-outline",
+    bgColor: colors.alertPositive,
   },
   {
-    id: "2",
-    image: require("../../../assets/bath-brush.png"),
-    type: "service",
+    id: "c2",
     targetId: "s2",
+    icon: "water",
+    bgColor: colors.buttonSecondaryBg,
   },
   {
-    id: "3",
-    image: require("../../../assets/whiskas.png"),
-    type: "product",
-    targetId: "p7",
+    id: "c3",
+    targetId: "p3",
+    icon: "fish",
+    bgColor: colors.alertNegative,
   },
 ];
 
@@ -164,8 +171,9 @@ const Carousel = ({ navigation }) => {
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={() => handlePress(item)}
+            style={[styles.carouselImage, { backgroundColor: item.bgColor }]}
           >
-            <Image source={item.image} style={styles.carouselImage} />
+            <Ionicons name={item.icon} size={80} color={colors.iconBrown} />
           </TouchableOpacity>
         )}
         keyExtractor={(item) => item.id}
@@ -189,14 +197,18 @@ const Carousel = ({ navigation }) => {
 
 const ServiceCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.nearbyServiceCard} onPress={onPress}>
-    <Image source={item.image} style={styles.serviceImage} />
+    <View style={[styles.serviceIconPlaceholder, { backgroundColor: item.bgColor }]}>
+      <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
+    </View>
     <Text style={styles.serviceName}>{item.name}</Text>
   </TouchableOpacity>
 );
 
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.productCardContainer} onPress={onPress}>
-    <Image source={item.image} style={styles.productCardImage} />
+    <View style={[styles.productIconPlaceholder, { backgroundColor: item.bgColor }]}>
+      <Ionicons name={item.icon} size={50} color={colors.iconBrown} />
+    </View>
     <Text style={styles.productCardTitle} numberOfLines={1}>
       {item.name}
     </Text>
@@ -386,7 +398,8 @@ const styles = StyleSheet.create({
     width: CONTENT_WIDTH,
     height: 180,
     borderRadius: 12,
-    resizeMode: "cover",
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   pagination: {
     flexDirection: "row",
@@ -398,11 +411,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
     marginHorizontal: 4,
   },
   dotActive: {
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    backgroundColor: colors.textBrown,
   },
   emergencyContainer: {
     flexDirection: "row",
@@ -463,10 +476,11 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
   },
-  serviceImage: {
+  serviceIconPlaceholder: {
     width: "100%",
     height: 100,
-    backgroundColor: colors.placeholder,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   serviceName: {
     fontFamily: "Nunito_700Bold",
@@ -486,12 +500,13 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
   },
-  productCardImage: {
+  productIconPlaceholder: {
     width: "100%",
     height: 120,
     borderRadius: 8,
     marginBottom: 10,
-    backgroundColor: colors.placeholder,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   productCardTitle: {
     fontFamily: "Nunito_700Bold",
