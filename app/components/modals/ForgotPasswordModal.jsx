@@ -7,22 +7,39 @@ import {
   TouchableOpacity,
   Pressable,
   TextInput,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+
 const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState(null);
+
+  const handleEmailChange = (text) => {
+    setEmail(text);
+    if (error) {
+      setError(null);
+    }
+  };
 
   const handleSubmit = () => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes("@")) {
-      Alert.alert("Invalid Email", "Please enter a valid email address.");
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
       return;
     }
+    setError(null);
     onSubmit(trimmedEmail);
+  };
+
+  const handleClose = () => {
+    // Reset state when closing
+    setEmail("");
+    setError(null);
+    onClose();
   };
 
   return (
@@ -30,32 +47,36 @@ const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
       animationType="fade"
       transparent={true}
       visible={isVisible}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <Pressable style={styles.overlay} onPress={onClose}>
+        <Pressable style={styles.overlay} onPress={handleClose}>
           <Pressable style={styles.modalContainer}>
             <Text style={styles.title}>Reset Password</Text>
             <Text style={styles.message}>
               Enter your email address below to receive a password reset link.
             </Text>
-            <TextInput
-              style={styles.input}
-              placeholder="your.email@example.com"
-              placeholderTextColor={colors.textSecondary}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-            />
+            <View style={styles.inputGroup}>
+              <TextInput
+                style={[styles.input, error && styles.inputError]}
+                placeholder="your.email@example.com"
+                placeholderTextColor={colors.textSecondary}
+                value={email}
+                onChangeText={handleEmailChange}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                onSubmitEditing={handleSubmit}
+              />
+              {error && <Text style={styles.errorText}>{error}</Text>}
+            </View>
             <View style={styles.buttonContainer}>
               <TouchableOpacity
                 style={[styles.button, styles.secondaryButton]}
-                onPress={onClose}
+                onPress={handleClose}
               >
                 <Text style={[styles.buttonText, styles.secondaryButtonText]}>
                   Cancel
@@ -83,7 +104,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 20,
@@ -115,18 +136,30 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     lineHeight: 22,
   },
+  inputGroup: {
+    marginBottom: 24,
+  },
   input: {
     width: "100%",
     backgroundColor: colors.appBackground,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 8,
-    marginBottom: 24,
     fontSize: 15,
     fontFamily: "Nunito_400Regular",
     letterSpacing: -0.5,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+  },
+  inputError: {
+    borderColor: colors.alertNegative,
+  },
+  errorText: {
+    color: colors.alertNegative,
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    marginTop: 6,
+    paddingLeft: 4,
   },
   buttonContainer: {
     flexDirection: "row",

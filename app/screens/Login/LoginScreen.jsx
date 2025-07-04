@@ -41,14 +41,23 @@ const LoginScreen = () => {
 
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const [isModalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({
-    title: "",
-    message: "",
-    buttons: [],
-  });
+  
+  // State for inline error and the unverified user modal
+  const [loginError, setLoginError] = useState(null);
+  const [isUnverifiedModalVisible, setUnverifiedModalVisible] = useState(false);
+  const [isResetSuccessModalVisible, setResetSuccessModalVisible] = useState(false);
 
   const passwordRef = useRef(null);
+
+  const handleEmailChange = (text) => {
+    setEmail(text);
+    if (loginError) setLoginError(null);
+  }
+
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    if (loginError) setLoginError(null);
+  }
 
   const handleLogin = () => {
     const trimmedEmail = email.toLowerCase().trim();
@@ -65,61 +74,46 @@ const LoginScreen = () => {
 
     if (foundUser) {
       if (!foundUser.is_verified) {
-        setModalContent({
-          title: "Account Not Verified",
-          message:
-            "Please check your email and complete the verification process before logging in.",
-          buttons: [
-            {
-              text: "Cancel",
-              style: "secondary",
-              onPress: () => setModalVisible(false),
-            },
-            {
-              text: "Resend Code",
-              style: "primary",
-              onPress: () => {
-                setModalVisible(false);
-                navigation.navigate("VerifyCode", {
-                  userEmail: foundUser.email,
-                });
-              },
-              color: colors.buttonPrimaryBg,
-            },
-          ],
-        });
-        setModalVisible(true);
+        setUnverifiedModalVisible(true);
         return;
       }
       login({ email: foundUser.email, name: foundUser.name });
     } else {
-      setModalContent({
-        title: "Login Failed",
-        message: "Invalid email or password.",
-        buttons: [
-          {
-            text: "OK",
-            style: "primary",
-            onPress: () => setModalVisible(false),
-            color: colors.alertNegative,
-          },
-        ],
-      });
-      setModalVisible(true);
+      setLoginError("Invalid email or password. Please try again.");
     }
   };
 
   const handleSendResetLink = (modalEmail) => {
     setForgotPasswordModalVisible(false);
-    setModalContent({
-      title: "Check Your Email",
-      message: `If an account with the address ${modalEmail} exists, a password reset link has been sent.`,
-      buttons: [
-        { text: "OK", style: "primary", onPress: () => setModalVisible(false) },
-      ],
-    });
-    setModalVisible(true);
+    // Show a success confirmation modal after a short delay
+    setTimeout(() => {
+      setResetSuccessModalVisible(true);
+    }, 300);
   };
+  
+  const unverifiedModalButtons = [
+    {
+      text: "Cancel",
+      style: "secondary",
+      onPress: () => setUnverifiedModalVisible(false),
+      color: colors.alertNegative,
+    },
+    {
+      text: "Resend Code",
+      style: "primary",
+      onPress: () => {
+        setUnverifiedModalVisible(false);
+        navigation.navigate("VerifyCode", {
+          userEmail: UNVERIFIED_USER.email,
+        });
+      },
+      color: colors.buttonPrimaryBg,
+    },
+  ];
+
+  const resetSuccessModalButtons = [
+      { text: "OK", style: "primary", onPress: () => setResetSuccessModalVisible(false), color: colors.alertPositive },
+  ];
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -153,11 +147,12 @@ const LoginScreen = () => {
             style={[
               styles.input,
               focusedInput === "email" && styles.inputFocused,
+              loginError && styles.inputError,
             ]}
             placeholder="username/email"
             placeholderTextColor={colors.textSecondary}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={handleEmailChange}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -170,6 +165,7 @@ const LoginScreen = () => {
             style={[
               styles.inputContainer,
               focusedInput === "password" && styles.inputFocused,
+              loginError && styles.inputError,
             ]}
           >
             <TextInput
@@ -179,7 +175,7 @@ const LoginScreen = () => {
               placeholderTextColor={colors.textSecondary}
               secureTextEntry={!isPasswordVisible}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={handlePasswordChange}
               returnKeyType="done"
               onSubmitEditing={handleLogin}
               onFocus={() => setFocusedInput("password")}
@@ -197,6 +193,10 @@ const LoginScreen = () => {
             </TouchableOpacity>
           </View>
 
+          {loginError && (
+              <Text style={styles.errorText}>{loginError}</Text>
+          )}
+
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <Text style={styles.loginButtonText}>Login</Text>
           </TouchableOpacity>
@@ -210,12 +210,21 @@ const LoginScreen = () => {
             onClose={() => setForgotPasswordModalVisible(false)}
             onSubmit={handleSendResetLink}
           />
+
           <ActionModal
-            isVisible={isModalVisible}
-            onClose={() => setModalVisible(false)}
-            title={modalContent.title}
-            message={modalContent.message}
-            buttons={modalContent.buttons}
+            isVisible={isUnverifiedModalVisible}
+            onClose={() => setUnverifiedModalVisible(false)}
+            title="Account Not Verified"
+            message="Please check your email and complete the verification process before logging in."
+            buttons={unverifiedModalButtons}
+          />
+          
+          <ActionModal
+            isVisible={isResetSuccessModalVisible}
+            onClose={() => setResetSuccessModalVisible(false)}
+            title="Check Your Email"
+            message={`If an account with the address you entered exists, a password reset link has been sent.`}
+            buttons={resetSuccessModalButtons}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -280,12 +289,15 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     borderWidth: 1.5,
   },
+  inputError: {
+    borderColor: colors.alertNegative,
+  },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.appBackground,
     borderRadius: 8,
-    marginBottom: 16,
+    marginBottom: 0,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
@@ -296,6 +308,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Nunito_400Regular",
     letterSpacing: -0.5,
+    color: colors.textPrimary,
   },
   eyeIcon: {
     paddingHorizontal: 16,
@@ -322,6 +335,14 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     textAlign: "center",
     marginTop: 16,
+  },
+  errorText: {
+    color: colors.alertNegative,
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    marginTop: 8,
+    marginBottom: 8,
+    textAlign: 'center'
   },
 });
 
