@@ -1,148 +1,223 @@
-import React from 'react';
-import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/Ionicons';
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
+import { useBookings } from "../../context/BookingContext";
+import { useOrders } from "../../context/OrderContext";
 
-const notificationsData = [
-    {
-        id: 1,
-        title: "Buddy's grooming session has been confirmed!",
-        links: ['See booking details'],
-    },
-    {
-        id: 2,
-        title: "Max's training session has been completed!",
-        links: ['See booking details', 'Add review'],
-    },
-    {
-        id: 3,
-        title: 'Your order #123456789 from Joe&Co. Petshop is completed!',
-        links: ['See booking details', 'Add review'],
-    },
+const initialNotificationsData = [
+  {
+    id: 1,
+    type: 'booking',
+    title: "Buddy's grooming session has been confirmed!",
+    links: ["See booking details"],
+    isRead: false,
+    targetId: "1", // Corresponds to booking id "1"
+  },
+  {
+    id: 2,
+    type: 'booking',
+    title: "Max's training session has been completed!",
+    links: ["See booking details", "Add review"],
+    isRead: false,
+    targetId: "1", // Example, links to the same booking for now
+  },
+  {
+    id: 3,
+    type: 'order',
+    title: "Your order #123456789 from Joe&Co. Petshop is completed!",
+    links: ["See order details", "Add review"],
+    isRead: true,
+    targetId: "2", // Corresponds to order id "2"
+  },
 ];
 
-const NotificationItem = ({ title, links }) => {
-    return (
-    <View style={styles.notificationCard}>
+const NotificationItem = ({ title, links, isRead, type, targetId, onPressItem, navigation }) => {
+  const { bookings } = useBookings();
+  const { orders } = useOrders();
+
+  const handleLinkPress = (link) => {
+    onPressItem(); // Mark as read when a link is pressed
+    if (link.includes('booking details')) {
+        const booking = bookings.find(b => b.id === targetId);
+        if (booking) {
+            navigation.navigate('BookingDetails', { bookingData: booking });
+        }
+    } else if (link.includes('order details')) {
+        const order = orders.find(o => o.id === targetId);
+        if (order) {
+            navigation.navigate('OrderDetails', { orderData: order });
+        }
+    } else if (link.includes('review')) {
+        console.log("Navigate to Add Review screen for item:", targetId);
+    }
+  };
+
+  return (
+    <TouchableOpacity onPress={onPressItem} style={[styles.notificationCard, !isRead && styles.unreadCard]}>
+        {!isRead && <View style={styles.unreadDot} />}
         <Text style={styles.notificationTitle}>{title}</Text>
         <View style={styles.linkContainer}>
             {links.map((link, index) => (
-                <TouchableOpacity key={index}>
-                    <Text style={styles.linkText}>{link}</Text>
-                </TouchableOpacity>
+            <TouchableOpacity key={index} onPress={() => handleLinkPress(link)}>
+                <Text style={styles.linkText}>{link}</Text>
+            </TouchableOpacity>
             ))}
-        </View>
-    </View>
-    )
-}
+      </View>
+    </TouchableOpacity>
+  );
+};
 
-const NotificationScreen = ({ }) => {
-    const navigation = useNavigation();
+const NotificationsSetting = () => {
+  const navigation = useNavigation();
+  const [notifications, setNotifications] = useState(initialNotificationsData);
 
-    return (
-        <SafeAreaView style={styles.safeArea}>
-            {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                    <Icon name="arrow-back" size={24} color="#495057" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>My Notifications</Text>
-            </View>
+  const handleMarkAsRead = (id) => {
+    setNotifications(currentNotifications => 
+        currentNotifications.map(notif => 
+            notif.id === id ? { ...notif, isRead: true } : notif
+        )
+    );
+  };
 
-            {/* Tombol Mark all as read */}
-            <View style={styles.markAllContainer}>
-                <TouchableOpacity>
-                    <Text style={styles.markAllText}>Mark all as read</Text>
-                </TouchableOpacity>
-            </View>
+  const handleMarkAllAsRead = () => {
+    setNotifications(currentNotifications => 
+        currentNotifications.map(notif => ({ ...notif, isRead: true }))
+    );
+  };
 
-            {/* Daftar Notifikasi */}
-            <ScrollView style={styles.container}>
-                {notificationsData.map((notification) => (
-                    <NotificationItem
-                        key={notification.id}
-                        title={notification.title}
-                        links={notification.links}
-                    />
-                ))}
-            </ScrollView>
-        </SafeAreaView>
-    )
-}
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Icon name="arrow-back" size={24} color="#495057" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Notifications</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <View style={styles.markAllContainer}>
+        <TouchableOpacity onPress={handleMarkAllAsRead}>
+          <Text style={styles.markAllText}>Mark all as read</Text>
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={notifications}
+        renderItem={({ item }) => (
+          <NotificationItem
+            {...item}
+            onPressItem={() => handleMarkAsRead(item.id)}
+            navigation={navigation}
+          />
+        )}
+        keyExtractor={item => item.id.toString()}
+        contentContainerStyle={styles.container}
+      />
+    </SafeAreaView>
+  );
+};
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: colors.appBackground,
-        marginTop: 30
-        
-    },
-    container: {
-        paddingHorizontal: 20,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 20,
-        paddingHorizontal: 20,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: '#E9ECEF',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    headerTitle: {
-        fontSize: 28,
-        color: colors.textTitle,
-        fontFamily: 'Besley_700Bold', 
-        textAlign: 'center',
-        flex: 1, 
-        marginLeft: -24,
-    },
-    markAllContainer: {
-        paddingHorizontal: 20,
-        alignItems: 'flex-end',
-        marginBottom: 10,
-    },
-    markAllText: {
-        fontSize: 16,
-        color: colors.textBrown,
-        fontFamily: 'Nunito_700Bold', 
-        textDecorationLine: 'underline',
-    },
-    notificationCard: {
-        backgroundColor: colors.placeholder, 
-        borderRadius: 12,
-        padding: 20,
-        marginBottom: 15,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-        elevation: 2,
-    },
-    notificationTitle: {
-        fontSize: 22,
-        color: colors.textPrimary,
-        fontFamily: 'Besley_600SemiBold',
-        marginBottom: 10,
-        lineHeight: 30, 
-    },
-    linkContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    linkText: {
-        fontSize: 16,
-        color: '#E98074', 
-        fontFamily: 'Nunito_700Bold', 
-        textDecorationLine: 'underline',
-        marginRight: 20, 
-    },
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.appBackground,
+  },
+  container: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#E9ECEF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 24,
+    color: colors.textPrimary,
+    textAlign: "center",
+    flex: 1,
+  },
+  markAllContainer: {
+    paddingHorizontal: 20,
+    alignItems: "flex-end",
+    marginBottom: 10,
+  },
+  markAllText: {
+    fontSize: 16,
+    color: colors.textBrown,
+    fontFamily: "Nunito_700Bold",
+    textDecorationLine: "underline",
+  },
+  notificationCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 15,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  unreadCard: {
+    backgroundColor: `${colors.alertPositive}20`, // Use alertPositive with low opacity
+    borderColor: colors.alertPositive,
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 15,
+    right: 15,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.accent,
+  },
+  notificationTitle: {
+    fontSize: 18,
+    color: colors.textPrimary,
+    fontFamily: "Besley_600SemiBold",
+    marginBottom: 10,
+    lineHeight: 26,
+    paddingRight: 15, // Space for the dot
+  },
+  linkContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: 'wrap', // Allow links to wrap
+    marginTop: 5,
+  },
+  linkText: {
+    fontSize: 16,
+    color: colors.textLink,
+    fontFamily: "Nunito_700Bold",
+    textDecorationLine: "underline",
+    marginRight: 20,
+    lineHeight: 24,
+  },
 });
 
-export default NotificationScreen
+export default NotificationsSetting;
