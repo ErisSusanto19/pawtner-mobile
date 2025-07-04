@@ -11,6 +11,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from '@react-navigation/native';
 import TopBar from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import EmergencyContactsModal from "../../components/modals/EmergencyCallModals";
@@ -67,7 +68,8 @@ const HomeScreenHeader = ({ onFindNowPress }) => (
   </>
 );
 
-export default function HomeScreen({ navigation }) {
+export default function HomeScreen() {
+  const navigation = useNavigation();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
@@ -105,19 +107,20 @@ export default function HomeScreen({ navigation }) {
           />
         }
         rightComponent={
-          <View style={styles.navIcons}>
-            <TouchableOpacity onPress={handleNotificationPress}>
-              <Ionicons
-                name="notifications-outline"
-                size={26}
-                color={colors.iconBrown}
-              />
-            </TouchableOpacity>
-            <CartIconWithBadge
-              onPress={handleCartPress}
-              itemCount={cartItemCount}
-            />
-          </View>
+            <View style={styles.navIcons}>
+                <TouchableOpacity onPress={handleNotificationPress}>
+                    <Ionicons
+                        name="notifications-outline"
+                        size={26}
+                        color={colors.iconBrown}
+                        onPress={() => navigation.navigate("NotificationScreen")}
+                    />
+                </TouchableOpacity>
+                <CartIconWithBadge 
+                    onPress={handleCartPress} 
+                    itemCount={cartItemCount} 
+                />
+            </View>
         }
       />
 

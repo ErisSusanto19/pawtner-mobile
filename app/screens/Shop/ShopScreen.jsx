@@ -215,7 +215,7 @@ const ShopScreen = ({ navigation }) => {
   }, [activeFilter, searchQuery]);
 
   const handleNotificationPress = () => {
-    console.log("Navigate to Notifications");
+    navigation.navigate("NotificationScreen")
   };
 
   const handleCartPress = () => {
