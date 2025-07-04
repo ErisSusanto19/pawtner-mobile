@@ -126,7 +126,7 @@ export default function HomeScreen() {
                         name="notifications-outline"
                         size={26}
                         color={colors.iconBrown}
-                        onPress={() => navigation.navigate("NotificationHome")}
+                        onPress={() => navigation.navigate("NotificationScreen")}
                     />
                 </TouchableOpacity>
                 <CartIconWithBadge 

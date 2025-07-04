@@ -37,7 +37,7 @@ const NotificationItem = ({ title, links }) => {
     )
 }
 
-const NotificationHome = ({ }) => {
+const NotificationScreen = ({ }) => {
     const navigation = useNavigation();
 
     return (
@@ -145,4 +145,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default NotificationHome
+export default NotificationScreen

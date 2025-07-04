@@ -2,7 +2,7 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import BottomTabNavigator from "./BottomTabNavigator";
-import NotificationHome from "../screens/Home/NotificationHome";
+import NotificationScreen from "../screens/Notification/NotificationScreen";
 import CartScreen from "../screens/Cart/CartScreen";
 import CheckoutScreen from "../screens/Checkout/CheckoutScreen";
 import OrderSuccessScreen from "../screens/OrderSuccess/OrderSuccessScreen";
@@ -25,7 +25,7 @@ const AppNavigator = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Main" component={BottomTabNavigator} />
-      <Stack.Screen name="NotificationHome" component={NotificationHome}/>
+      <Stack.Screen name="NotificationScreen" component={NotificationScreen}/>
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
       <Stack.Screen name="ShopScreen" component={ShopScreen} />
