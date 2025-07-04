@@ -8,6 +8,8 @@ import {
   Pressable,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
@@ -30,47 +32,55 @@ const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
       visible={isVisible}
       onRequestClose={onClose}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer}>
-          <Text style={styles.title}>Reset Password</Text>
-          <Text style={styles.message}>
-            Enter your email address below to receive a password reset link.
-          </Text>
-          <TextInput
-            style={styles.input}
-            placeholder="your.email@example.com"
-            placeholderTextColor={colors.textSecondary}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity
-              style={[styles.button, styles.secondaryButton]}
-              onPress={onClose}
-            >
-              <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-                Cancel
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.primaryButton]}
-              onPress={handleSubmit}
-            >
-              <Text style={[styles.buttonText, styles.primaryButtonText]}>
-                Send Link
-              </Text>
-            </TouchableOpacity>
-          </View>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Pressable style={styles.overlay} onPress={onClose}>
+          <Pressable style={styles.modalContainer}>
+            <Text style={styles.title}>Reset Password</Text>
+            <Text style={styles.message}>
+              Enter your email address below to receive a password reset link.
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder="your.email@example.com"
+              placeholderTextColor={colors.textSecondary}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity
+                style={[styles.button, styles.secondaryButton]}
+                onPress={onClose}
+              >
+                <Text style={[styles.buttonText, styles.secondaryButtonText]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.primaryButton]}
+                onPress={handleSubmit}
+              >
+                <Text style={[styles.buttonText, styles.primaryButtonText]}>
+                  Send Link
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  keyboardAvoidingContainer: {
+    flex: 1,
+  },
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.2)",
@@ -134,7 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.alertPositive,
   },
   secondaryButton: {
-    backgroundColor: colors.alertNegative, // Corrected to use negative color
+    backgroundColor: colors.alertNegative,
   },
   buttonText: {
     fontSize: 16,
