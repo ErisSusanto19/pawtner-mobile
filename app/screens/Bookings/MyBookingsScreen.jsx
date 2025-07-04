@@ -13,7 +13,7 @@ import { useBookings } from "../../context/BookingContext";
 const colors = {
   background: "#F8F9FA",
   textPrimary: "#495057",
-  textSecondary: "#6F4E37",
+  textSecondary: "#020100FF",
   accent: "#E98074",
   cardBg: "#FFFFFF",
   shadow: "#000000",
