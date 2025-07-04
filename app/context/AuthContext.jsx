@@ -34,25 +34,31 @@ export const AuthProvider = ({ children }) => {
     setVerificationState(prevState => ({
       ...prevState,
       [email]: {
-        attempts: 1,
+        // The number of total code sends. Starts at 1 for the initial send.
+        attempts: 1, 
         cooldownUntil: 0,
         userDetails: userDetails,
       }
     }));
-    console.log(`(Simulated) INITIAL verification code sent to ${email}. Attempt: 1. UserDetails stored.`);
+    console.log(`(Simulated) INITIAL verification code sent to ${email}. UserDetails stored.`);
   };
 
   const resendVerificationCode = (email) => {
     const now = Date.now();
     const currentState = verificationState[email] || { attempts: 0, cooldownUntil: 0 };
-    const remainingAttempts = RESEND_LIMIT - (currentState.attempts - 1);
 
-    if (currentState.attempts >= 1 + RESEND_LIMIT) {
+    // The number of resends is the total attempts minus the first one.
+    const resendsDone = currentState.attempts - 1;
+
+    if (resendsDone >= RESEND_LIMIT) {
       console.log(`Resend limit reached for ${email}.`);
       return;
     }
+
+    const resendAttemptNumber = resendsDone + 1;
+    const resendsLeft = RESEND_LIMIT - resendAttemptNumber;
     
-    console.log(`(Simulated) RESENDING code to ${email}. Total attempts used: ${currentState.attempts}. Resend attempts left: ${remainingAttempts}.`);
+    console.log(`(Simulated) RESENDING code to ${email}. Resend attempt #${resendAttemptNumber}. Resends left: ${resendsLeft}.`);
     
     setVerificationState(prevState => ({
       ...prevState,
