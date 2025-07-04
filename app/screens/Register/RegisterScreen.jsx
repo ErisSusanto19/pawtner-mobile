@@ -76,11 +76,13 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
           contentContainerStyle={styles.container}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
@@ -166,24 +168,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
+  keyboardAvoidingContainer: {
+    flex: 1,
+  },
   container: {
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 30,
-    paddingTop: 20,
-    paddingBottom: 40,
+    paddingVertical: 20,
   },
   backButton: {
-    position: 'absolute',
-    top: 60,
-    left: 30,
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: colors.inputBackground,
     justifyContent: "center",
     alignItems: "center",
-    zIndex: 1
+    marginBottom: 20,
+    alignSelf: "flex-start",
   },
   title: {
     fontSize: 32,

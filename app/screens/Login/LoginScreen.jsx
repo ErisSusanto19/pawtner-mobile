@@ -7,23 +7,28 @@ import {
   Image,
   StyleSheet,
   Alert,
+  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../context/AuthContext";
 import { colors } from "../../constants/colors";
 import ForgotPasswordModal from "../../components/modals/ForgotPasswordModal";
 
+// --- Updated Dummy Data ---
 const DUMMY_USER = {
   email: "user@email.com",
   password: "password123",
   name: "Olivia Bennett",
-  is_verified: true,
+  is_verified: true, // <-- This user is verified
 };
 const UNVERIFIED_USER = {
   email: "new@email.com",
   password: "password123",
   name: "New User",
-  is_verified: false,
+  is_verified: false, // <-- This user is not
 };
 
 const LoginScreen = () => {
@@ -80,65 +85,83 @@ const LoginScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <Image
-        source={require("../../../assets/pawtner-logo.png")}
-        style={styles.logo}
-        resizeMode="contain"
-      />
-
-      <Text style={styles.title}>Welcome back!</Text>
-      <Text style={styles.subtitle}>
-        Login below or{" "}
-        <Text
-          style={styles.linkText}
-          onPress={() => navigation.navigate("Register")}
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
         >
-          create an account
-        </Text>
-      </Text>
+          <Image
+            source={require("../../../assets/pawtner-logo.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
 
-      <TextInput
-        style={styles.input}
-        placeholder="username/email"
-        placeholderTextColor={colors.textSecondary}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="password"
-        placeholderTextColor={colors.textSecondary}
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+          <Text style={styles.title}>Welcome back!</Text>
+          <Text style={styles.subtitle}>
+            Login below or{" "}
+            <Text
+              style={styles.linkText}
+              onPress={() => navigation.navigate("Register")}
+            >
+              create an account
+            </Text>
+          </Text>
 
-      <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-        <Text style={styles.loginButtonText}>Login</Text>
-      </TouchableOpacity>
+          <TextInput
+            style={styles.input}
+            placeholder="username/email"
+            placeholderTextColor={colors.textSecondary}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="password"
+            placeholderTextColor={colors.textSecondary}
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
 
-      <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
-        <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-      </TouchableOpacity>
+          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+            <Text style={styles.loginButtonText}>Login</Text>
+          </TouchableOpacity>
 
-      <ForgotPasswordModal
-        isVisible={isForgotPasswordModalVisible}
-        onClose={() => setForgotPasswordModalVisible(false)}
-        onSubmit={handleSendResetLink}
-      />
-    </View>
+          <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
+
+          <ForgotPasswordModal
+            isVisible={isForgotPasswordModalVisible}
+            onClose={() => setForgotPasswordModalVisible(false)}
+            onSubmit={handleSendResetLink}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: colors.appBackground,
+  },
+  keyboardAvoidingContainer: {
+    flex: 1,
+  },
+  container: {
+    flexGrow: 1,
     backgroundColor: colors.appBackground,
     alignItems: "stretch",
     justifyContent: "center",
