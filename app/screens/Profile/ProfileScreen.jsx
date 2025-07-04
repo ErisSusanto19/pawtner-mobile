@@ -8,11 +8,13 @@ import {
   ScrollView,
   Alert,
   Image,
+  FlatList,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
+import PetDetailsModal from '../../components/modals/PetDetailsModal';
 
 const AccountMenuItem = ({ iconName, text, onPress }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
@@ -27,6 +29,75 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, logout } = useAuth();
   const [profileImage, setProfileImage] = useState(null);
+  const [pets, setPets] = useState([
+    {
+      id: '1',
+      name: 'Buddy',
+      image: require('../../../assets/dog.jpg'), 
+      species: 'Dog',
+      breed: 'Golden Retriever',
+      gender: 'Male',
+      birthDate: '15-01-2023',
+  },
+  {
+      id: '2',
+      name: 'Whiskers',
+      image: require('../../../assets/cat.jpg'), 
+      species: 'Cat',
+      breed: 'Domestic Shorthair',
+      gender: 'Female',
+      birthDate: '20-05-2022',
+  },
+  {
+      id: '3',
+      name: 'Chirpy',
+      image: require('../../../assets/dog.jpg'),
+      species: 'Dog',
+      breed: 'Pomeranian',
+      gender: 'Male',
+      birthDate: '10-11-2023',
+  },
+  {
+      id: '4',
+      name: 'Buddy',
+      image: require('../../../assets/dog.jpg'),
+      species: 'Dog',
+      breed: 'Golden Retriever',
+      gender: 'Male',
+      birthDate: '15-01-2023',
+  },
+  {
+      id: '5',
+      name: 'Whiskers',
+      image: require('../../../assets/cat.jpg'), 
+      species: 'Cat',
+      breed: 'Domestic Shorthair',
+      gender: 'Female',
+      birthDate: '20-05-2022',
+  },
+  {
+      id: '6',
+      name: 'Chirpy',
+      image: require('../../../assets/dog.jpg'),
+      species: 'Dog',
+      breed: 'Pomeranian',
+      gender: 'Male',
+      birthDate: '10-11-2023',
+  },
+]);
+
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [selectedPet, setSelectedPet] = useState(null);
+
+  const handlePetPress = (pet) => {
+    setSelectedPet(pet);
+    setModalVisible(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSelectedPet(null);
+  };
 
   const handleChoosePhoto = () => {
     Alert.alert("Change Photo Profile", "Choose Your Photos", [
@@ -63,7 +134,7 @@ const ProfileScreen = () => {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
+      mediaTypes: ImagePicker.MediaType.Images, 
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
@@ -119,21 +190,25 @@ const ProfileScreen = () => {
           </View>
 
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>My Pets</Text>
-            <View style={styles.petsContainer}>
-              <View style={styles.petCard}>
-                <View style={styles.petImagePlaceholder}>
-                  <Icon name="paw" size={40} color="#778899" />
-                </View>
-                <Text style={styles.petName}>Buddy</Text>
-              </View>
-              <View style={styles.petCard}>
-                <View style={styles.petImagePlaceholder}>
-                  <Icon name="paw" size={40} color="#778899" />
-                </View>
-                <Text style={styles.petName}>Whiskers</Text>
-              </View>
-            </View>
+            <TouchableOpacity style={styles.sectionHeader} onPress={() => navigation.navigate('MyPets')}>
+              <Text style={styles.sectionTitle}>My Pets</Text>
+            </TouchableOpacity>
+            <FlatList
+              data={pets}
+              renderItem={({ item }) => (
+                <TouchableOpacity onPress={() => handlePetPress(item)} >
+                  <View style={styles.petCard}>
+                      <Image source={item.image} style={styles.petImagePlaceholder} />
+                      <Text style={styles.petName}>{item.name}</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+              keyExtractor={item => item.id}
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.petsContainer}
+            />
+            
           </View>
 
           <View style={styles.sectionContainer}>
@@ -167,8 +242,6 @@ const ProfileScreen = () => {
               text="Notifications"
               onPress={() => navigation.navigate("NotificationsSetting")}
             />
-            {/* The AccountSettings screen doesn't exist in the files, so this would cause an error if uncommented */}
-            {/* <AccountMenuItem iconName="settings-outline" text="Account Settings" onPress={() => navigation.navigate("AccountSettings")}/> */}
             <TouchableOpacity
               style={styles.buttonLogout}
               onPress={handleLogout}
@@ -178,6 +251,11 @@ const ProfileScreen = () => {
           </View>
           <View style={{ height: 30 }} />
         </ScrollView>
+        <PetDetailsModal
+        visible={isModalVisible}
+        onClose={handleCloseModal}
+        pet={selectedPet}
+        />
       </View>
     </SafeAreaView>
   );
@@ -259,29 +337,33 @@ const styles = StyleSheet.create({
   },
   sectionContainer: {
     marginTop: 30,
+  
   },
   sectionTitle: {
     fontFamily: "Besley_700Bold",
     fontSize: 22,
     color: "#5A4239",
     marginBottom: 20,
+    textDecorationLine: 'underline',
   },
   petsContainer: {
     flexDirection: "row",
-    justifyContent: "space-around",
+    justifyContent: "align",
     paddingHorizontal: 20,
+    gap: 20
   },
   petCard: {
     alignItems: "center",
   },
   petImagePlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     backgroundColor: "#E9ECEF",
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
+    marginLeft: 0
   },
   petName: {
     fontFamily: "Besley_400Regular",

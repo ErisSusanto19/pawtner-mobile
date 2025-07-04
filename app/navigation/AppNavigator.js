@@ -18,6 +18,8 @@ import ProfileScreen from "../screens/Profile/ProfileScreen";
 import BookServiceScreen from "../screens/Bookings/BookServiceScreen";
 import BookingSuccessScreen from "../screens/BookingSuccess/BookingSuccessScreen";
 import BookingDetailsScreen from "../screens/Bookings/BookingDetailsScreen";
+import MyPetsScreen from "../screens/Profile/MyPetsScreen";
+import AddPetScreen from "../screens/Profile/AddPetScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -57,6 +59,8 @@ const AppNavigator = () => {
         component={BookingSuccessScreen}
         initialParams={{ bookingData: {} }}
       />
+      <Stack.Screen name="MyPets" component={MyPetsScreen} />
+      <Stack.Screen name="AddPet" component={AddPetScreen} options={{ presentation: 'modal' }} />
     </Stack.Navigator>
   );
 };
