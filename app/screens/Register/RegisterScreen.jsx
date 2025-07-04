@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
@@ -14,53 +13,80 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
+import ActionModal from "../../components/modals/ActionModal";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/;
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
 const RegisterScreen = ({ navigation }) => {
   const { verificationState, startVerificationProcess } = useAuth();
 
-  const [username, setUsername] = useState("");
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [address, setAddress] = useState("");
+
+  const [isPasswordVisible, setPasswordVisible] = useState(false);
+  const [isConfirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
+  const [focusedInput, setFocusedInput] = useState(null);
+
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [modalContent, setModalContent] = useState({ title: "", message: "" });
+
+  const usernameRef = useRef(null);
+  const emailRef = useRef(null);
+  const addressRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmPasswordRef = useRef(null);
 
   const handleRegister = async () => {
     const trimmedEmail = email.trim();
     const errors = [];
 
-    if (!USERNAME_REGEX.test(username))
+    if (!name.trim()) {
+      errors.push("Name is required.");
+    }
+    if (!USERNAME_REGEX.test(username)) {
       errors.push(
-        "• Username must be 3-20 characters long and can only contain letters, numbers, and underscores."
+        "Username must be 3-20 characters and can contain letters, numbers, and underscores."
       );
-    if (!PASSWORD_REGEX.test(password))
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      errors.push("A valid email address is required.");
+    }
+    if (!PASSWORD_REGEX.test(password)) {
       errors.push(
-        "• Password must be at least 8 characters, with one uppercase letter, one lowercase letter, and one number."
+        "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number."
       );
-    if (password !== confirmPassword) errors.push("• Passwords do not match.");
-    if (!name.trim()) errors.push("• Name is required.");
+    }
+    if (password !== confirmPassword) {
+      errors.push("Passwords do not match.");
+    }
 
     if (errors.length > 0) {
-      Alert.alert("Registration Error", errors.join("\n\n"));
+      const formattedMessage =
+        errors.length === 1
+          ? errors[0]
+          : errors.map((error, index) => `${index + 1}. ${error}`).join("\n\n");
+
+      setModalContent({
+        title: "Registration Error",
+        message: formattedMessage,
+      });
+      setModalVisible(true);
       return;
     }
 
     const existingState = verificationState[trimmedEmail];
     if (existingState) {
-      Alert.alert(
-        "Verification Pending",
-        `You have already started the registration process for ${trimmedEmail}. Please complete the verification.`,
-        [
-          {
-            text: "OK",
-            onPress: () =>
-              navigation.navigate("VerifyCode", { userEmail: trimmedEmail }),
-          },
-        ]
-      );
+      setModalContent({
+        title: "Verification Pending",
+        message: `You have already started the registration process for ${trimmedEmail}. Please complete the verification.`,
+      });
+      setModalVisible(true);
     } else {
       const userDetails = {
         name,
@@ -78,6 +104,7 @@ const RegisterScreen = ({ navigation }) => {
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={35}
       >
         <ScrollView
           contentContainerStyle={styles.container}
@@ -85,78 +112,185 @@ const RegisterScreen = ({ navigation }) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-
-          <Text style={styles.title}>Create an account</Text>
-          <Text style={styles.subtitle}>
-            Enter your account details below or{" "}
-            <Text
-              style={styles.linkText}
-              onPress={() => navigation.navigate("Login")}
+          <View>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
             >
-              log in
+              <Ionicons
+                name="arrow-back"
+                size={24}
+                color={colors.textPrimary}
+              />
+            </TouchableOpacity>
+
+            <Text style={styles.title}>Create an account</Text>
+            <Text style={styles.subtitle}>
+              Enter your account details below or{" "}
+              <Text
+                style={styles.linkText}
+                onPress={() => navigation.navigate("Login")}
+              >
+                log in
+              </Text>
             </Text>
-          </Text>
+            <Text style={styles.instructionText}>
+              All fields with an asterisk (*) are required.
+            </Text>
 
-          <TextInput
-            style={styles.input}
-            placeholder="name"
-            placeholderTextColor={colors.textSecondary}
-            value={name}
-            onChangeText={setName}
-            autoCapitalize="words"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="username"
-            placeholderTextColor={colors.textSecondary}
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="email"
-            placeholderTextColor={colors.textSecondary}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="address (optional)"
-            placeholderTextColor={colors.textSecondary}
-            value={address}
-            onChangeText={setAddress}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="password"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="confirm password"
-            placeholderTextColor={colors.textSecondary}
-            secureTextEntry
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-          />
+            <TextInput
+              style={[
+                styles.input,
+                focusedInput === "name" && styles.inputFocused,
+              ]}
+              placeholder="name *"
+              placeholderTextColor={colors.textSecondary}
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => usernameRef.current.focus()}
+              onFocus={() => setFocusedInput("name")}
+              onBlur={() => setFocusedInput(null)}
+            />
+            <TextInput
+              ref={usernameRef}
+              style={[
+                styles.input,
+                focusedInput === "username" && styles.inputFocused,
+              ]}
+              placeholder="username *"
+              placeholderTextColor={colors.textSecondary}
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              returnKeyType="next"
+              onSubmitEditing={() => emailRef.current.focus()}
+              onFocus={() => setFocusedInput("username")}
+              onBlur={() => setFocusedInput(null)}
+            />
+            <TextInput
+              ref={emailRef}
+              style={[
+                styles.input,
+                focusedInput === "email" && styles.inputFocused,
+              ]}
+              placeholder="email *"
+              placeholderTextColor={colors.textSecondary}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              returnKeyType="next"
+              onSubmitEditing={() => addressRef.current.focus()}
+              onFocus={() => setFocusedInput("email")}
+              onBlur={() => setFocusedInput(null)}
+            />
+            <TextInput
+              ref={addressRef}
+              style={[
+                styles.input,
+                focusedInput === "address" && styles.inputFocused,
+              ]}
+              placeholder="address (optional)"
+              placeholderTextColor={colors.textSecondary}
+              value={address}
+              onChangeText={setAddress}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current.focus()}
+              onFocus={() => setFocusedInput("address")}
+              onBlur={() => setFocusedInput(null)}
+            />
+            <View
+              style={[
+                styles.inputContainer,
+                focusedInput === "password" && styles.inputFocused,
+              ]}
+            >
+              <TextInput
+                ref={passwordRef}
+                style={styles.inputInner}
+                placeholder="password *"
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry={!isPasswordVisible}
+                value={password}
+                onChangeText={setPassword}
+                returnKeyType="next"
+                onSubmitEditing={() => confirmPasswordRef.current.focus()}
+                onFocus={() => setFocusedInput("password")}
+                onBlur={() => setFocusedInput(null)}
+              />
+              <TouchableOpacity
+                onPress={() => setPasswordVisible(!isPasswordVisible)}
+                style={styles.eyeIcon}
+              >
+                <Ionicons
+                  name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
+                  size={22}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
 
-          <TouchableOpacity style={styles.signupButton} onPress={handleRegister}>
-            <Text style={styles.signupButtonText}>Sign up</Text>
-          </TouchableOpacity>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedInput === "confirmPassword" && styles.inputFocused,
+              ]}
+            >
+              <TextInput
+                ref={confirmPasswordRef}
+                style={styles.inputInner}
+                placeholder="confirm password *"
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry={!isConfirmPasswordVisible}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                returnKeyType="done"
+                onSubmitEditing={handleRegister}
+                onFocus={() => setFocusedInput("confirmPassword")}
+                onBlur={() => setFocusedInput(null)}
+              />
+              <TouchableOpacity
+                onPress={() =>
+                  setConfirmPasswordVisible(!isConfirmPasswordVisible)
+                }
+                style={styles.eyeIcon}
+              >
+                <Ionicons
+                  name={
+                    isConfirmPasswordVisible ? "eye-off-outline" : "eye-outline"
+                  }
+                  size={22}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              style={styles.signupButton}
+              onPress={handleRegister}
+            >
+              <Text style={styles.signupButtonText}>Sign up</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ActionModal
+        isVisible={isModalVisible}
+        onClose={() => setModalVisible(false)}
+        title={modalContent.title}
+        message={modalContent.message}
+        buttons={[
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalVisible(false),
+            color: colors.buttonPrimaryBg,
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 };
@@ -175,7 +309,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 30,
-    paddingVertical: 20,
   },
   backButton: {
     width: 40,
@@ -201,11 +334,17 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     letterSpacing: -0.2,
     textAlign: "left",
-    marginBottom: 25,
+    marginBottom: 4,
   },
   linkText: {
     color: colors.textLink,
     fontFamily: "Nunito_600SemiBold",
+  },
+  instructionText: {
+    fontFamily: "Nunito_400Regular",
+    color: colors.textSecondary,
+    fontSize: 14,
+    marginBottom: 20,
   },
   input: {
     width: "100%",
@@ -219,6 +358,30 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+  },
+  inputFocused: {
+    borderColor: colors.accent,
+    borderWidth: 1.5,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+    borderRadius: 8,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  inputInner: {
+    flex: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    fontFamily: "Nunito_400Regular",
+    letterSpacing: -0.5,
+  },
+  eyeIcon: {
+    paddingHorizontal: 16,
   },
   signupButton: {
     backgroundColor: colors.buttonPrimaryBg,

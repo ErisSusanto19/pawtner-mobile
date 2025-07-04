@@ -5,8 +5,9 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -18,12 +19,16 @@ const FINAL_WAIT_SECONDS = 10;
 
 const VerifyCodeScreen = ({ route, navigation }) => {
   const { userEmail } = route.params;
-  const { verificationState, resendVerificationCode, resetVerificationState } = useAuth();
+  const { verificationState, resendVerificationCode, resetVerificationState } =
+    useAuth();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [isResendModalVisible, setResendModalVisible] = useState(false);
   const [displayTimer, setDisplayTimer] = useState(0);
   const [showRepeatRegistration, setShowRepeatRegistration] = useState(false);
+
+  const [focusedInput, setFocusedInput] = useState(null);
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [modalContent, setModalContent] = useState({});
 
   const inputs = useRef([]);
   const finalTimeoutRef = useRef(null);
@@ -78,26 +83,78 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   const handleConfirm = () => {
     const enteredOtp = otp.join("");
     if (enteredOtp.length === 6) {
-      Alert.alert(
-        "Verification Successful",
-        "Your account is ready. Please log in to continue.",
-        [{ text: "OK", onPress: () => navigation.navigate("Login") }]
-      );
+      setModalContent({
+        title: "Verification Successful",
+        message: "Your account is ready. Please log in to continue.",
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            color: colors.alertPositive,
+            onPress: () => {
+              setModalVisible(false);
+              navigation.navigate("Login");
+            },
+          },
+        ],
+      });
+      setModalVisible(true);
     } else {
-      Alert.alert(
-        "Verification Failed",
-        "The code you entered is incorrect. Please try again."
-      );
+      setModalContent({
+        title: "Verification Failed",
+        message: "The code you entered is incorrect. Please try again.",
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            color: colors.alertNegative,
+            onPress: () => setModalVisible(false),
+          },
+        ],
+      });
+      setModalVisible(true);
     }
   };
 
-  const handleResendCode = () => {
-    setResendModalVisible(false);
-    resendVerificationCode(userEmail);
-    Alert.alert(
-      "Code Sent",
-      `A new verification code has been sent to ${userEmail}. Please also check your spam folder.`
-    );
+  const handleResendSuccess = () => {
+    setModalContent({
+      title: "Code Sent",
+      message: `A new verification code has been sent to ${userEmail}. Please also check your spam folder.`,
+      buttons: [
+        {
+          text: "OK",
+          style: "primary",
+          color: colors.alertPositive,
+          onPress: () => setModalVisible(false),
+        },
+      ],
+    });
+    setModalVisible(true);
+  };
+
+  const showResendConfirmation = () => {
+    setModalContent({
+      title: "Resend Code?",
+      message: `A new verification code will be sent to ${userEmail}.`,
+      buttons: [
+        {
+          text: "Cancel",
+          style: "secondary",
+          onPress: () => setModalVisible(false),
+        },
+        {
+          text: "Resend",
+          style: "primary",
+          color: colors.alertPositive,
+          onPress: () => {
+            setModalVisible(false);
+            resendVerificationCode(userEmail);
+            setTimeout(handleResendSuccess, 300);
+          },
+        },
+      ],
+    });
+    setModalVisible(true);
   };
 
   const handleRepeatRegistration = () => {
@@ -134,7 +191,7 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     }
 
     return (
-      <TouchableOpacity onPress={() => setResendModalVisible(true)}>
+      <TouchableOpacity onPress={showResendConfirmation}>
         <Text style={styles.resendText}>Request new code</Text>
       </TouchableOpacity>
     );
@@ -142,7 +199,11 @@ const VerifyCodeScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        // keyboardVerticalOffset={15}
+      >
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
@@ -160,13 +221,18 @@ const VerifyCodeScreen = ({ route, navigation }) => {
           {otp.map((digit, index) => (
             <TextInput
               key={index}
-              style={styles.otpInput}
+              style={[
+                styles.otpInput,
+                focusedInput === index && styles.otpInputFocused,
+              ]}
               keyboardType="numeric"
               maxLength={1}
               onChangeText={(text) => handleChange(text, index)}
               onKeyPress={(e) => handleKeyPress(e, index)}
               ref={(ref) => (inputs.current[index] = ref)}
               value={digit}
+              onFocus={() => setFocusedInput(index)}
+              onBlur={() => setFocusedInput(null)}
             />
           ))}
         </View>
@@ -176,27 +242,14 @@ const VerifyCodeScreen = ({ route, navigation }) => {
         </TouchableOpacity>
 
         {renderResendComponent()}
-
-        <ActionModal
-          isVisible={isResendModalVisible}
-          onClose={() => setResendModalVisible(false)}
-          title="Resend Code?"
-          message={`A new verification code will be sent to ${userEmail}.`}
-          buttons={[
-            {
-              text: "Cancel",
-              style: "secondary",
-              onPress: () => setResendModalVisible(false),
-            },
-            {
-              text: "Resend",
-              style: "primary",
-              onPress: handleResendCode,
-              color: colors.alertPositive,
-            },
-          ]}
-        />
-      </View>
+      </KeyboardAvoidingView>
+      <ActionModal
+        isVisible={isModalVisible}
+        onClose={() => setModalVisible(false)}
+        title={modalContent.title}
+        message={modalContent.message}
+        buttons={modalContent.buttons}
+      />
     </SafeAreaView>
   );
 };
@@ -260,6 +313,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 22,
     fontFamily: "Nunito_600SemiBold",
+    color: colors.textPrimary,
+  },
+  otpInputFocused: {
+    borderColor: colors.accent,
+    borderWidth: 1.5,
   },
   confirmButton: {
     backgroundColor: colors.buttonPrimaryBg,

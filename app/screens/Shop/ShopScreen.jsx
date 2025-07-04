@@ -17,7 +17,6 @@ import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import SegmentedControl from "../../components/SegmentedControl/SegmentedControl";
 
-// --- (productsData, servicesData, and ProductCard component remain unchanged) ---
 const productsData = [
   {
     id: "p1",
@@ -188,23 +187,32 @@ const ProductCard = ({ item, onPress }) => (
   </TouchableOpacity>
 );
 
-
 const ShopScreen = ({ navigation }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
   const { cartItemCount } = useCart();
 
   const displayedData = useMemo(() => {
+    let data = [];
     switch (activeFilter) {
       case "Products":
-        return productsData;
+        data = productsData;
+        break;
       case "Services":
-        return servicesData;
+        data = servicesData;
+        break;
       case "All":
       default:
-        return [...productsData, ...servicesData];
+        data = [...productsData, ...servicesData];
     }
-  }, [activeFilter]);
+    if (!searchQuery) {
+      return data;
+    }
+    return data.filter((item) =>
+      item.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [activeFilter, searchQuery]);
 
   const handleNotificationPress = () => {
     console.log("Navigate to Notifications");
@@ -269,10 +277,11 @@ const ShopScreen = ({ navigation }) => {
             style={styles.searchInput}
             placeholder="dry foods, toys, obedience, grooming, etc..."
             placeholderTextColor={colors.textSecondary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
           />
         </View>
 
-        {/* START: MODIFIED SECTION */}
         <View style={styles.filterRow}>
           <View style={styles.segmentedControlContainer}>
             <SegmentedControl
@@ -284,7 +293,6 @@ const ShopScreen = ({ navigation }) => {
             <Text style={styles.sortButtonText}>A-Z</Text>
           </TouchableOpacity>
         </View>
-        {/* END: MODIFIED SECTION */}
       </View>
 
       <FlatList
@@ -360,8 +368,8 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     marginTop: 10,
     marginBottom: 5,
@@ -374,11 +382,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     height: 44,
     borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   sortButtonText: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 15,
     color: colors.textSecondary,
   },
