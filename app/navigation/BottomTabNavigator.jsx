@@ -10,6 +10,7 @@ import MenuScreen from "../screens/Menu/MenuScreen";
 import PawAiScreen from "../screens/PawAI/PawAiScreen";
 import ProfileScreen from "../screens/Profile/ProfileScreen";
 import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
+import ServiceDetailScreen from "../screens/Service/ServiceDetailScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ShopIcon from "../components/icons/ShopIcon";
@@ -24,6 +25,22 @@ const Tab = createBottomTabNavigator();
 const DummyMenuComponent = () => null;
 const Stack = createNativeStackNavigator();
 
+const HomeStack = () => {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="HomeScreen" component={HomeScreen} />
+      <Stack.Screen
+        name="ProductDetailScreen"
+        component={ProductDetailScreen}
+      />
+      <Stack.Screen
+        name="ServiceDetailScreen"
+        component={ServiceDetailScreen}
+      />
+    </Stack.Navigator>
+  );
+};
+
 const ShopStack = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -31,6 +48,10 @@ const ShopStack = () => {
       <Stack.Screen
         name="ProductDetailScreen"
         component={ProductDetailScreen}
+      />
+      <Stack.Screen
+        name="ServiceDetailScreen"
+        component={ServiceDetailScreen}
       />
     </Stack.Navigator>
   );
@@ -92,7 +113,7 @@ const BottomTabNavigator = () => {
           },
         })}
       >
-        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Home" component={HomeStack} />
         <Tab.Screen name="Shop" component={ShopStack} />
         <Tab.Screen
           name="Menu"
