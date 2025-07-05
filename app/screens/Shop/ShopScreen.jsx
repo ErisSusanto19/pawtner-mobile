@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
+    marginTop: 30,
   },
   headerContentContainer: {
     paddingHorizontal: 20,
@@ -447,6 +447,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 5,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   sortButtonText: {
     fontFamily: "Nunito_600SemiBold",
@@ -463,12 +465,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 10,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
     justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   cardIconPlaceholder: {
     width: "100%",

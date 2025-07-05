@@ -135,7 +135,7 @@ const CartScreen = ({ navigation }) => {
         style={styles.browseButton}
         onPress={() => navigation.navigate("Main", { screen: "Shop" })}
       >
-        <Text style={styles.browseButtonText}>Browse Products</Text>
+        <Text style={styles.browseButtonText}>Browse</Text>
       </TouchableOpacity>
     </View>
   );

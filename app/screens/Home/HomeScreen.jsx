@@ -95,7 +95,7 @@ const featuredProductsData = [
     distance: 8.5,
     description: "Delicious and nutritious cat food your pet will love.",
   },
-    {
+  {
     id: "p6",
     type: "product",
     name: "Leash & Collar Set",
@@ -197,7 +197,9 @@ const Carousel = ({ navigation }) => {
 
 const ServiceCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.nearbyServiceCard} onPress={onPress}>
-    <View style={[styles.serviceIconPlaceholder, { backgroundColor: item.bgColor }]}>
+    <View
+      style={[styles.serviceIconPlaceholder, { backgroundColor: item.bgColor }]}
+    >
       <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
     </View>
     <Text style={styles.serviceName}>{item.name}</Text>
@@ -206,7 +208,9 @@ const ServiceCard = ({ item, onPress }) => (
 
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.productCardContainer} onPress={onPress}>
-    <View style={[styles.productIconPlaceholder, { backgroundColor: item.bgColor }]}>
+    <View
+      style={[styles.productIconPlaceholder, { backgroundColor: item.bgColor }]}
+    >
       <Ionicons name={item.icon} size={50} color={colors.iconBrown} />
     </View>
     <Text style={styles.productCardTitle} numberOfLines={1}>
@@ -360,7 +364,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
+    marginTop: 30,
   },
   logo: {
     width: 127,
@@ -394,13 +398,17 @@ const styles = StyleSheet.create({
   },
   carouselContainer: {
     marginBottom: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.iconBrown,
+    overflow: "hidden",
   },
   carouselImage: {
     width: CONTENT_WIDTH,
     height: 180,
     borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   pagination: {
     flexDirection: "row",
@@ -427,6 +435,8 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: 15,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.iconBrown,
   },
   emergencyTexts: {
     flex: 1,
@@ -453,7 +463,7 @@ const styles = StyleSheet.create({
   },
   findNowButtonText: {
     fontFamily: "Nunito_700Bold",
-    color: "#FFFFFF",
+    color: colors.buttonPrimaryText,
     fontSize: 14,
   },
   section: {
@@ -468,20 +478,17 @@ const styles = StyleSheet.create({
   },
   nearbyServiceCard: {
     width: 140,
-    backgroundColor: "#fff",
+    backgroundColor: "white",
     borderRadius: 12,
     overflow: "hidden",
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   serviceIconPlaceholder: {
     width: "100%",
     height: 100,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   serviceName: {
     fontFamily: "Nunito_700Bold",
@@ -492,22 +499,19 @@ const styles = StyleSheet.create({
   productCardContainer: {
     width: (CONTENT_WIDTH - 15) / 2,
     marginBottom: 15,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "white",
     borderRadius: 12,
     padding: 10,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   productIconPlaceholder: {
     width: "100%",
     height: 120,
     borderRadius: 8,
     marginBottom: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   productCardTitle: {
     fontFamily: "Nunito_700Bold",

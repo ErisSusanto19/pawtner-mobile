@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../context/AuthContext";
@@ -25,6 +26,7 @@ const LoginScreen = () => {
   const [password, setPassword] = useState("");
   const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
     useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
@@ -47,11 +49,13 @@ const LoginScreen = () => {
     if (loginError) setLoginError(null);
   };
 
-  const handleLogin = () => {
-    const result = login(email, password);
+  const handleLogin = async () => {
+    setIsSubmitting(true);
+    const result = await login(email, password);
+    setIsSubmitting(false);
 
     if (result.success) {
-      // Navigation is handled by RootNavigator automatically
+      // Navigation is handled by RootNavigator
     } else if (result.error === "unverified") {
       setUnverifiedEmail(result.userEmail);
       setUnverifiedModalVisible(true);
@@ -79,9 +83,7 @@ const LoginScreen = () => {
       style: "primary",
       onPress: () => {
         setUnverifiedModalVisible(false);
-        navigation.navigate("VerifyCode", {
-          userEmail: unverifiedEmail,
-        });
+        navigation.navigate("VerifyCode", { userEmail: unverifiedEmail });
       },
       color: colors.buttonPrimaryBg,
     },
@@ -112,18 +114,18 @@ const LoginScreen = () => {
             style={styles.logo}
             resizeMode="contain"
           />
-
           <Text style={styles.title}>Welcome back!</Text>
           <Text style={styles.subtitle}>
+            {" "}
             Login below or{" "}
             <Text
               style={styles.linkText}
               onPress={() => navigation.navigate("Register")}
             >
-              create an account
-            </Text>
+              {" "}
+              create an account{" "}
+            </Text>{" "}
           </Text>
-
           <TextInput
             style={[
               styles.input,
@@ -173,23 +175,26 @@ const LoginScreen = () => {
               />
             </TouchableOpacity>
           </View>
-
           {loginError && <Text style={styles.errorText}>{loginError}</Text>}
-
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Login</Text>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={handleLogin}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.loginButtonText}>Login</Text>
+            )}
           </TouchableOpacity>
-
           <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
-
           <ForgotPasswordModal
             isVisible={isForgotPasswordModalVisible}
             onClose={() => setForgotPasswordModalVisible(false)}
             onSubmit={handleSendResetLink}
           />
-
           <ActionModal
             isVisible={isUnverifiedModalVisible}
             onClose={() => setUnverifiedModalVisible(false)}
@@ -197,7 +202,6 @@ const LoginScreen = () => {
             message="Please check your email and complete the verification process before logging in."
             buttons={unverifiedModalButtons}
           />
-
           <ActionModal
             isVisible={isResetSuccessModalVisible}
             onClose={() => setResetSuccessModalVisible(false)}
@@ -212,13 +216,8 @@ const LoginScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
-  keyboardAvoidingContainer: {
-    flex: 1,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.appBackground },
+  keyboardAvoidingContainer: { flex: 1 },
   container: {
     flexGrow: 1,
     backgroundColor: colors.appBackground,
@@ -226,12 +225,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 30,
   },
-  logo: {
-    width: 200,
-    height: 80,
-    marginBottom: 60,
-    alignSelf: "center",
-  },
+  logo: { width: 200, height: 80, marginBottom: 60, alignSelf: "center" },
   title: {
     fontSize: 32,
     fontFamily: "Besley_700Bold",
@@ -247,10 +241,7 @@ const styles = StyleSheet.create({
     textAlign: "left",
     marginBottom: 25,
   },
-  linkText: {
-    color: colors.textLink,
-    fontFamily: "Nunito_600SemiBold",
-  },
+  linkText: { color: colors.textLink, fontFamily: "Nunito_600SemiBold" },
   input: {
     width: "100%",
     backgroundColor: colors.appBackground,
@@ -264,13 +255,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  inputFocused: {
-    borderColor: colors.accent,
-    borderWidth: 1.5,
-  },
-  inputError: {
-    borderColor: colors.alertNegative,
-  },
+  inputFocused: { borderColor: colors.accent, borderWidth: 1.5 },
+  inputError: { borderColor: colors.alertNegative },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -289,9 +275,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     color: colors.textPrimary,
   },
-  eyeIcon: {
-    paddingHorizontal: 16,
-  },
+  eyeIcon: { paddingHorizontal: 16 },
   loginButton: {
     backgroundColor: colors.buttonPrimaryBg,
     paddingVertical: 16,
