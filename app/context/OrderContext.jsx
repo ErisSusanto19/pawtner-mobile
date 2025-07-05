@@ -15,6 +15,7 @@ const initialOrders = [
         quantity: 1,
         price: 12.99,
         image: require("../../assets/pawtner-logo.png"),
+        icon: "leaf-outline",
       },
     ],
     total: 12.99,

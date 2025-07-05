@@ -17,7 +17,6 @@ const TopBar = ({ leftComponent, centerComponent, rightComponent }) => {
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -26,18 +25,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   left: {
-    width: 60,
+    width: 60, // Symmetrical width
     justifyContent: "center",
     alignItems: "flex-start",
   },
   center: {
-    flex: 1,
+    flex: 1, // Takes up all remaining space
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 5, // Add some padding to prevent text from touching the edges
   },
   right: {
-    width: 60,
+    width: 60, // Symmetrical width
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
