@@ -11,7 +11,7 @@ const PawAiScreen = () => {
     const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
 
     // URL Backend Anda (gunakan ngrok URL untuk pengujian)
-    const YOUR_BACKEND_API_URL = 'https://4716-180-248-33-245.ngrok-free.app/api/ai/chat';
+    const YOUR_BACKEND_API_URL = 'https://ea85-180-248-33-245.ngrok-free.app/api/ai/chat';
 
     const handleSend = async () => {
         if (input.trim().length === 0) return;

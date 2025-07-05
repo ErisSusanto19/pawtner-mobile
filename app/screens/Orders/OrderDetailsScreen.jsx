@@ -79,6 +79,14 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             </View>
           ))}
         </View>
+        <View style={styles.footer}>
+                <TouchableOpacity
+                  style={styles.homeButton}
+                  onPress={() => navigation.navigate("Main", { screen: "Home" })}
+                >
+                  <Text style={styles.homeButtonText}>Home</Text>
+                </TouchableOpacity>
+              </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -167,6 +175,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Nunito_500Medium",
     color: colors.textPrimary,
+  },
+  footer: {
+    flexDirection: "row",
+    padding: 20,
+    justifyContent: "space-between",
+    marginBottom: 100
+  },
+  homeButton: {
+    flex: 1,
+    backgroundColor: colors.accent,
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginRight: 10,
+  },
+  homeButtonText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textSecondary,
   },
 });
 
