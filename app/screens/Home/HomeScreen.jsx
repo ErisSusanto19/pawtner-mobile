@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.iconBrown,
+    borderColor: colors.inputBorder,
     overflow: "hidden",
   },
   carouselImage: {
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: colors.iconBrown,
+    borderColor: colors.inputBorder,
   },
   emergencyTexts: {
     flex: 1,
