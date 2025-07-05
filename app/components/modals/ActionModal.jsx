@@ -1,7 +1,14 @@
-import React from 'react';
-import { View, Text, Modal, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../constants/colors';
+import React from "react";
+import {
+  View,
+  Text,
+  Modal,
+  StyleSheet,
+  TouchableOpacity,
+  Pressable,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../constants/colors";
 
 const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
   return (
@@ -21,8 +28,8 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
                 key={index}
                 style={[
                   styles.button,
-                  button.style === 'primary'
-                    ? { backgroundColor: button.color || colors.alertPositive } 
+                  button.style === "primary"
+                    ? { backgroundColor: button.color || colors.alertPositive }
                     : styles.secondaryButton,
                 ]}
                 onPress={button.onPress}
@@ -30,12 +37,21 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
                 <Text
                   style={[
                     styles.buttonText,
-                    button.style === 'primary' ? styles.primaryButtonText : styles.secondaryButtonText,
+                    button.style === "primary"
+                      ? styles.primaryButtonText
+                      : styles.secondaryButtonText,
                   ]}
                 >
                   {button.text}
                 </Text>
-                {button.icon && <Ionicons name={button.icon} size={18} color={colors.textPrimary} style={{ marginLeft: 5 }}/>}
+                {button.icon && (
+                  <Ionicons
+                    name={button.icon}
+                    size={18}
+                    color={colors.textPrimary}
+                    style={{ marginLeft: 5 }}
+                  />
+                )}
               </TouchableOpacity>
             ))}
           </View>
@@ -48,63 +64,60 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(248, 249, 250, 0.9)",
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 20,
   },
   modalContainer: {
-    width: '100%',
+    width: "100%",
     backgroundColor: colors.appBackground,
     borderRadius: 16,
     padding: 24,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   title: {
-    fontFamily: 'Besley_700Bold',
+    fontFamily: "Besley_700Bold",
     fontSize: 24,
     color: colors.textBrown,
     marginBottom: 12,
   },
   message: {
-    fontFamily: 'Nunito_400Regular',
+    fontFamily: "Nunito_400Regular",
     fontSize: 16,
     color: colors.textPrimary,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 24,
     lineHeight: 22,
   },
   buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
   },
   button: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 14,
     borderRadius: 8,
     marginHorizontal: 8,
   },
   secondaryButton: {
-    backgroundColor: colors.alertNegative,
+    backgroundColor: colors.buttonSecondaryBg,
   },
   buttonText: {
     fontSize: 16,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
   },
   primaryButtonText: {
-    color: colors.textPrimary,
+    color: colors.buttonPrimaryText,
   },
   secondaryButtonText: {
-    color: colors.textPrimary,
+    color: colors.buttonSecondaryText,
   },
 });
 

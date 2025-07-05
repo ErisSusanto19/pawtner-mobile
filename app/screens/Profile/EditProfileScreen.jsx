@@ -1,118 +1,182 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/Ionicons';
-import { useAuth } from '../../context/AuthContext';
-import ProfileForm from '../../components/ProfileForm';
-import * as ImagePicker from 'expo-image-picker';
+import React, { useState } from "react";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  Alert,
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import Icon from "react-native-vector-icons/Ionicons";
+import { useAuth } from "../../context/AuthContext";
+import ProfileForm from "../../components/ProfileForm";
+import * as ImagePicker from "expo-image-picker";
+import { colors } from "../../constants/colors";
 
 const EditProfileScreen = () => {
-    const navigation = useNavigation();
-    const { user, updateUserProfile } = useAuth();
-    const [localImage, setLocalImage] = useState(user?.image_url);
+  const navigation = useNavigation();
+  const { user, updateUserProfile } = useAuth();
+  const [localImage, setLocalImage] = useState(user?.image_url);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleUpdateProfile = (formData) => {
-        updateUserProfile({ ...formData, image_url: localImage });
-        Alert.alert("Success", "Your profile has been updated.");
-        navigation.goBack();
-    };
-    
-    const handleChoosePhoto = () => {
-        Alert.alert(
-            "Change Profile Photo",
-            "Choose a source",
-            [
-                { text: "Open Camera", onPress: openCamera },
-                { text: "Open Gallery", onPress: openGallery },
-                { text: "Cancel", style: "cancel" },
-            ]
-        );
-    };
+  const handleUpdateProfile = async (formData) => {
+    setIsSubmitting(true);
+    const result = await updateUserProfile({
+      ...formData,
+      image_url: localImage,
+    });
+    setIsSubmitting(false);
 
-    const openCamera = async () => {
-        const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-        if (permissionResult.granted === false) {
-          Alert.alert("Permission Denied", "You've denied permission to access the camera.");
-          return;
-        }
-    
-        const result = await ImagePicker.launchCameraAsync({
-          allowsEditing: true,
-          aspect: [1, 1],
-          quality: 0.5,
-        });
-    
-        if (!result.canceled) {
-          setLocalImage(result.assets[0].uri);
-        }
-      };
-    
-      const openGallery = async () => {
-        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (permissionResult.granted === false) {
-          Alert.alert("Permission Denied", "You've denied permission to access the gallery.");
-          return;
-        }
-    
-        const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaType.Images,
-          allowsEditing: true,
-          aspect: [1, 1],
-          quality: 0.5,
-        });
-    
-        if (!result.canceled) {
-            setLocalImage(result.assets[0].uri);
-        }
-      };
+    if (result.success) {
+      Alert.alert("Success", "Your profile has been updated.");
+      navigation.goBack();
+    } else {
+      Alert.alert("Error", result.error || "Could not update profile.");
+    }
+  };
 
-    return (
-        <SafeAreaView style={styles.safeArea}>
-            <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.container}>
-                    <View style={styles.header}>
-                        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-                            <Icon name="arrow-back" size={24} color="#495057" />
-                        </TouchableOpacity>
-                        <Text style={styles.headerTitle}>Edit Profile</Text>
-                        <View style={{ width: 40 }} />
-                    </View>
+  const handleChoosePhoto = () => {
+    Alert.alert("Change Profile Photo", "Choose a source", [
+      { text: "Open Camera", onPress: openCamera },
+      { text: "Open Gallery", onPress: openGallery },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
 
-                    <TouchableOpacity style={styles.profilePicContainer} onPress={handleChoosePhoto}>
-                        <View style={styles.profilePic}>
-                            {localImage ? (
-                                <Image source={{ uri: localImage }} style={styles.profileImage} />
-                            ) : (
-                                <Icon name="person" size={60} color="#ADB5BD" />
-                            )}
-                        </View>
-                        <View style={styles.cameraIconContainer}>
-                            <Icon name="camera" size={18} color="#6F4E37" />
-                        </View>
-                    </TouchableOpacity>
+  const openCamera = async () => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (permissionResult.granted === false) {
+      Alert.alert(
+        "Permission Denied",
+        "You've denied permission to access the camera."
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+    });
+    if (!result.canceled) {
+      setLocalImage(result.assets[0].uri);
+    }
+  };
 
-                    <ProfileForm
-                        initialValues={user}
-                        onSubmit={handleUpdateProfile}
-                        submitButtonText="Save Changes"
-                        isRegistering={false}
-                    />
-                </View>
-            </ScrollView>
-        </SafeAreaView>
-    );
+  const openGallery = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      Alert.alert(
+        "Permission Denied",
+        "You've denied permission to access the gallery."
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaType.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+    });
+    if (!result.canceled) {
+      setLocalImage(result.assets[0].uri);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Icon name="arrow-back" size={24} color="#495057" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Edit Profile</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          <TouchableOpacity
+            style={styles.profilePicContainer}
+            onPress={handleChoosePhoto}
+          >
+            <View style={styles.profilePic}>
+              {localImage ? (
+                <Image
+                  source={{ uri: localImage }}
+                  style={styles.profileImage}
+                />
+              ) : (
+                <Icon name="person" size={60} color="#ADB5BD" />
+              )}
+            </View>
+            <View style={styles.cameraIconContainer}>
+              <Icon name="camera" size={18} color="#6F4E37" />
+            </View>
+          </TouchableOpacity>
+
+          <ProfileForm
+            initialValues={user}
+            onSubmit={handleUpdateProfile}
+            submitButton="Save Changes"
+            isRegistering={false}
+            isSubmitting={isSubmitting}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 };
 
 const styles = StyleSheet.create({
-    safeArea: { flex: 1, backgroundColor: '#F8F9FA' },
-    container: { flex: 1, paddingHorizontal: 25, paddingTop: 30 },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 15 },
-    backButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E9ECEF', justifyContent: 'center', alignItems: 'center' },
-    headerTitle: { fontSize: 24, color: '#5A4239', fontFamily: 'Besley_700Bold' },
-    profilePicContainer: { alignItems: 'center', marginVertical: 20 },
-    profilePic: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, borderColor: '#ADB5BD', backgroundColor: '#E9ECEF', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
-    profileImage: { width: '100%', height: '100%' },
-    cameraIconContainer: { position: 'absolute', bottom: 5, right: '32%', backgroundColor: '#E98074', width: 34, height: 34, borderRadius: 17, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: '#F8F4F1' },
+  safeArea: { flex: 1, backgroundColor: "#F8F9FA" },
+  container: { flex: 1, paddingHorizontal: 25, paddingTop: 30 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 15,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#E9ECEF",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: { fontSize: 24, color: "#5A4239", fontFamily: "Besley_700Bold" },
+  profilePicContainer: { alignItems: "center", marginVertical: 20 },
+  profilePic: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 3,
+    borderColor: "#ADB5BD",
+    backgroundColor: "#E9ECEF",
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  profileImage: { width: "100%", height: "100%" },
+  cameraIconContainer: {
+    position: "absolute",
+    bottom: 5,
+    right: "32%",
+    backgroundColor: "#E98074",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#F8F4F1",
+  },
 });
 
 export default EditProfileScreen;

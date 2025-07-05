@@ -1,8 +1,17 @@
 import React from "react";
-import { View, Text, StyleSheet, Modal, TouchableOpacity, SafeAreaView, Pressable } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  SafeAreaView,
+  Pressable,
+} from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome5";
+import { colors } from "../../constants/colors";
 
-const MenuItem = ({ iconName, text, onPress,  }) => (
+const MenuItem = ({ iconName, text, onPress }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
     <View style={styles.iconContainer}>
       <Icon name={iconName} size={22} color="#5A4239" />
@@ -59,21 +68,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#F9F9F9",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
+    padding: 30,
     paddingBottom: 30,
     width: "100%",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 10,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   title: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 28,
-    color: "#5A4239",
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 26,
+    color: colors.textPrimary,
     textAlign: "center",
-    marginBottom: 30,
+    marginBottom: 10,
   },
   menuItem: {
     flexDirection: "row",
@@ -81,16 +87,18 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
   },
   iconContainer: {
-    width: 50,
-    height: 50,
+    width: 56,
+    height: 56,
     borderRadius: 12,
     backgroundColor: "#E9ECEF",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 20,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   menuText: {
-    fontFamily: "Besley_600SemiBold",
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 18,
     color: "#5A4239",
   },

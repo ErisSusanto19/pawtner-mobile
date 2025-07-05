@@ -128,11 +128,8 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     flexDirection: "row",
     alignItems: "center",
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
+    borderWidth: 1,
+    borderColor: colors.inputBorder
   },
   cardIcon: {
     width: 60,
@@ -163,7 +160,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   detailsButtonText: {
-    color: "white",
+    color: colors.buttonPrimaryText,
     fontFamily: "Nunito_700Bold",
     fontSize: 14,
   },

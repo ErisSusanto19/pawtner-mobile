@@ -88,7 +88,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalContainer: {
     backgroundColor: colors.appBackground,
@@ -97,6 +96,8 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
     maxHeight: "85%",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   header: { alignItems: "center", marginBottom: 10 },
   title: {

@@ -84,6 +84,8 @@ const styles = StyleSheet.create({
     height: 44,
     padding: PADDING,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.inputBorder
   },
   slider: {
     position: "absolute",

@@ -23,19 +23,21 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 60,
     backgroundColor: colors.appBackground,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.iconBrown
   },
   left: {
-    width: 60, // Symmetrical width
+    width: 60,
     justifyContent: "center",
     alignItems: "flex-start",
   },
   center: {
-    flex: 1, // Takes up all remaining space
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   right: {
-    width: 60, // Symmetrical width
+    width: 60,
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",

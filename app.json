@@ -19,6 +19,9 @@
       "edgeToEdgeEnabled": true
     },
     "web": {},
-    "plugins": ["expo-font"]
+    "plugins": [
+      "expo-font",
+      "expo-secure-store"
+    ]
   }
 }
