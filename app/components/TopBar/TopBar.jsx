@@ -23,8 +23,8 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 60,
     backgroundColor: colors.appBackground,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.iconBrown
+    // borderBottomWidth: 1,
+    // borderBottomColor: colors.iconBrown
   },
   left: {
     width: 60,
