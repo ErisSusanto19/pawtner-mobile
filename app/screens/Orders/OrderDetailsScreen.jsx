@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+    marginTop: 30
   },
   header: {
     flexDirection: "row",
@@ -106,16 +107,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 26,
     color: colors.headerText,
     fontFamily: "Besley_600SemiBold",
   },
   scrollContainer: {
     paddingHorizontal: 20,
     paddingBottom: 20,
+    marginTop: 20
   },
   section: {
     marginBottom: 24,
+    marginTop: 2
   },
   summarySection: {
     marginTop: 8,
@@ -124,11 +127,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 5,
   },
   label: {
-    fontSize: 22,
-    fontFamily: "Besley_500Medium",
+    fontSize: 20,
+    fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
   },
   value: {
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
   },
   itemQuantity: {
     fontSize: 16,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: "Nunito_500Medium",
     color: colors.textPrimary,
   },
 });

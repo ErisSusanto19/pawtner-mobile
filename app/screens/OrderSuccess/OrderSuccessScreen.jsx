@@ -17,6 +17,8 @@ const colors = {
   accent: "#E98074",
   buttonSecondary: "#E0E6EB",
   iconBg: "#E9ECEF",
+  detailsButton: "#C3D3E0",
+
 };
 
 const InfoRow = ({ iconName, title, value, valueColor }) => (
@@ -101,16 +103,17 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 50,
+    paddingTop: 40,
   },
   logo: {
     width: 200,
     height: 60,
     marginBottom: 40,
+    marginTop: 50
   },
   mainTitle: {
     fontFamily: "Besley_700Bold",
-    fontSize: 32,
+    fontSize: 28,
     color: colors.textPrimary,
     textAlign: "center",
     marginBottom: 16,
@@ -150,11 +153,13 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     marginTop: 2,
+    color: colors.textPrimary
   },
   footer: {
     flexDirection: "row",
     padding: 20,
     justifyContent: "space-between",
+    marginBottom: 100
   },
   homeButton: {
     flex: 1,
@@ -167,11 +172,11 @@ const styles = StyleSheet.create({
   homeButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
-    color: "white",
+    color: colors.textSecondary,
   },
   detailsButton: {
     flex: 1,
-    backgroundColor: colors.buttonSecondary,
+    backgroundColor: colors.detailsButton,
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: "center",
