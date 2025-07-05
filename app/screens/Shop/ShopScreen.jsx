@@ -382,6 +382,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
+    marginTop: 30
   },
   headerContentContainer: {
     paddingHorizontal: 20,
