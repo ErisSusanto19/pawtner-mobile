@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   FlatList,
   TouchableOpacity,
+  ActivityIndicator
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
@@ -39,7 +40,38 @@ const getStatusColor = (status) => {
 };
 
 const MyOrdersScreen = ({ navigation }) => {
-  const { orders } = useOrders();
+  const { orders, isLoading } = useOrders();
+
+  const renderContent = () => {
+    if (isLoading) {
+        return (
+            <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={colors.accent} />
+            </View>
+        );
+    }
+
+    return (
+        <FlatList
+            data={orders}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+            <OrderCard
+                order={item}
+                onPress={() =>
+                navigation.navigate("OrderDetails", { orderData: item })
+                }
+            />
+            )}
+            contentContainerStyle={styles.listContainer}
+            ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>You have no orders yet.</Text>
+            </View>
+            }
+        />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -57,24 +89,7 @@ const MyOrdersScreen = ({ navigation }) => {
         }
         rightComponent={<View style={{ width: 40 }} />}
       />
-      <FlatList
-        data={orders}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <OrderCard
-            order={item}
-            onPress={() =>
-              navigation.navigate("OrderDetails", { orderData: item })
-            }
-          />
-        )}
-        contentContainerStyle={styles.listContainer}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>You have no orders yet.</Text>
-          </View>
-        }
-      />
+      {renderContent()}
     </SafeAreaView>
   );
 };
@@ -96,6 +111,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   listContainer: {
     paddingHorizontal: 20,

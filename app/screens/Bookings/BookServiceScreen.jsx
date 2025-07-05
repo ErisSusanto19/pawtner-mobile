@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,31 +8,44 @@ import {
   TouchableOpacity,
   Image,
   TextInput,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useBookings } from "../../context/BookingContext";
+import { useAuth } from "../../context/AuthContext";
+import { usePets } from "../../context/PetContext";
 import { colors } from "../../constants/colors";
 
 const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
+  const { user } = useAuth();
+  const { pets } = usePets();
   const { addBooking } = useBookings();
+
+  const [selectedPet, setSelectedPet] = useState(
+    pets.length > 0 ? pets[0] : null
+  );
   const total = service.price;
 
   const handleConfirmBooking = () => {
-    const newBooking = {
-      id: Date.now().toString(),
+    if (!selectedPet) {
+      Alert.alert("No Pet Selected", "Please select a pet for this service.");
+      return;
+    }
+
+    const newBookingPayload = {
       bookingNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
-      bookingDate: "July 28, 2024",
+      bookingDate: "August 1, 2024",
       bookingTime: "2:00 PM",
       status: "Confirmed",
-      pet: "Buddy",
-      clientAddress: "123 Maple Street, Apt 4B, Anytown, CA 91234",
+      pet: selectedPet.name,
+      clientAddress: user.address || "123 Main St, Anytown, USA",
       paymentMethod: "Credit Card ending in 1234",
       service: service,
       total: total,
     };
 
-    addBooking(newBooking);
+    const newBooking = addBooking(newBookingPayload);
     navigation.replace("BookingSuccess", { bookingData: newBooking });
   };
 
@@ -54,16 +67,23 @@ const BookServiceScreen = ({ route, navigation }) => {
           <View style={styles.summaryTextContainer}>
             <Text style={styles.summaryShopName}>Joe&Co. Petshop</Text>
             <Text style={styles.summaryServiceName}>{service.name}</Text>
-            <Text style={styles.summaryPrice}>
-              ${service.price.toFixed(2)} · {service.duration}
-            </Text>
+            <Text style={styles.summaryPrice}>${service.price.toFixed(2)}</Text>
           </View>
-          <Image source={service.image} style={styles.summaryImage} />
+          <View
+            style={[
+              styles.summaryImagePlaceholder,
+              { backgroundColor: service.bgColor },
+            ]}
+          >
+            <Ionicons name={service.icon} size={40} color={colors.iconBrown} />
+          </View>
         </View>
 
         <Text style={styles.sectionTitle}>Select Pet</Text>
         <TouchableOpacity style={styles.dropdown}>
-          <Text style={styles.dropdownText}>Buddy</Text>
+          <Text style={styles.dropdownText}>
+            {selectedPet ? selectedPet.name : "No pets available"}
+          </Text>
           <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
         </TouchableOpacity>
 
@@ -98,13 +118,19 @@ const BookServiceScreen = ({ route, navigation }) => {
         <Text style={styles.sectionTitle}>Customer Location</Text>
         <View style={styles.card}>
           <View style={styles.addressDetails}>
-            <Text style={styles.addressLine}>123 Maple Street, Apt 4B</Text>
-            <Text style={styles.addressCity}>Anytown, CA 91234</Text>
-            <TouchableOpacity>
+            <Text style={styles.addressLine}>
+              {user?.address || "No address set"}
+            </Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("EditProfileScreen")}
+            >
               <Text style={styles.changeLink}>Change</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.editButton}>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => navigation.navigate("EditProfileScreen")}
+          >
             <Ionicons name="pencil" size={20} color={colors.textBrown} />
           </TouchableOpacity>
         </View>
@@ -198,7 +224,14 @@ const styles = StyleSheet.create({
     color: colors.accent,
     marginTop: 4,
   },
-  summaryImage: { width: 80, height: 80, borderRadius: 8, marginLeft: 15 },
+  summaryImagePlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    marginLeft: 15,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,

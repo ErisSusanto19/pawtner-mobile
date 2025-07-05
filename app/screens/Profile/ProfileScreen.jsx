@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   SafeAreaView,
   StyleSheet,
@@ -12,9 +12,11 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
-import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import PetDetailsModal from '../../components/modals/PetDetailsModal';
+import { usePets } from '../../context/PetContext';
+import { useOrders } from '../../context/OrderContext';
+import { useBookings } from '../../context/BookingContext';
 
 const AccountMenuItem = ({ iconName, text, onPress }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
@@ -28,66 +30,23 @@ const AccountMenuItem = ({ iconName, text, onPress }) => (
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, logout } = useAuth();
-  const [profileImage, setProfileImage] = useState(null);
-  const [pets, setPets] = useState([
-    {
-      id: '1',
-      name: 'Buddy',
-      image: require('../../../assets/dog.jpg'), 
-      species: 'Dog',
-      breed: 'Golden Retriever',
-      gender: 'Male',
-      birthDate: '15-01-2023',
-  },
-  {
-      id: '2',
-      name: 'Whiskers',
-      image: require('../../../assets/cat.jpg'), 
-      species: 'Cat',
-      breed: 'Domestic Shorthair',
-      gender: 'Female',
-      birthDate: '20-05-2022',
-  },
-  {
-      id: '3',
-      name: 'Chirpy',
-      image: require('../../../assets/dog.jpg'),
-      species: 'Dog',
-      breed: 'Pomeranian',
-      gender: 'Male',
-      birthDate: '10-11-2023',
-  },
-  {
-      id: '4',
-      name: 'Buddy',
-      image: require('../../../assets/dog.jpg'),
-      species: 'Dog',
-      breed: 'Golden Retriever',
-      gender: 'Male',
-      birthDate: '15-01-2023',
-  },
-  {
-      id: '5',
-      name: 'Whiskers',
-      image: require('../../../assets/cat.jpg'), 
-      species: 'Cat',
-      breed: 'Domestic Shorthair',
-      gender: 'Female',
-      birthDate: '20-05-2022',
-  },
-  {
-      id: '6',
-      name: 'Chirpy',
-      image: require('../../../assets/dog.jpg'),
-      species: 'Dog',
-      breed: 'Pomeranian',
-      gender: 'Male',
-      birthDate: '10-11-2023',
-  },
-]);
-
+  const { pets } = usePets();
+  const { orders } = useOrders();
+  const { bookings } = useBookings();
+  
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
+
+  const activityStats = useMemo(() => {
+    const orderCount = orders.length;
+    const bookingCount = bookings.length;
+    const totalSpent = orders.reduce((sum, order) => sum + order.total, 0) + bookings.reduce((sum, booking) => sum + booking.total, 0);
+    return {
+        orderCount,
+        bookingCount,
+        totalSpent: `$${totalSpent.toFixed(0)}`
+    };
+  }, [orders, bookings]);
 
   const handlePetPress = (pet) => {
     setSelectedPet(pet);
@@ -97,52 +56,6 @@ const ProfileScreen = () => {
   const handleCloseModal = () => {
     setModalVisible(false);
     setSelectedPet(null);
-  };
-
-  const handleChoosePhoto = () => {
-    Alert.alert("Change Photo Profile", "Choose Your Photos", [
-      { text: "Open Camera", onPress: () => openCamera() },
-      { text: "Open Gallery", onPress: () => openGallery() },
-      { text: "Cancel", style: "cancel" },
-    ]);
-  };
-
-  const openCamera = async () => {
-    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-    if (permissionResult.granted === false) {
-      alert("You Denied Permission To Access The Camera!");
-      return;
-    }
-
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-
-    if (!result.canceled) {
-      setProfileImage(result.assets[0].uri);
-    }
-  };
-
-  const openGallery = async () => {
-    const permissionResult =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permissionResult.granted === false) {
-      alert("You Denied Permission To Access The Gallery!");
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images, 
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-
-    if (!result.canceled) {
-      setProfileImage(result.assets[0].uri);
-    }
   };
 
   const handleLogout = () => {
@@ -159,9 +72,9 @@ const ProfileScreen = () => {
           <View style={styles.profileInfo}>
             <View style={styles.profileImageContainer}>
               <View style={styles.profileImagePlaceholder}>
-                {profileImage ? (
+                {user?.image_url ? (
                   <Image
-                    source={{ uri: profileImage }}
+                    source={{ uri: user.image_url }}
                     style={styles.profileImage}
                   />
                 ) : (
@@ -172,12 +85,6 @@ const ProfileScreen = () => {
                   />
                 )}
               </View>
-              <TouchableOpacity
-                style={styles.cameraIconContainer}
-                onPress={handleChoosePhoto}
-              >
-                <Icon name="camera" size={16} color="#6F4E37" />
-              </TouchableOpacity>
             </View>
             <Text style={styles.name}>{user?.name || "Pawtner User"}</Text>
             <Text style={styles.email}>{user?.email || "user@email.com"}</Text>
@@ -198,7 +105,13 @@ const ProfileScreen = () => {
               renderItem={({ item }) => (
                 <TouchableOpacity onPress={() => handlePetPress(item)} >
                   <View style={styles.petCard}>
-                      <Image source={item.image} style={styles.petImagePlaceholder} />
+                      <View style={styles.petImagePlaceholder}>
+                        {item.image_url ? (
+                            <Image source={{ uri: item.image_url }} style={styles.profileImage} />
+                        ) : (
+                            <Icon name="paw" size={40} color="#A9A9A9" />
+                        )}
+                      </View>
                       <Text style={styles.petName}>{item.name}</Text>
                   </View>
                 </TouchableOpacity>
@@ -208,9 +121,8 @@ const ProfileScreen = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.petsContainer}
             />
-            
           </View>
-
+          
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Activities</Text>
             <View style={styles.activitiesContainer}>
@@ -218,18 +130,18 @@ const ProfileScreen = () => {
                 style={styles.activityCard}
                 onPress={() => navigation.navigate("MyOrders")}
               >
-                <Text style={styles.activityNumber}>15</Text>
+                <Text style={styles.activityNumber}>{activityStats.orderCount}</Text>
                 <Text style={styles.activityLabel}>Orders</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.activityCard}
                 onPress={() => navigation.navigate("MyBookings")}
               >
-                <Text style={styles.activityNumber}>7</Text>
+                <Text style={styles.activityNumber}>{activityStats.bookingCount}</Text>
                 <Text style={styles.activityLabel}>Bookings</Text>
               </TouchableOpacity>
               <View style={styles.activityCard}>
-                <Text style={styles.activityNumber}>$750</Text>
+                <Text style={styles.activityNumber}>{activityStats.totalSpent}</Text>
                 <Text style={styles.activityLabel}>Spent</Text>
               </View>
             </View>
@@ -237,6 +149,11 @@ const ProfileScreen = () => {
 
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Account</Text>
+            <AccountMenuItem
+              iconName="lock-closed-outline"
+              text="Change Password"
+              onPress={() => navigation.navigate("ChangePassword")}
+            />
             <AccountMenuItem
               iconName="notifications-outline"
               text="Notifications"
@@ -285,24 +202,12 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: "#F8F9FA",
+    backgroundColor: "#E9ECEF",
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
     borderColor: "#E9ECEF",
-  },
-  cameraIconContainer: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    backgroundColor: "#E98074",
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#F9F9F9",
+    overflow: 'hidden',
   },
   name: {
     fontFamily: "Besley_700Bold",
@@ -338,18 +243,18 @@ const styles = StyleSheet.create({
   },
   sectionContainer: {
     marginTop: 30,
-  
+  },
+  sectionHeader: {
+    marginBottom: 20,
   },
   sectionTitle: {
     fontFamily: "Besley_700Bold",
     fontSize: 22,
     color: "#5A4239",
-    marginBottom: 20,
     textDecorationLine: 'underline',
   },
   petsContainer: {
     flexDirection: "row",
-    justifyContent: "align",
     paddingHorizontal: 20,
     gap: 20
   },

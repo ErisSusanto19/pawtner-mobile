@@ -4,58 +4,34 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { colors } from '../../constants/colors';
 import PetDetailsModal from '../../components/modals/PetDetailsModal';
-
-const petsData = [
-    {
-        id: '1',
-        name: 'Buddy',
-        species: 'Dog',
-        breed: 'Golden Retriever',
-        gender: 'Male',
-        age: '3 years old',
-        birthDate: '15-01-2022',
-        image: require('../../../assets/dog.jpg'),
-    },
-    {
-        id: '2',
-        name: 'Whiskers',
-        species: 'Cat',
-        breed: 'Domestic Shorthair',
-        gender: 'Female',
-        age: '5 years old',
-        birthDate: '20-05-2020',
-        image: require('../../../assets/cat.jpg'),
-    },
-    {
-        id: '3',
-        name: 'Chirpy',
-        species: 'Bird',
-        breed: 'Cockatiel',
-        gender: 'Male',
-        age: '1 year old',
-        birthDate: '10-11-2023',
-        image: require('../../../assets/dog.jpg'),
-    },
-];
+import { usePets } from '../../context/PetContext';
 
 const PetItem = ({ pet }) => (
     <View style={styles.petItemContainer}>
-        <Image source={pet.image} style={styles.petImage} />
+        <View style={styles.petImageContainer}>
+            {pet.image_url ? (
+                <Image source={{ uri: pet.image_url }} style={styles.petImage} />
+            ) : (
+                <Icon name="paw-outline" size={40} color={colors.textSecondary} />
+            )}
+        </View>
         <View style={styles.petInfo}>
             <Text style={styles.petName}>{pet.name}</Text>
-            <Text style={styles.petDetails}>{pet.species} • {pet.age}</Text>
+            <Text style={styles.petDetails}>{pet.species} • {pet.breed}</Text>
         </View>
     </View>
 );
 
 const MyPetScreen = () => {
     const navigation = useNavigation();
+    const { pets, isLoading } = usePets();
 
     const [isModalVisible, setModalVisible] = useState(false);
     const [selectedPet, setSelectedPet] = useState(null);
 
     const handlePetPress = (pet) => {
-        setSelectedPet(pet);
+        const fullPetDetails = { ...pet, birthDate: pet.birth_date };
+        setSelectedPet(fullPetDetails);
         setModalVisible(true);
     };
 
@@ -65,16 +41,16 @@ const MyPetScreen = () => {
     };
 
     const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-        <Text style={styles.emptyText}>Belum ada hewan peliharaan</Text>
-        <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => navigation.navigate('AddPet')}
-        >
-            <Icon name="add" size={32} color="#fff" />
-        </TouchableOpacity>
-    </View>
-    )
+        <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>You haven't added any pets yet.</Text>
+            <TouchableOpacity
+                style={styles.addButton}
+                onPress={() => navigation.navigate('AddPet')}
+            >
+                <Icon name="add" size={32} color="#fff" />
+            </TouchableOpacity>
+        </View>
+    );
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -88,7 +64,7 @@ const MyPetScreen = () => {
                 </TouchableOpacity>
             </View>
             <FlatList
-                data={petsData}
+                data={pets}
                 renderItem={({ item }) => (
                     <TouchableOpacity onPress={() => handlePetPress(item)}>
                         <PetItem pet={item} />
@@ -96,7 +72,7 @@ const MyPetScreen = () => {
                 )}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.listContainer}
-                ListEmptyComponent={renderEmptyState}
+                ListEmptyComponent={!isLoading && renderEmptyState}
             />
 
             <PetDetailsModal
@@ -105,7 +81,7 @@ const MyPetScreen = () => {
                 pet={selectedPet}
             />
         </SafeAreaView>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
@@ -148,10 +124,18 @@ const styles = StyleSheet.create({
         padding: 15,
         borderRadius: 12
     },
-    petImage: {
+    petImageContainer: {
         width: 80,
         height: 80,
         borderRadius: 12,
+        backgroundColor: colors.buttonSecondaryBg,
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden'
+    },
+    petImage: {
+        width: '100%',
+        height: '100%',
     },
     petInfo: {
         marginLeft: 15,

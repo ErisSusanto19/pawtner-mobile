@@ -18,19 +18,6 @@ import ForgotPasswordModal from "../../components/modals/ForgotPasswordModal";
 import ActionModal from "../../components/modals/ActionModal";
 import { Ionicons } from "@expo/vector-icons";
 
-const DUMMY_USER = {
-  email: "user@email.com",
-  password: "password123",
-  name: "Olivia Bennett",
-  is_verified: true,
-};
-const UNVERIFIED_USER = {
-  email: "new@email.com",
-  password: "password123",
-  name: "New User",
-  is_verified: false,
-};
-
 const LoginScreen = () => {
   const navigation = useNavigation();
   const { login } = useAuth();
@@ -41,56 +28,45 @@ const LoginScreen = () => {
 
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  
-  // State for inline error and the unverified user modal
+
   const [loginError, setLoginError] = useState(null);
   const [isUnverifiedModalVisible, setUnverifiedModalVisible] = useState(false);
-  const [isResetSuccessModalVisible, setResetSuccessModalVisible] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [isResetSuccessModalVisible, setResetSuccessModalVisible] =
+    useState(false);
 
   const passwordRef = useRef(null);
 
   const handleEmailChange = (text) => {
     setEmail(text);
     if (loginError) setLoginError(null);
-  }
+  };
 
   const handlePasswordChange = (text) => {
     setPassword(text);
     if (loginError) setLoginError(null);
-  }
+  };
 
   const handleLogin = () => {
-    const trimmedEmail = email.toLowerCase().trim();
-    let foundUser = null;
+    const result = login(email, password);
 
-    if (trimmedEmail === DUMMY_USER.email && password === DUMMY_USER.password) {
-      foundUser = DUMMY_USER;
-    } else if (
-      trimmedEmail === UNVERIFIED_USER.email &&
-      password === UNVERIFIED_USER.password
-    ) {
-      foundUser = UNVERIFIED_USER;
-    }
-
-    if (foundUser) {
-      if (!foundUser.is_verified) {
-        setUnverifiedModalVisible(true);
-        return;
-      }
-      login({ email: foundUser.email, name: foundUser.name });
+    if (result.success) {
+      // Navigation is handled by RootNavigator automatically
+    } else if (result.error === "unverified") {
+      setUnverifiedEmail(result.userEmail);
+      setUnverifiedModalVisible(true);
     } else {
-      setLoginError("Invalid email or password. Please try again.");
+      setLoginError(result.error);
     }
   };
 
   const handleSendResetLink = (modalEmail) => {
     setForgotPasswordModalVisible(false);
-    // Show a success confirmation modal after a short delay
     setTimeout(() => {
       setResetSuccessModalVisible(true);
     }, 300);
   };
-  
+
   const unverifiedModalButtons = [
     {
       text: "Cancel",
@@ -104,7 +80,7 @@ const LoginScreen = () => {
       onPress: () => {
         setUnverifiedModalVisible(false);
         navigation.navigate("VerifyCode", {
-          userEmail: UNVERIFIED_USER.email,
+          userEmail: unverifiedEmail,
         });
       },
       color: colors.buttonPrimaryBg,
@@ -112,7 +88,12 @@ const LoginScreen = () => {
   ];
 
   const resetSuccessModalButtons = [
-      { text: "OK", style: "primary", onPress: () => setResetSuccessModalVisible(false), color: colors.alertPositive },
+    {
+      text: "OK",
+      style: "primary",
+      onPress: () => setResetSuccessModalVisible(false),
+      color: colors.alertPositive,
+    },
   ];
 
   return (
@@ -193,9 +174,7 @@ const LoginScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {loginError && (
-              <Text style={styles.errorText}>{loginError}</Text>
-          )}
+          {loginError && <Text style={styles.errorText}>{loginError}</Text>}
 
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <Text style={styles.loginButtonText}>Login</Text>
@@ -218,7 +197,7 @@ const LoginScreen = () => {
             message="Please check your email and complete the verification process before logging in."
             buttons={unverifiedModalButtons}
           />
-          
+
           <ActionModal
             isVisible={isResetSuccessModalVisible}
             onClose={() => setResetSuccessModalVisible(false)}
@@ -342,7 +321,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 8,
     marginBottom: 8,
-    textAlign: 'center'
+    textAlign: "center",
   },
 });
 

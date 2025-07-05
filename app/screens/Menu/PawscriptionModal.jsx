@@ -6,6 +6,7 @@ import {
   Modal,
   SafeAreaView,
   Pressable,
+  ScrollView,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
@@ -16,23 +17,24 @@ const InfoRow = ({ label, value }) => (
   </Text>
 );
 
-const PawscriptionModal = ({ isVisible, onClose }) => {
-  const pawscriptionData = {
-    issuedAt: "2025-06-20",
-    pet: {
-      name: "Buddy",
-      species: "Dog",
-      breed: "Golden Retriever",
-      gender: "M, neut.",
-      color: "Golden",
-      age: "4Y 3M",
-      weight: "30kg",
-    },
-    medication: {
-      name: "Metronidazole @500mg",
-      instructions: "1 tablet to be given twice a day with food.",
-    },
-  };
+const MedicationItem = ({ item }) => (
+  <View style={styles.medicationItem}>
+    <Text style={styles.medicationName}>{item.medication_name}</Text>
+    <InfoRow label="Dosage" value={item.dosage} />
+    <InfoRow label="Frequency" value={item.frequency} />
+    <InfoRow label="Duration" value={`${item.duration_days} days`} />
+    {item.instructions && (
+      <InfoRow label="Instructions" value={item.instructions} />
+    )}
+  </View>
+);
+
+const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
+  if (!prescriptionData) {
+    return null;
+  }
+
+  const { pet } = prescriptionData;
 
   return (
     <Modal
@@ -49,37 +51,32 @@ const PawscriptionModal = ({ isVisible, onClose }) => {
             </View>
 
             <Text style={styles.issuedText}>
-              *issued at {pawscriptionData.issuedAt}
+              *issued at {prescriptionData.issue_date}
             </Text>
 
-            <View style={styles.card}>
+            <ScrollView style={styles.card}>
               <Text style={styles.sectionTitle}>Pet Information</Text>
               <View style={styles.infoGrid}>
                 <View style={styles.infoColumn}>
-                  <InfoRow label="Name" value={pawscriptionData.pet.name} />
-                  <InfoRow
-                    label="Species"
-                    value={pawscriptionData.pet.species}
-                  />
-                  <InfoRow label="Breed" value={pawscriptionData.pet.breed} />
-                  <InfoRow label="Gender" value={pawscriptionData.pet.gender} />
-                </View>
-                <View style={styles.infoColumn}>
-                  <InfoRow label="Color" value={pawscriptionData.pet.color} />
-                  <InfoRow label="Age" value={pawscriptionData.pet.age} />
-                  <InfoRow label="Weight" value={pawscriptionData.pet.weight} />
+                  <InfoRow label="Name" value={pet.name} />
+                  <InfoRow label="Species" value={pet.species} />
+                  <InfoRow label="Breed" value={pet.breed} />
+                  <InfoRow label="Gender" value={pet.gender} />
                 </View>
               </View>
 
-              <Text style={styles.sectionTitle}>Medication</Text>
-              <Text style={styles.medicationName}>
-                {pawscriptionData.medication.name}
-              </Text>
-              <InfoRow
-                label="Instructions"
-                value={pawscriptionData.medication.instructions}
-              />
-            </View>
+              <Text style={styles.sectionTitle}>Medications</Text>
+              {prescriptionData.items.map((item) => (
+                <MedicationItem key={item.id} item={item} />
+              ))}
+
+              {prescriptionData.notes && (
+                <>
+                  <Text style={styles.sectionTitle}>Notes from Vet</Text>
+                  <Text style={styles.notesText}>{prescriptionData.notes}</Text>
+                </>
+              )}
+            </ScrollView>
           </SafeAreaView>
         </Pressable>
       </Pressable>
@@ -91,6 +88,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalContainer: {
     backgroundColor: colors.appBackground,
@@ -98,25 +96,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 40,
-    width: "100%",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 10,
+    maxHeight: "85%",
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    position: "relative",
-    marginBottom: 10,
-  },
+  header: { alignItems: "center", marginBottom: 10 },
   title: {
     fontFamily: "Besley_700Bold",
     fontSize: 32,
     color: colors.textBrown,
-    textAlign: "center",
   },
   issuedText: {
     fontFamily: "Nunito_400Regular",
@@ -138,32 +124,33 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginBottom: 15,
   },
-  infoGrid: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 20,
-  },
-  infoColumn: {
-    flex: 1,
-  },
+  infoGrid: { marginBottom: 20 },
+  infoColumn: {},
   infoText: {
     fontSize: 16,
     fontFamily: "Nunito_400Regular",
     marginBottom: 8,
     lineHeight: 24,
   },
-  infoLabel: {
-    color: colors.accent,
-  },
-  infoValue: {
-    color: colors.textBrown,
-    fontWeight: "600",
+  infoLabel: { color: colors.accent, fontFamily: "Nunito_700Bold" },
+  infoValue: { color: colors.textBrown, fontWeight: "600" },
+  medicationItem: {
+    marginBottom: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.buttonSecondaryBg,
   },
   medicationName: {
-    fontSize: 16,
-    fontFamily: "Nunito_600SemiBold",
+    fontSize: 18,
+    fontFamily: "Nunito_700Bold",
     color: colors.textPrimary,
     marginBottom: 8,
+  },
+  notesText: {
+    fontSize: 16,
+    fontFamily: "Nunito_400Regular",
+    color: colors.textPrimary,
+    lineHeight: 22,
   },
 });
 

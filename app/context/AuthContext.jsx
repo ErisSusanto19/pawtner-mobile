@@ -1,4 +1,17 @@
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, { createContext, useState, useContext, useEffect } from 'react';
+
+const MOCK_USER_DB = {
+  'user@email.com': { 
+    id: 'd9b7a428-9d48-4e8c-a128-2c49a1d417a5',
+    email: 'user@email.com', 
+    password: 'password123',
+    name: 'Olivia Bennett',
+    phone_number: '555-123-4567',
+    address: '123 Maple Street, Anytown',
+    image_url: null,
+    is_verified: true,
+  },
+};
 
 const AuthContext = createContext();
 const RESEND_LIMIT = 2;
@@ -15,24 +28,57 @@ export const AuthProvider = ({ children }) => {
     }, 1500);
   }, []);
 
-  const login = (userData) => {
-    setUser(userData);
+  const login = (email, password) => {
+    const foundUser = Object.values(MOCK_USER_DB).find(u => u.email.toLowerCase() === email.toLowerCase());
+
+    if (foundUser && foundUser.password === password) {
+      if (!foundUser.is_verified) {
+        startVerificationProcess(foundUser.email, foundUser);
+        return { success: false, error: 'unverified', userEmail: foundUser.email };
+      }
+      setUser(foundUser);
+      return { success: true };
+    } else {
+      return { success: false, error: 'Invalid email or password.' };
+    }
   };
 
   const logout = () => {
     setUser(null);
   };
 
-  const startVerificationProcess = (email, userDetails) => {
-    const existingState = verificationState[email];
+  const register = (userData) => {
+    const newUser = {
+        id: `uuid-${Date.now()}`,
+        ...userData,
+        is_verified: false,
+        image_url: null,
+    };
+    MOCK_USER_DB[newUser.email] = newUser;
+    startVerificationProcess(newUser.email, newUser);
+    return newUser;
+  }
 
-    if (existingState) {
-      console.log(
-        `Continuing verification for ${email}. Original user details are preserved. State not reset.`
-      );
-      return;
+  const updateUserProfile = (updatedData) => {
+    if (!user) return;
+    
+    const updatedUser = { ...user, ...updatedData };
+    setUser(updatedUser);
+    MOCK_USER_DB[user.email] = updatedUser;
+  };
+
+  const changePassword = (userId, currentPassword, newPassword) => {
+    const userInDb = Object.values(MOCK_USER_DB).find(u => u.id === userId);
+    
+    if (!userInDb || userInDb.password !== currentPassword) {
+        return { success: false, error: 'Your current password is not correct.' };
     }
 
+    userInDb.password = newPassword;
+    return { success: true };
+  };
+
+  const startVerificationProcess = (email, userDetails) => {
     setVerificationState((prevState) => ({
       ...prevState,
       [email]: {
@@ -41,9 +87,6 @@ export const AuthProvider = ({ children }) => {
         userDetails: userDetails,
       },
     }));
-    console.log(
-      `(Simulated) INITIAL verification code sent to ${email}. UserDetails stored.`
-    );
   };
 
   const resendVerificationCode = (email) => {
@@ -52,21 +95,10 @@ export const AuthProvider = ({ children }) => {
       attempts: 0,
       cooldownUntil: 0,
     };
-
     const resendsDone = currentState.attempts - 1;
-
     if (resendsDone >= RESEND_LIMIT) {
-      console.log(`Resend limit reached for ${email}.`);
       return;
     }
-
-    const resendAttemptNumber = resendsDone + 1;
-    const resendsLeft = RESEND_LIMIT - resendAttemptNumber;
-
-    console.log(
-      `(Simulated) RESENDING code to ${email}. Resend attempt #${resendAttemptNumber}. Resends left: ${resendsLeft}.`
-    );
-
     setVerificationState((prevState) => ({
       ...prevState,
       [email]: {
@@ -78,7 +110,6 @@ export const AuthProvider = ({ children }) => {
   };
 
   const resetVerificationState = (email) => {
-    console.log(`Verification state for ${email} has been manually reset.`);
     setVerificationState((prevState) => {
       const newState = { ...prevState };
       delete newState[email];
@@ -86,19 +117,22 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
+  const value = {
+    user,
+    isLoading,
+    login,
+    logout,
+    register,
+    updateUserProfile,
+    changePassword,
+    verificationState,
+    startVerificationProcess,
+    resendVerificationCode,
+    resetVerificationState,
+  };
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        login,
-        logout,
-        verificationState,
-        startVerificationProcess,
-        resendVerificationCode,
-        resetVerificationState,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
