@@ -14,11 +14,11 @@ const DetailRow = ({ icon, label, value }) => (
   <View style={styles.detailRow}>
     <Icon
       name={icon}
-      size={22}
+      size={24}
       color={colors.accent}
       style={styles.detailIcon}
     />
-    <View>
+    <View style={styles.detailTextContainer}>
       <Text style={styles.detailLabel}>{label}</Text>
       <Text style={styles.detailValue}>{value || "N/A"}</Text>
     </View>
@@ -32,7 +32,7 @@ const PetDetailsModal = ({ visible, onClose, pet }) => {
 
   return (
     <Modal
-      animationType="slide"
+      animationType="fade"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
@@ -40,31 +40,41 @@ const PetDetailsModal = ({ visible, onClose, pet }) => {
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Icon name="close-circle" size={30} color={colors.textSecondary} />
+            <Icon name="close-circle" size={32} color={colors.textSecondary} />
           </TouchableOpacity>
 
-          <View style={styles.petImageContainer}>
-            {pet.image_url ? (
-              <Image source={{ uri: pet.image_url }} style={styles.petImage} />
-            ) : (
-              <Icon name="paw" size={60} color={colors.textSecondary} />
-            )}
+          <View style={styles.headerSection}>
+            <View style={styles.petImageContainer}>
+              {pet.image_url ? (
+                <Image
+                  source={{ uri: pet.image_url }}
+                  style={styles.petImage}
+                />
+              ) : (
+                <Icon name="paw" size={60} color={colors.textSecondary} />
+              )}
+            </View>
+            <Text style={styles.petName}>{pet.name}</Text>
           </View>
 
-          <Text style={styles.petName}>{pet.name}</Text>
-
-          <DetailRow icon="paw-outline" label="Species" value={pet.species} />
-          <DetailRow icon="pricetag-outline" label="Breed" value={pet.breed} />
-          <DetailRow
-            icon="male-female-outline"
-            label="Gender"
-            value={pet.gender}
-          />
-          <DetailRow
-            icon="calendar-outline"
-            label="Birth Date"
-            value={pet.birthDate}
-          />
+          <View style={styles.detailsSection}>
+            <DetailRow icon="paw-outline" label="Species" value={pet.species} />
+            <DetailRow
+              icon="pricetag-outline"
+              label="Breed"
+              value={pet.breed}
+            />
+            <DetailRow
+              icon="male-female-outline"
+              label="Gender"
+              value={pet.gender}
+            />
+            <DetailRow
+              icon="calendar-outline"
+              label="Birth Date"
+              value={pet.birthDate}
+            />
+          </View>
         </View>
       </View>
     </Modal>
@@ -77,35 +87,46 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "center",
     alignItems: "center",
+    padding: 20,
   },
   modalContainer: {
-    width: "85%",
+    width: "100%",
+    maxWidth: 360,
     backgroundColor: colors.appBackground,
-    borderRadius: 20,
-    padding: 20,
-    paddingTop: 40,
+    borderRadius: 24,
     alignItems: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 10,
+    overflow: "hidden",
   },
   closeButton: {
     position: "absolute",
-    top: 10,
-    right: 10,
+    top: 15,
+    right: 15,
+    zIndex: 1,
+  },
+  headerSection: {
+    backgroundColor: colors.buttonSecondaryBg,
+    width: "100%",
+    alignItems: "center",
+    paddingTop: 40,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.inputBorder,
   },
   petImageContainer: {
     width: 120,
     height: 120,
     borderRadius: 60,
-    borderWidth: 4,
-    borderColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.inputBorder,
     marginBottom: 15,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.buttonSecondaryBg,
+    backgroundColor: colors.appBackground,
     overflow: "hidden",
   },
   petImage: {
@@ -114,28 +135,37 @@ const styles = StyleSheet.create({
   },
   petName: {
     fontSize: 28,
-    fontWeight: "bold",
-    color: colors.textPrimary,
-    marginBottom: 20,
+    fontFamily: "Besley_700Bold",
+    color: colors.textBrown,
+  },
+  detailsSection: {
+    width: "100%",
+    padding: 24,
+    paddingBottom: 12,
   },
   detailRow: {
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    marginBottom: 15,
-    paddingLeft: 10,
+    marginBottom: 24,
   },
   detailIcon: {
-    marginRight: 15,
+    marginRight: 20,
+    width: 24,
+    textAlign: "center",
+  },
+  detailTextContainer: {
+    flex: 1,
   },
   detailLabel: {
     fontSize: 14,
+    fontFamily: "Nunito_600SemiBold",
     color: colors.textSecondary,
     marginBottom: 2,
   },
   detailValue: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 17,
+    fontFamily: "Nunito_700Bold",
     color: colors.textPrimary,
   },
 });

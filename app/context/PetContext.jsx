@@ -119,7 +119,6 @@ export const PetProvider = ({ children }) => {
       id: Date.now().toString(),
       owner_id: user.id,
       ...newPetData,
-      image_url: null,
     };
 
     allPetsData.push(newPet);

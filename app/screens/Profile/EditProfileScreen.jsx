@@ -156,12 +156,11 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    borderWidth: 3,
-    borderColor: "#ADB5BD",
-    backgroundColor: "#E9ECEF",
+    backgroundColor: colors.buttonSecondaryBg,
     justifyContent: "center",
     alignItems: "center",
-    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   profileImage: { width: "100%", height: "100%" },
   cameraIconContainer: {
@@ -174,8 +173,6 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#F8F4F1",
   },
 });
 

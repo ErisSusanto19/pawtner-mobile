@@ -82,7 +82,7 @@ const ProfileScreen = () => {
                 style={styles.profileImage}
               />
             ) : (
-              <Icon name="person-circle-outline" size={80} color="#A9A9A9" />
+              <Icon name="person" size={60} color="#ADB5BD" />
             )}
           </View>
           <Text style={styles.name}>{user?.name || "Pawtner User"}</Text>
@@ -100,7 +100,7 @@ const ProfileScreen = () => {
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>My Pets</Text>
               <TouchableOpacity onPress={() => navigation.navigate("MyPets")}>
-                <Text style={styles.viewAllText}>View All</Text>
+                <Text style={styles.viewAllText}>View all</Text>
               </TouchableOpacity>
             </View>
             <FlatList
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     paddingBottom: 40,
+    marginHorizontal: 15,
   },
   logo: {
     width: 127,
@@ -190,14 +191,14 @@ const styles = StyleSheet.create({
   },
   profileInfoContainer: {
     alignItems: "center",
-    paddingVertical: 24,
-    marginBottom: 16,
+    paddingVertical: 15,
+    marginBottom: 15,
   },
   profileImageContainer: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: "#fff",
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: colors.buttonSecondaryBg,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
@@ -212,14 +213,12 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_600SemiBold",
     fontSize: 26,
     color: colors.textBrown,
-    marginTop: 15,
   },
   email: {
     fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
+    fontSize: 18,
     color: colors.textPrimary,
-    marginTop: 4,
-    marginBottom: 16,
+    marginBottom: 15,
   },
   editButton: {
     backgroundColor: colors.buttonPrimaryBg,
@@ -230,10 +229,10 @@ const styles = StyleSheet.create({
   editButtonText: {
     fontFamily: "Nunito_700Bold",
     color: colors.textBrown,
-    fontSize: 14,
+    fontSize: 16,
   },
   contentContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
   },
   card: {
     backgroundColor: "#FFFFFF",
@@ -255,11 +254,11 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
-    color: colors.textBrown,
+    color: colors.textPrimary,
   },
   viewAllText: {
     fontFamily: "Nunito_600SemiBold",
-    fontSize: 14,
+    fontSize: 16,
     color: colors.accent,
   },
   petsContainer: {
@@ -284,7 +283,7 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     marginTop: 8,
     fontSize: 14,
-    color: colors.textPrimary,
+    color: colors.textBrown,
   },
   emptyListText: {
     fontFamily: "Nunito_400Regular",
@@ -303,7 +302,7 @@ const styles = StyleSheet.create({
   activityNumber: {
     fontFamily: "Besley_700Bold",
     fontSize: 22,
-    color: colors.textPrimary,
+    color: colors.textBrown,
     marginBottom: 2,
   },
   activityLabel: {
