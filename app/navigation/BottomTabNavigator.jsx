@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View, Alert } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import HomeScreen from "../screens/Home/HomeScreen";
@@ -18,6 +18,7 @@ import MenuIcon from "../components/icons/MenuIcon";
 import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
 
+import { usePets } from "../context/PetContext";
 import PawscriptionModal from "../screens/Menu/PawscriptionModal";
 import { colors } from "../constants/colors";
 
@@ -60,16 +61,35 @@ const ShopStack = () => {
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
   const [isPawscriptionVisible, setPawscriptionVisible] = useState(false);
+  const [pawscriptionData, setPawscriptionData] = useState(null);
+
+  const { pets, getPrescriptionForPet } = usePets();
   const navigation = useNavigation();
 
   const handleOpenMenu = () => setMenuVisible(true);
   const handleCloseMenu = () => setMenuVisible(false);
 
   const handlePawscriptionPress = () => {
-    handleCloseMenu();
-    setTimeout(() => {
-      setPawscriptionVisible(true);
-    }, 300);
+    const targetPet =
+      pets.find((p) => p.name.toLowerCase() === "buddy") || pets[0];
+
+    if (targetPet) {
+      const data = getPrescriptionForPet(targetPet.id);
+      if (data) {
+        setPawscriptionData(data);
+        handleCloseMenu();
+        setTimeout(() => {
+          setPawscriptionVisible(true);
+        }, 300);
+      } else {
+        Alert.alert(
+          "No Prescription",
+          `No prescription found for ${targetPet.name}.`
+        );
+      }
+    } else {
+      Alert.alert("No Pets", "No pets found to check for a prescription.");
+    }
   };
 
   const handleOrdersPress = () => {
@@ -137,6 +157,7 @@ const BottomTabNavigator = () => {
       <PawscriptionModal
         isVisible={isPawscriptionVisible}
         onClose={() => setPawscriptionVisible(false)}
+        prescriptionData={pawscriptionData}
       />
     </View>
   );

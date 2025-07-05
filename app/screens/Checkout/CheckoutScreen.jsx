@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
 import { useCart } from "../../context/CartContext";
+import { useAuth } from "../../context/AuthContext";
 
 const colors = {
   background: "#F8F9FA",
@@ -23,37 +24,32 @@ const colors = {
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
+  const { user } = useAuth();
   const { addOrder } = useOrders();
   const { removePurchasedItems } = useCart();
   const total = subtotal + shipping;
 
   const handleFinalCheckout = () => {
-    const newOrder = {
-      id: Date.now().toString(),
+    const newOrderPayload = {
       orderNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
-      orderDate: "July 26, 2024",
-      status: "Completed",
-      shippingAddress: "456 Oak Avenue, Anytown, CA 91234",
+      orderDate: new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+      status: "Processing",
+      shippingAddress: user?.address || "Please set an address in your profile",
       paymentMethod: "Credit Card ending in 1234",
-      items: items.map((item) => ({
-        ...item,
-        image:
-          item.name === "Dog Food"
-            ? require("../../../assets/pawtner-logo.png")
-            : require("../../../assets/pawtner-logo.png"),
-      })),
+      items: items,
       total: total,
       itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     };
 
-    // Add the order to the order history
-    addOrder(newOrder);
+    const newOrder = addOrder(newOrderPayload);
 
-    // Get the IDs of the purchased items and remove them from the cart
     const purchasedItemIds = items.map((item) => item.id);
     removePurchasedItems(purchasedItemIds);
 
-    // Navigate to the success screen
     navigation.replace("OrderSuccess", { orderData: newOrder });
   };
 
@@ -96,13 +92,18 @@ const CheckoutScreen = ({ route, navigation }) => {
           <View style={styles.card}>
             <View style={styles.addressDetails}>
               <Text style={styles.addressLine}>
-                456 Oak Avenue, Anytown, CA 91234
+                {user?.address || "No address on file"}
               </Text>
-              <TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("EditProfileScreen")}
+              >
                 <Text style={styles.changeLink}>Change</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.editButton}>
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() => navigation.navigate("EditProfileScreen")}
+            >
               <Ionicons name="pencil" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -151,10 +152,7 @@ const CheckoutScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -176,18 +174,14 @@ const styles = StyleSheet.create({
     fontSize: 28,
     color: colors.textPrimary,
   },
-  content: {
-    paddingHorizontal: 20,
-  },
+  content: { paddingHorizontal: 20 },
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textPrimary,
     marginBottom: 20,
   },
-  orderSummaryContainer: {
-    marginBottom: 30,
-  },
+  orderSummaryContainer: { marginBottom: 30 },
   orderItem: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -218,9 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginBottom: 30,
   },
-  addressDetails: {
-    flex: 1,
-  },
+  addressDetails: { flex: 1 },
   addressLine: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
@@ -232,16 +224,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textPrimary,
     textDecorationLine: "underline",
-    marginBottom: 8,
+    marginTop: 8,
   },
-  addressCity: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  editButton: {
-    marginLeft: 10,
-  },
+  editButton: { marginLeft: 10 },
   paymentMethodContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -302,9 +287,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: colors.textSecondary,
   },
-  footer: {
-    padding: 20,
-  },
+  footer: { padding: 20 },
   checkoutButton: {
     backgroundColor: colors.accent,
     padding: 18,

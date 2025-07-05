@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   FlatList,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useBookings } from "../../context/BookingContext";
@@ -15,7 +16,11 @@ import TopBar from "../../components/TopBar/TopBar";
 const BookingCard = ({ booking, onPress }) => (
   <View style={styles.cardContainer}>
     <View style={styles.cardIconContainer}>
-      <Ionicons name={booking.service.icon} size={32} color={colors.iconBrown} />
+      <Ionicons
+        name={booking.service.icon || "calendar-outline"}
+        size={32}
+        color={colors.iconBrown}
+      />
     </View>
     <View style={styles.cardInfo}>
       <Text style={styles.cardTitle}>{booking.pet}</Text>
@@ -31,24 +36,17 @@ const BookingCard = ({ booking, onPress }) => (
 );
 
 const MyBookingsScreen = ({ navigation }) => {
-  const { bookings } = useBookings();
+  const { bookings, isLoading } = useBookings();
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <TopBar
-        leftComponent={
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-        }
-        centerComponent={
-          <Text style={styles.headerTitle}>My Bookings</Text>
-        }
-        rightComponent={<View style={{ width: 40 }} />}
-      />
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      );
+    }
+    return (
       <FlatList
         data={bookings}
         keyExtractor={(item) => item.id}
@@ -67,6 +65,24 @@ const MyBookingsScreen = ({ navigation }) => {
           </View>
         }
       />
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={<Text style={styles.headerTitle}>My Bookings</Text>}
+        rightComponent={<View style={{ width: 40 }} />}
+      />
+      {renderContent()}
     </SafeAreaView>
   );
 };
@@ -86,10 +102,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
   },
-  listContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+  listContainer: { paddingHorizontal: 20, paddingTop: 10 },
   cardContainer: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -112,9 +126,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  cardInfo: {
-    flex: 1,
-  },
+  cardInfo: { flex: 1 },
   cardTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
