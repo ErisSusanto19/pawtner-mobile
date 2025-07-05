@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, View, SafeAreaView } from "react-native";
-import { colors } from '../../constants/colors';
+import { colors } from "../../constants/colors";
 
 const TopBar = ({ leftComponent, centerComponent, rightComponent }) => {
   return (
@@ -21,25 +21,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    width: '100%',
+    width: "100%",
     height: 60,
     backgroundColor: colors.appBackground,
   },
   left: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    width: 60,
+    justifyContent: "center",
+    alignItems: "flex-start",
   },
   center: {
-    flex: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 5, // Add some padding to prevent text from touching the edges
   },
   right: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
+    width: 60,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
   },
 });
 

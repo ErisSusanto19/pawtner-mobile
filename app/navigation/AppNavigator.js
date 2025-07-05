@@ -30,15 +30,6 @@ const AppNavigator = () => {
       <Stack.Screen name="NotificationScreen" component={NotificationScreen}/>
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
-      <Stack.Screen name="ShopScreen" component={ShopScreen} />
-      <Stack.Screen
-        name="ProductDetailScreen"
-        component={ProductDetailScreen}
-      />
-      <Stack.Screen
-        name="ServiceDetailScreen"
-        component={ServiceDetailScreen}
-      />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
