@@ -245,6 +245,25 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     color: colors.textPrimary,
   },
+  footer: {
+    flexDirection: "row",
+    padding: 20,
+    justifyContent: "space-between",
+    marginBottom: 100
+  },
+  homeButton: {
+    flex: 1,
+    backgroundColor: colors.accent,
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginRight: 10,
+  },
+  homeButtonText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
 });
 
 export default OrderDetailsScreen;

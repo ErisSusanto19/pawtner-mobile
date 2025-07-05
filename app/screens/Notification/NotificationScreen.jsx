@@ -12,6 +12,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
 import { useBookings } from "../../context/BookingContext";
 import { useOrders } from "../../context/OrderContext";
+import AddReviewModal from "../../components/modals/AddReviewModal";
 
 const initialNotificationsData = [
   {
@@ -41,14 +42,12 @@ const initialNotificationsData = [
 ];
 
 const NotificationItem = ({
-  title,
-  links,
-  isRead,
-  type,
-  targetId,
+  item,
   onPressItem,
+  onAddReview,
   navigation,
 }) => {
+  const { title, links, isRead, targetId } = item;
   const { bookings } = useBookings();
   const { orders } = useOrders();
 
@@ -65,7 +64,7 @@ const NotificationItem = ({
         navigation.navigate("OrderDetails", { orderData: order });
       }
     } else if (link.includes("review")) {
-      console.log("Navigate to Add Review screen for item:", targetId);
+      onAddReview(item);
     }
   };
 
@@ -90,6 +89,42 @@ const NotificationItem = ({
 const NotificationsSetting = () => {
   const navigation = useNavigation();
   const [notifications, setNotifications] = useState(initialNotificationsData);
+
+  const [isReviewModalVisible, setReviewModalVisible] = useState(false);
+  const [selectedItemForReview, setSelectedItemForReview] = useState(null);
+
+  const { bookings } = useBookings();
+  const { orders } = useOrders();
+
+  const handleOpenReviewModal = (notificationItem) => {
+    let itemDetails;
+    if (notificationItem.type === "booking") {
+      itemDetails = bookings.find((b) => b.id === notificationItem.targetId);
+    } else {
+      itemDetails = orders.find((o) => o.id === notificationItem.targetId);
+    }
+
+    if (itemDetails) {
+        const modalData = {
+            id: itemDetails.id,
+            serviceName: itemDetails.service?.name || `Order #${itemDetails.orderNumber}`,
+            date: itemDetails.date || itemDetails.orderDate,
+            image: itemDetails.service?.image || null
+        };
+        setSelectedItemForReview(modalData);
+        setReviewModalVisible(true);
+    }
+  };
+
+  const handleCloseReviewModal = () => {
+    setReviewModalVisible(false);
+    setSelectedItemForReview(null);
+  };
+
+  const handleSubmitReview = (reviewData) => {
+    console.log("Review Submitted:", reviewData);
+    handleCloseReviewModal();
+  };
 
   const handleMarkAsRead = (id) => {
     setNotifications((currentNotifications) =>
@@ -128,14 +163,24 @@ const NotificationsSetting = () => {
         data={notifications}
         renderItem={({ item }) => (
           <NotificationItem
-            {...item}
+            item={item}
             onPressItem={() => handleMarkAsRead(item.id)}
+            onAddReview={handleOpenReviewModal}
             navigation={navigation}
           />
         )}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.container}
       />
+
+      {selectedItemForReview && (
+          <AddReviewModal
+            visible={isReviewModalVisible}
+            onClose={handleCloseReviewModal}
+            onSubmit={handleSubmitReview}
+            orderDetails={selectedItemForReview}
+          />
+      )}
     </SafeAreaView>
   );
 };
