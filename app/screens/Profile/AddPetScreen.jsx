@@ -25,6 +25,7 @@ const AddPetScreen = ({ navigation }) => {
   const [gender, setGender] = useState(null);
   const [birth_date, setBirthDate] = useState("");
   const [errors, setErrors] = useState({});
+  const [focusedInput, setFocusedInput] = useState(null);
 
   const validate = () => {
     const newErrors = {};
@@ -99,11 +100,19 @@ const AddPetScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="close" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Add New Pet</Text>
-        <View style={{ width: 24 }} />
+        <View style={styles.headerLeft}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Icon name="close" size={28} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Add New Pet</Text>
+        </View>
+        <View style={styles.headerRight}>
+          <TouchableOpacity onPress={handleSave}>
+            <Icon name="checkmark" size={28} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
@@ -113,10 +122,7 @@ const AddPetScreen = ({ navigation }) => {
           >
             <View style={styles.imagePlaceholder}>
               {localImage ? (
-                <Image
-                  source={{ uri: localImage }}
-                  style={styles.petImage}
-                />
+                <Image source={{ uri: localImage }} style={styles.petImage} />
               ) : (
                 <Icon name="paw" size={60} color={colors.textSecondary} />
               )}
@@ -127,25 +133,35 @@ const AddPetScreen = ({ navigation }) => {
           </TouchableOpacity>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Pet Name *</Text>
             <TextInput
-              placeholder="Enter pet's name"
+              placeholder="Pet Name *"
               placeholderTextColor={colors.textSecondary}
-              style={[styles.input, errors.name && styles.inputError]}
+              style={[
+                styles.input,
+                focusedInput === "name" && styles.inputFocused,
+                errors.name && styles.inputError,
+              ]}
               value={name}
               onChangeText={setName}
+              onFocus={() => setFocusedInput("name")}
+              onBlur={() => setFocusedInput(null)}
             />
             {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Species *</Text>
             <TextInput
-              placeholder="e.g., Dog, Cat, Bird"
+              placeholder="Species *"
               placeholderTextColor={colors.textSecondary}
-              style={[styles.input, errors.species && styles.inputError]}
+              style={[
+                styles.input,
+                focusedInput === "species" && styles.inputFocused,
+                errors.species && styles.inputError,
+              ]}
               value={species}
               onChangeText={setSpecies}
+              onFocus={() => setFocusedInput("species")}
+              onBlur={() => setFocusedInput(null)}
             />
             {errors.species && (
               <Text style={styles.errorText}>{errors.species}</Text>
@@ -153,13 +169,17 @@ const AddPetScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Breed</Text>
             <TextInput
-              placeholder="e.g., Golden Retriever"
+              placeholder="Breed"
               placeholderTextColor={colors.textSecondary}
-              style={styles.input}
+              style={[
+                styles.input,
+                focusedInput === "breed" && styles.inputFocused,
+              ]}
               value={breed}
               onChangeText={setBreed}
+              onFocus={() => setFocusedInput("breed")}
+              onBlur={() => setFocusedInput(null)}
             />
           </View>
 
@@ -202,19 +222,19 @@ const AddPetScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Birth Date</Text>
             <TextInput
-              placeholder="YYYY-MM-DD"
+              placeholder="Birth Date (YYYY-MM-DD)"
               placeholderTextColor={colors.textSecondary}
-              style={styles.input}
+              style={[
+                styles.input,
+                focusedInput === "birthDate" && styles.inputFocused,
+              ]}
               value={birth_date}
               onChangeText={setBirthDate}
+              onFocus={() => setFocusedInput("birthDate")}
+              onBlur={() => setFocusedInput(null)}
             />
           </View>
-
-          <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-            <Text style={styles.saveButtonText}>Save Pet</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -228,17 +248,33 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    height: 60,
     borderBottomWidth: 1,
     borderBottomColor: colors.inputBorder,
   },
+  headerLeft: {
+    width: 60,
+    alignItems: "flex-start",
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: "center",
+  },
+  headerRight: {
+    width: 60,
+    alignItems: "flex-end",
+  },
   headerTitle: {
     fontSize: 18,
-    fontFamily: "Nunito_700Bold",
+    fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
+  },
+  saveButtonHeaderText: {
+    fontSize: 18,
+    color: colors.accent,
+    fontFamily: "Nunito_700Bold",
   },
   container: {
     paddingHorizontal: 25,
@@ -273,6 +309,8 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 2,
+    borderColor: colors.appBackground,
   },
   inputGroup: {
     marginBottom: 16,
@@ -282,16 +320,20 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     color: colors.textPrimary,
     marginBottom: 8,
+    paddingLeft: 4,
   },
   input: {
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.inputBorder,
     borderRadius: 8,
     padding: 16,
     fontSize: 15,
     fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
+  },
+  inputFocused: {
+    borderColor: colors.accent,
   },
   inputError: {
     borderColor: colors.alertNegative,
@@ -305,48 +347,29 @@ const styles = StyleSheet.create({
   },
   genderContainer: {
     flexDirection: "row",
+    gap: 10,
   },
   genderButton: {
     flex: 1,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.inputBorder,
     borderRadius: 8,
     paddingVertical: 16,
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-  },
-  genderButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 8,
-    paddingVertical: 16,
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    marginRight: 10,
   },
   genderButtonText: {
     color: colors.textPrimary,
     fontFamily: "Nunito_600SemiBold",
+    fontSize: 15,
   },
   genderButtonActive: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
   genderButtonTextActive: {
-    color: colors.buttonPrimaryText,
-  },
-  saveButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 16,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  saveButtonText: {
-    color: colors.buttonPrimaryText,
+    color: "#FFFFFF",
     fontFamily: "Nunito_700Bold",
-    fontSize: 16,
   },
 });
 

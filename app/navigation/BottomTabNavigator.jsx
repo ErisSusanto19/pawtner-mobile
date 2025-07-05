@@ -113,7 +113,7 @@ const BottomTabNavigator = () => {
               return <ShopIcon color={color} size={size} />;
             } else if (route.name === "Menu") {
               return <MenuIcon color={color} size={size} />;
-            } else if (route.name === "PawAi") {
+            } else if (route.name === "PawAI") {
               return <PawAiIcon color={color} size={size} />;
             } else if (route.name === "Profile") {
               return <ProfileIcon color={color} size={size} />;
@@ -146,7 +146,7 @@ const BottomTabNavigator = () => {
             ),
           }}
         />
-        <Tab.Screen name="PawAi" component={PawAiScreen} />
+        <Tab.Screen name="PawAI" component={PawAiScreen} />
         <Tab.Screen name="Profile" component={ProfileScreen} />
       </Tab.Navigator>
       <MenuScreen
