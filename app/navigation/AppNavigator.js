@@ -27,9 +27,17 @@ const AppNavigator = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Main" component={BottomTabNavigator} />
-      <Stack.Screen name="NotificationScreen" component={NotificationScreen}/>
+      <Stack.Screen name="NotificationScreen" component={NotificationScreen} />
       <Stack.Screen name="Cart" component={CartScreen} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
+      <Stack.Screen
+        name="ProductDetailScreen"
+        component={ProductDetailScreen}
+      />
+      <Stack.Screen
+        name="ServiceDetailScreen"
+        component={ServiceDetailScreen}
+      />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
@@ -51,7 +59,11 @@ const AppNavigator = () => {
         initialParams={{ bookingData: {} }}
       />
       <Stack.Screen name="MyPets" component={MyPetsScreen} />
-      <Stack.Screen name="AddPet" component={AddPetScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen
+        name="AddPet"
+        component={AddPetScreen}
+        options={{ presentation: "modal" }}
+      />
     </Stack.Navigator>
   );
 };
