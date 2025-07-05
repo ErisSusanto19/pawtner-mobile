@@ -9,36 +9,25 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useBookings } from "../../context/BookingContext";
-
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#495057",
-  textSecondary: "#020100FF",
-  accent: "#E98074",
-  cardBg: "#FFFFFF",
-  shadow: "#000000",
-  backButtonBackground: "#E9ECEF",
-};
+import { colors } from "../../constants/colors";
+import TopBar from "../../components/TopBar/TopBar";
 
 const BookingCard = ({ booking, onPress }) => (
-  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
-    <View style={styles.cardHeader}>
-      <Text style={styles.bookingNumber}>{booking.bookingNumber}</Text>
-      <Text style={styles.bookingDate}>
-        {booking.bookingDate.split(",")[0]}
-      </Text>
+  <View style={styles.cardContainer}>
+    <View style={styles.cardIconContainer}>
+      <Ionicons name={booking.service.icon} size={32} color={colors.iconBrown} />
     </View>
-    <View style={styles.cardBody}>
-      <Text style={styles.bodyText}>Service: {booking.service.name}</Text>
-      <Text style={styles.bodyText}>Total: ${booking.total.toFixed(2)}</Text>
+    <View style={styles.cardInfo}>
+      <Text style={styles.cardTitle}>{booking.pet}</Text>
+      <Text style={styles.cardSubtitle}>{booking.service.name}</Text>
+      <Text style={styles.cardDetail}>Status: {booking.status}</Text>
+      <Text style={styles.cardDetail}>Total: ${booking.total.toFixed(2)}</Text>
+      <Text style={styles.cardDetail}>Service date: {booking.bookingDate}</Text>
     </View>
-    <View style={styles.cardFooter}>
-      <Text style={[styles.status, styles.statusConfirmed]}>
-        {booking.status}
-      </Text>
-      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-    </View>
-  </TouchableOpacity>
+    <TouchableOpacity style={styles.detailsButton} onPress={onPress}>
+      <Text style={styles.detailsButtonText}>Details</Text>
+    </TouchableOpacity>
+  </View>
 );
 
 const MyBookingsScreen = ({ navigation }) => {
@@ -46,16 +35,20 @@ const MyBookingsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Bookings</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={
+          <Text style={styles.headerTitle}>My Bookings</Text>
+        }
+        rightComponent={<View style={{ width: 40 }} />}
+      />
       <FlatList
         data={bookings}
         keyExtractor={(item) => item.id}
@@ -79,17 +72,9 @@ const MyBookingsScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    paddingTop: 10,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   backButton: {
-    backgroundColor: colors.backButtonBackground,
+    backgroundColor: colors.buttonSecondaryBg,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -97,57 +82,68 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 24,
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
   },
-  listContainer: { paddingHorizontal: 20, paddingTop: 10 },
+  listContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
   cardContainer: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 15,
     marginBottom: 15,
+    flexDirection: "row",
+    alignItems: "center",
     elevation: 2,
-    shadowColor: colors.shadow,
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
   },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  bookingNumber: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 18,
-    color: colors.textSecondary,
-  },
-  bookingDate: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  cardBody: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#f0f0f0",
-  },
-  bodyText: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  cardFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  cardIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: colors.emergencyBackground,
+    marginRight: 15,
+    justifyContent: "center",
     alignItems: "center",
   },
-  status: { fontFamily: "Nunito_700Bold", fontSize: 16 },
-  statusConfirmed: { color: colors.accent },
+  cardInfo: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  cardSubtitle: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  cardDetail: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
+  detailsButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignSelf: "center",
+  },
+  detailsButtonText: {
+    color: "white",
+    fontFamily: "Nunito_700Bold",
+    fontSize: 14,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
@@ -156,7 +152,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: colors.textSecondary,
+    color: colors.textBrown,
     fontFamily: "Nunito_600SemiBold",
   },
 });

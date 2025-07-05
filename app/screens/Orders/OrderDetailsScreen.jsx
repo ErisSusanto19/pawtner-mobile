@@ -6,88 +6,98 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../constants/colors";
+import TopBar from "../../components/TopBar/TopBar";
 
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#6F4E37",
-  textValue: "#495057",
-  accent: "#E98074",
-  headerText: "#495057",
-  backButtonBackground: "#E9ECEF",
-};
+const InfoRow = ({ label, value, valueColor }) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}>
+      {value}
+    </Text>
+  </View>
+);
+
+const DetailCard = ({ icon, title, children }) => (
+  <View style={styles.card}>
+    <View style={styles.cardHeader}>
+      <Ionicons name={icon} size={22} color={colors.textBrown} />
+      <Text style={styles.cardTitle}>{title}</Text>
+    </View>
+    <View style={styles.cardContent}>{children}</View>
+  </View>
+);
 
 const OrderDetailsScreen = ({ route, navigation }) => {
   const { orderData } = route.params;
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.headerText} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Order Details</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={
+          <Text style={styles.headerTitle}>Details</Text>
+        }
+        rightComponent={<View style={{ width: 40 }} />}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.section}>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Order Number</Text>
-            <Text style={styles.value}>{orderData.orderNumber}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Order Date</Text>
-            <Text style={styles.value}>{orderData.orderDate}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Status</Text>
-            <Text style={styles.value}>{orderData.status}</Text>
-          </View>
-        </View>
+        <InfoRow label="Order Number" value={orderData.orderNumber} valueColor={colors.textBrown} />
+        <InfoRow label="Order Date" value={orderData.orderDate} />
+        <InfoRow label="Status" value={orderData.status} valueColor={colors.accent} />
+        
+        <DetailCard icon="location-outline" title="Shipping Address">
+          <Text style={styles.cardText}>{orderData.shippingAddress}</Text>
+        </DetailCard>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Shipping Address</Text>
-          <Text style={[styles.value, styles.addressValue]}>
-            {orderData.shippingAddress}
-          </Text>
-        </View>
+        <DetailCard icon="card-outline" title="Payment Method">
+          <Text style={styles.cardText}>{orderData.paymentMethod}</Text>
+        </DetailCard>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Payment Method</Text>
-          <Text style={[styles.value, styles.addressValue]}>
-            {orderData.paymentMethod}
-          </Text>
-        </View>
-
-        <View style={styles.summarySection}>
-          <Text style={styles.label}>Order Summary</Text>
+        <DetailCard icon="list-outline" title="Order Summary">
           {orderData.items.map((item) => (
-            <View key={item.id} style={styles.itemContainer}>
-              <Image source={item.image} style={styles.itemImage} />
-              <View>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemQuantity}>
-                  Quantity: {item.quantity}
-                </Text>
+            <View key={item.id} style={styles.itemRow}>
+              <View style={styles.itemIcon}>
+                <Ionicons name={item.icon || 'cube-outline'} size={24} color={colors.iconBrown} />
               </View>
+              <View style={styles.itemInfo}>
+                <Text style={styles.itemName}>{item.name}</Text>
+                <Text style={styles.itemDetail}>Quantity: {item.quantity}</Text>
+              </View>
+              <Text style={styles.itemPrice}>${item.price.toFixed(2)}</Text>
             </View>
           ))}
-        </View>
-        <View style={styles.footer}>
-                <TouchableOpacity
-                  style={styles.homeButton}
-                  onPress={() => navigation.navigate("Main", { screen: "Home" })}
-                >
-                  <Text style={styles.homeButtonText}>Home</Text>
-                </TouchableOpacity>
-              </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>${orderData.total.toFixed(2)}</Text>
+          </View>
+        </DetailCard>
       </ScrollView>
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.footerButton}
+          onPress={() => navigation.navigate("Main", { screen: "Shop" })}
+        >
+          <Text style={styles.footerButtonText}>Shop More</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.footerButton, styles.secondaryFooterButton]}
+          onPress={() => navigation.navigate("Main", { screen: "Home" })}
+        >
+          <Text style={[styles.footerButtonText, styles.secondaryButtonText]}>
+            Go Home
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
@@ -95,19 +105,10 @@ const OrderDetailsScreen = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-    marginTop: 30
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 15,
+    backgroundColor: colors.appBackground,
   },
   backButton: {
-    backgroundColor: colors.backButtonBackground,
+    backgroundColor: colors.buttonSecondaryBg,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -115,65 +116,133 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontSize: 26,
-    color: colors.headerText,
-    fontFamily: "Besley_600SemiBold",
-  },
-  scrollContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    marginTop: 20
-  },
-  section: {
-    marginBottom: 24,
-    marginTop: 2
-  },
-  summarySection: {
-    marginTop: 8,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 5,
-  },
-  label: {
-    fontSize: 20,
+    fontSize: 24,
     fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
   },
-  value: {
-    fontSize: 16,
-    fontFamily: "Nunito_600SemiBold",
-    color: colors.accent,
-    textAlign: "right",
+  scrollContainer: {
+    padding: 20,
+    paddingBottom: 100,
   },
-  addressValue: {
-    textAlign: "left",
-    marginTop: 6,
-    lineHeight: 22,
-  },
-  itemContainer: {
+  infoRow: {
     flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  infoLabel: {
+    fontFamily: "Besley_500Medium",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  infoValue: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 18,
+  },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 16,
     marginTop: 20,
   },
-  itemImage: {
-    width: 70,
-    height: 70,
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.buttonSecondaryBg,
+    paddingBottom: 12,
+    marginBottom: 12,
+  },
+  cardTitle: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 20,
+    color: colors.textBrown,
+    marginLeft: 10,
+  },
+  cardContent: {},
+  cardText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+    color: colors.textPrimary,
+    lineHeight: 22,
+  },
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 15,
+  },
+  itemIcon: {
+    width: 50,
+    height: 50,
     borderRadius: 8,
+    backgroundColor: colors.buttonSecondaryBg,
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 15,
-    backgroundColor: "#E9ECEF",
+  },
+  itemInfo: {
+    flex: 1,
   },
   itemName: {
-    fontSize: 18,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textValue,
-    marginBottom: 4,
-  },
-  itemQuantity: {
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    fontFamily: "Nunito_500Medium",
+    color: colors.textPrimary,
+  },
+  itemDetail: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  itemPrice: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.buttonSecondaryBg,
+  },
+  totalLabel: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  totalValue: {
+    fontFamily: "Besley_700Bold",
+    fontSize: 18,
+    color: colors.textBrown,
+  },
+  footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 20,
+    backgroundColor: colors.appBackground,
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  footerButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 25,
+    alignItems: "center",
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  secondaryFooterButton: {
+    backgroundColor: colors.buttonSecondaryBg,
+  },
+  footerButtonText: {
+    fontFamily: "Nunito_700Bold",
+    color: "white",
+    fontSize: 16,
+  },
+  secondaryButtonText: {
     color: colors.textPrimary,
   },
   footer: {

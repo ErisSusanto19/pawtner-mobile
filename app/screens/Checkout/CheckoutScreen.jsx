@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
+import { useCart } from "../../context/CartContext";
 
 const colors = {
   background: "#F8F9FA",
@@ -23,6 +24,7 @@ const colors = {
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
   const { addOrder } = useOrders();
+  const { removePurchasedItems } = useCart();
   const total = subtotal + shipping;
 
   const handleFinalCheckout = () => {
@@ -44,8 +46,14 @@ const CheckoutScreen = ({ route, navigation }) => {
       itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     };
 
+    // Add the order to the order history
     addOrder(newOrder);
 
+    // Get the IDs of the purchased items and remove them from the cart
+    const purchasedItemIds = items.map((item) => item.id);
+    removePurchasedItems(purchasedItemIds);
+
+    // Navigate to the success screen
     navigation.replace("OrderSuccess", { orderData: newOrder });
   };
 

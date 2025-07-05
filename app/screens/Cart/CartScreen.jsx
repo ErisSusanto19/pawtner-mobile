@@ -13,23 +13,6 @@ import { useCart } from "../../context/CartContext";
 import TopBar from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 
-const initialCartItems = [
-  {
-    id: 1,
-    name: "Dog Food",
-    price: 12.99,
-    quantity: 2,
-    checked: true,
-  },
-  {
-    id: 2,
-    name: "Cat Litter",
-    price: 8.5,
-    quantity: 1,
-    checked: true,
-  },
-];
-
 const CartScreen = ({ navigation }) => {
   const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
     useCart();
@@ -61,6 +44,18 @@ const CartScreen = ({ navigation }) => {
   const CartItem = ({ item }) => {
     const isItemDisabled = !item.checked;
 
+    const handleNavigateToDetail = () => {
+      // Use a direct navigation call. This works because the detail screens
+      // are now registered in the parent AppNavigator.
+      if (item.type === "product") {
+        navigation.navigate("ProductDetailScreen", { product: item });
+      } else if (item.type === "service") {
+        navigation.navigate("ServiceDetailScreen", { service: item });
+      } else {
+        console.warn("Cart item has no type, cannot navigate.", item);
+      }
+    };
+
     return (
       <View style={styles.itemContainer}>
         <TouchableOpacity
@@ -69,24 +64,38 @@ const CartScreen = ({ navigation }) => {
         >
           {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
         </TouchableOpacity>
-        {item.image ? (
-          <Image source={item.image} style={styles.itemImage} />
-        ) : (
-          <View style={styles.itemImagePlaceholder} />
-        )}
 
-        <View style={styles.itemInfo}>
-          <Text style={styles.itemName} numberOfLines={2}>
-            {item.name}
-            {item.size && ` - ${item.size}`}
-          </Text>
-          {item.checked && (
-            <Text style={styles.itemTotalPrice}>
-              ${(item.price * item.quantity).toFixed(2)}
-            </Text>
+        <TouchableOpacity
+          style={styles.clickableArea}
+          onPress={handleNavigateToDetail}
+        >
+          {item.icon ? (
+            <View
+              style={[
+                styles.itemImagePlaceholder,
+                { backgroundColor: item.bgColor || colors.placeholder },
+              ]}
+            >
+              <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
+            </View>
+          ) : (
+            <View style={styles.itemImagePlaceholder} />
           )}
-          <Text style={styles.itemSinglePrice}>${item.price.toFixed(2)}</Text>
-        </View>
+
+          <View style={styles.itemInfo}>
+            <Text style={styles.itemName} numberOfLines={2}>
+              {item.name}
+              {item.size && ` - ${item.size}`}
+            </Text>
+            {item.checked && (
+              <Text style={styles.itemTotalPrice}>
+                ${(item.price * item.quantity).toFixed(2)}
+              </Text>
+            )}
+            <Text style={styles.itemSinglePrice}>${item.price.toFixed(2)}</Text>
+          </View>
+        </TouchableOpacity>
+
         <View style={styles.quantityContainer}>
           <TouchableOpacity
             style={[
@@ -198,7 +207,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
   },
   backButton: {
     backgroundColor: colors.inputBackground,
@@ -217,16 +225,9 @@ const styles = StyleSheet.create({
   shopName: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 22,
-    color: colors.brown,
+    color: colors.textBrown,
     paddingHorizontal: 20,
     marginBottom: 20,
-  },
-  itemImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 12,
-    backgroundColor: "#fff",
-    resizeMode: "contain",
   },
   scrollContainer: {
     paddingHorizontal: 20,
@@ -249,13 +250,18 @@ const styles = StyleSheet.create({
   checkedCheckbox: {
     backgroundColor: colors.accent,
   },
+  clickableArea: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+  },
   itemImagePlaceholder: {
     width: 80,
     height: 80,
     borderRadius: 12,
     backgroundColor: colors.placeholder,
-    borderWidth: 1,
-    borderColor: colors.textSecondary,
+    justifyContent: "center",
+    alignItems: "center",
   },
   itemInfo: {
     flex: 1,
@@ -280,6 +286,7 @@ const styles = StyleSheet.create({
   quantityContainer: {
     flexDirection: "row",
     alignItems: "center",
+    marginLeft: 15,
   },
   quantityButton: {
     width: 30,

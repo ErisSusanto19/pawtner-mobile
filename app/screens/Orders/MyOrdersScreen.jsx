@@ -9,51 +9,54 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
-
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#495057",
-  textSecondary: "#6F4E37",
-  accent: "#E98074",
-  cardBg: "#FFFFFF",
-  shadow: "#000000",
-  backButtonBackground: "#E9ECEF",
-};
+import { colors } from "../../constants/colors";
+import TopBar from "../../components/TopBar/TopBar";
 
 const OrderCard = ({ order, onPress }) => (
-  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
-    <View style={styles.cardHeader}>
-      <Text style={styles.orderNumber}>{order.orderNumber}</Text>
-      <Text style={styles.orderDate}>{order.orderDate.split(",")[0]}</Text>
+  <View style={styles.cardContainer}>
+    <View style={[styles.cardIcon, { backgroundColor: getStatusColor(order.status) }]} />
+    <View style={styles.cardInfo}>
+      <Text style={styles.cardTitle}>{order.orderNumber}</Text>
+      <Text style={styles.cardDetail}>Status: {order.status}</Text>
+      <Text style={styles.cardDetail}>Total: ${order.total.toFixed(2)}</Text>
+      <Text style={styles.cardDetail}>Date: {order.orderDate}</Text>
     </View>
-    <View style={styles.cardBody}>
-      <Text style={styles.bodyText}>Items: {order.itemCount}</Text>
-      <Text style={styles.bodyText}>Total: ${order.total.toFixed(2)}</Text>
-    </View>
-    <View style={styles.cardFooter}>
-      <Text style={[styles.status, styles.statusCompleted]}>
-        {order.status}
-      </Text>
-      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-    </View>
-  </TouchableOpacity>
+    <TouchableOpacity style={styles.detailsButton} onPress={onPress}>
+      <Text style={styles.detailsButtonText}>Details</Text>
+    </TouchableOpacity>
+  </View>
 );
+
+const getStatusColor = (status) => {
+  switch (status.toLowerCase()) {
+    case 'completed':
+      return colors.alertPositive;
+    case 'cancelled':
+      return colors.alertNegative;
+    default:
+      return colors.placeholder;
+  }
+};
 
 const MyOrdersScreen = ({ navigation }) => {
   const { orders } = useOrders();
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Orders</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={
+          <Text style={styles.headerTitle}>My Orders</Text>
+        }
+        rightComponent={<View style={{ width: 40 }} />}
+      />
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id}
@@ -79,19 +82,10 @@ const MyOrdersScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-    marginTop: 30
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    paddingTop: 10,
+    backgroundColor: colors.appBackground,
   },
   backButton: {
-    backgroundColor: colors.backButtonBackground,
+    backgroundColor: colors.buttonSecondaryBg,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -99,7 +93,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 24,
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
   },
@@ -108,55 +102,50 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   cardContainer: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 15,
     marginBottom: 15,
+    flexDirection: "row",
+    alignItems: "center",
     elevation: 2,
-    shadowColor: colors.shadow,
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
   },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
+  cardIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    marginRight: 15,
   },
-  orderNumber: {
-    fontFamily: "Besley_700Bold",
+  cardInfo: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontFamily: "Besley_600SemiBold",
     fontSize: 18,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
+    marginBottom: 4,
   },
-  orderDate: {
+  cardDetail: {
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
+    lineHeight: 20,
   },
-  cardBody: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#f0f0f0",
+  detailsButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignSelf: "center",
   },
-  bodyText: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  cardFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  status: {
+  detailsButtonText: {
+    color: "white",
     fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-  },
-  statusCompleted: {
-    color: colors.accent,
+    fontSize: 14,
   },
   emptyContainer: {
     flex: 1,
@@ -166,7 +155,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: colors.textSecondary,
+    color: colors.textBrown,
     fontFamily: "Nunito_600SemiBold",
   },
 });

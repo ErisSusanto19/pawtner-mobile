@@ -8,107 +8,118 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Icon from "react-native-vector-icons/FontAwesome5";
 import { colors } from "../../constants/colors";
+import TopBar from "../../components/TopBar/TopBar";
+
+const InfoRow = ({ label, value, valueColor }) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text
+      style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
+    >
+      {value}
+    </Text>
+  </View>
+);
+
+const DetailCard = ({ icon, title, children }) => (
+  <View style={styles.card}>
+    <View style={styles.cardHeader}>
+      <Ionicons name={icon} size={22} color={colors.textBrown} />
+      <Text style={styles.cardTitle}>{title}</Text>
+    </View>
+    <View style={styles.cardContent}>{children}</View>
+  </View>
+);
 
 const BookingDetailsScreen = ({ route, navigation }) => {
   const { bookingData } = route.params;
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Booking Details</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={<Text style={styles.headerTitle}>Details</Text>}
+        rightComponent={<View style={{ width: 40 }} />}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.section}>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Booking Number</Text>
-            <Text style={styles.value}>{bookingData.bookingNumber}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Booking Date</Text>
-            <Text style={styles.value}>{bookingData.bookingDate}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Booking Time</Text>
-            <Text style={styles.value}>{bookingData.bookingTime}</Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Status</Text>
-            <Text style={styles.value}>{bookingData.status}</Text>
-          </View>
-        </View>
+        <InfoRow
+          label="Booking Number"
+          value={bookingData.bookingNumber}
+          valueColor={colors.textBrown}
+        />
+        <InfoRow label="Booking Date" value={bookingData.bookingDate} />
+        <InfoRow
+          label="Status"
+          value={bookingData.status}
+          valueColor={colors.accent}
+        />
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Pet</Text>
-          <Text style={[styles.value, styles.addressValue]}>
-            {bookingData.pet}
-          </Text>
-        </View>
+        <DetailCard icon="paw-outline" title="Pet">
+          <Text style={styles.cardText}>{bookingData.pet}</Text>
+        </DetailCard>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Client Address</Text>
-          <Text style={[styles.value, styles.addressValue]}>
-            {bookingData.clientAddress}
-          </Text>
-        </View>
+        <DetailCard icon="location-outline" title="Client Address">
+          <Text style={styles.cardText}>{bookingData.clientAddress}</Text>
+        </DetailCard>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Payment Method</Text>
-          <Text style={[styles.value, styles.addressValue]}>
-            {bookingData.paymentMethod}
-          </Text>
-        </View>
+        <DetailCard icon="card-outline" title="Payment Method">
+          <Text style={styles.cardText}>{bookingData.paymentMethod}</Text>
+        </DetailCard>
 
-        <View style={styles.summarySection}>
-          <Text style={styles.label}>Service Summary</Text>
-          <View style={styles.itemContainer}>
-            <View style={styles.itemIconContainer}>
-              <Icon name="cut" size={22} color={colors.iconBrown} />
+        <DetailCard icon="list-outline" title="Service Summary">
+          <View style={styles.itemRow}>
+            <View style={styles.itemIcon}>
+              <Ionicons
+                name={bookingData.service.icon || "cut-outline"}
+                size={24}
+                color={colors.iconBrown}
+              />
             </View>
-            <View>
-              <Text style={styles.itemName}>Service</Text>
-              <Text style={styles.itemDetail}>{bookingData.service.name}</Text>
-            </View>
-          </View>
-          <View style={styles.itemContainer}>
-            <View style={styles.itemIconContainer}>
-              <Icon name="clock" size={22} color={colors.iconBrown} />
-            </View>
-            <View>
-              <Text style={styles.itemName}>Duration</Text>
+            <View style={styles.itemInfo}>
+              <Text style={styles.itemName}>{bookingData.service.name}</Text>
               <Text style={styles.itemDetail}>
-                ${bookingData.service.price.toFixed(2)}
+                Duration: {bookingData.service.duration}
               </Text>
             </View>
+            <Text style={styles.itemPrice}>
+              ${bookingData.service.price.toFixed(2)}
+            </Text>
           </View>
-        </View>
+        </DetailCard>
       </ScrollView>
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.footerButton}
+          onPress={() => navigation.navigate("Main", { screen: "Shop" })}
+        >
+          <Text style={styles.footerButtonText}>Book More</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.footerButton, styles.secondaryFooterButton]}
+          onPress={() => navigation.navigate("Main", { screen: "Home" })}
+        >
+          <Text style={[styles.footerButtonText, styles.secondaryButtonText]}>
+            Go Home
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
+  container: {
+    flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 15,
   },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
@@ -119,59 +130,115 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: {
-    fontSize: 28,
-    color: colors.textPrimary,
+    fontSize: 24,
     fontFamily: "Besley_600SemiBold",
+    color: colors.textPrimary,
   },
-  scrollContainer: { 
-    paddingHorizontal: 20, 
-    paddingBottom: 20,
-    marginTop: 10
+  scrollContainer: {
+    padding: 20,
+    paddingBottom: 100,
   },
-  section: { 
-    marginBottom: 24 
-  },
-  summarySection: { 
-    marginTop: 8 
-  },
-  detailRow: {
+  infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  infoLabel: {
+    fontFamily: "Besley_500Medium",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  infoValue: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 18,
+  },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 20,
+  },
+  cardHeader: {
+    flexDirection: "row",
     alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.buttonSecondaryBg,
+    paddingBottom: 12,
     marginBottom: 12,
   },
-  label: {
-    fontSize: 22,
+  cardTitle: {
     fontFamily: "Besley_600SemiBold",
+    fontSize: 20,
     color: colors.textBrown,
+    marginLeft: 10,
   },
-  value: {
+  cardContent: {},
+  cardText: {
+    fontFamily: "Nunito_400Regular",
     fontSize: 16,
-    fontFamily: "Nunito_600SemiBold",
-    color: colors.accent,
-    textAlign: "right",
+    color: colors.textPrimary,
+    lineHeight: 22,
   },
-  addressValue: { textAlign: "left", marginTop: 6, lineHeight: 22 },
-  itemContainer: { flexDirection: "row", alignItems: "center", marginTop: 20 },
-  itemIconContainer: {
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  itemIcon: {
     width: 50,
     height: 50,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: colors.buttonSecondaryBg,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 15,
   },
+  itemInfo: {
+    flex: 1,
+  },
   itemName: {
-    fontSize: 18,
-    fontFamily: "Besley_600SemiBold",
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
     color: colors.textPrimary,
-    marginBottom: 4,
   },
   itemDetail: {
-    fontSize: 16,
     fontFamily: "Nunito_400Regular",
-    color: colors.textBrown,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  itemPrice: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 20,
+    backgroundColor: colors.appBackground,
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  footerButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 25,
+    alignItems: "center",
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  secondaryFooterButton: {
+    backgroundColor: colors.buttonSecondaryBg,
+  },
+  footerButtonText: {
+    fontFamily: "Nunito_700Bold",
+    color: "white",
+    fontSize: 16,
+  },
+  secondaryButtonText: {
+    color: colors.textPrimary,
   },
 });
 
