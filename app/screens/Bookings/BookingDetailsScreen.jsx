@@ -97,7 +97,11 @@ const BookingDetailsScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.appBackground },
+  container: { 
+    flex: 1, 
+    backgroundColor: colors.appBackground,
+    marginTop: 30
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -119,9 +123,17 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
   },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 20 },
-  section: { marginBottom: 24 },
-  summarySection: { marginTop: 8 },
+  scrollContainer: { 
+    paddingHorizontal: 20, 
+    paddingBottom: 20,
+    marginTop: 10
+  },
+  section: { 
+    marginBottom: 24 
+  },
+  summarySection: { 
+    marginTop: 8 
+  },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -130,7 +142,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 22,
-    fontFamily: "Besley_500Medium",
+    fontFamily: "Besley_600SemiBold",
     color: colors.textBrown,
   },
   value: {

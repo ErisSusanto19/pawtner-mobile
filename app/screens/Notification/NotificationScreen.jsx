@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.appBackground,
+    marginTop: 30
   },
   container: {
     paddingHorizontal: 20,
