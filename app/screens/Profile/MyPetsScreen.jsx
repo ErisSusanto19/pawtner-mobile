@@ -18,8 +18,8 @@ import { usePets } from "../../context/PetContext";
 const PetItem = ({ pet, onPress }) => (
   <TouchableOpacity style={styles.petItemContainer} onPress={onPress}>
     <View style={styles.petImageContainer}>
-      {pet.image_url ? (
-        <Image source={{ uri: pet.image_url }} style={styles.petImage} />
+      {pet.imageUrl ? (
+        <Image source={{ uri: pet.imageUrl }} style={styles.petImage} />
       ) : (
         <Icon name="paw" size={40} color={colors.textSecondary} />
       )}
@@ -37,6 +37,7 @@ const PetItem = ({ pet, onPress }) => (
 const MyPetScreen = () => {
   const navigation = useNavigation();
   const { pets, isLoading } = usePets();
+  const petList = pets?.content || [];
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
@@ -72,7 +73,7 @@ const MyPetScreen = () => {
     }
     return (
       <FlatList
-        data={pets}
+        data={petList}
         renderItem={({ item }) => (
           <PetItem pet={item} onPress={() => handlePetPress(item)} />
         )}
@@ -124,22 +125,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     backgroundColor: colors.appBackground,
-    // borderBottomWidth: 1,
-    // borderBottomColor: colors.inputBorder,
   },
   headerTitle: {
     fontSize: 22,
     fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
   },
-  //   headerButton: {
-  //     width: 44,
-  //     height: 44,
-  //     borderRadius: 22,
-  //     backgroundColor: colors.buttonSecondaryBg,
-  //     justifyContent: "center",
-  //     alignItems: "center",
-  //   },
+  headerButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.buttonSecondaryBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",

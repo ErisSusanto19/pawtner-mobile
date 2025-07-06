@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
   Image,
+  Linking,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
@@ -22,8 +23,8 @@ const AddPetScreen = ({ navigation }) => {
   const [name, setName] = useState("");
   const [species, setSpecies] = useState("");
   const [breed, setBreed] = useState("");
-  const [gender, setGender] = useState(null);
-  const [birth_date, setBirthDate] = useState("");
+  const [age, setAge] = useState("");
+  const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState({});
   const [focusedInput, setFocusedInput] = useState(null);
 
@@ -35,18 +36,28 @@ const AddPetScreen = ({ navigation }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
+
     const newPetData = {
       name,
       species,
       breed,
-      gender,
-      birth_date,
+      age,
+      notes,
       image_url: localImage,
     };
-    addPet(newPetData);
-    navigation.goBack();
+
+    const result = await addPet(newPetData);
+
+    if (result.success) {
+      navigation.goBack();
+    } else {
+      Alert.alert(
+        "Failed to Add Pet",
+        result.error || "An unknown error occurred."
+      );
+    }
   };
 
   const handleChoosePhoto = () => {
@@ -77,23 +88,35 @@ const AddPetScreen = ({ navigation }) => {
   };
 
   const openGallery = async () => {
-    const permissionResult =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permissionResult.granted === false) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the gallery."
-      );
-      return;
+    const { status } = await ImagePicker.getMediaLibraryPermissionsAsync();
+
+    if (status !== "granted") {
+      const { status: newStatus } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (newStatus !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "To select a photo, you must grant Pawtner access to your photo library in your phone's settings."
+        );
+        return;
+      }
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-    if (!result.canceled) {
-      setLocalImage(result.assets[0].uri);
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaType: "Images",
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.5,
+      });
+
+      if (!result.canceled) {
+        setLocalImage(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Error opening image library:", error);
+      Alert.alert("Error", "Could not open the photo gallery.");
     }
   };
 
@@ -184,55 +207,35 @@ const AddPetScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Gender</Text>
-            <View style={styles.genderContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.genderButton,
-                  gender === "Male" && styles.genderButtonActive,
-                ]}
-                onPress={() => setGender("Male")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "Male" && styles.genderButtonTextActive,
-                  ]}
-                >
-                  Male
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.genderButton,
-                  gender === "Female" && styles.genderButtonActive,
-                ]}
-                onPress={() => setGender("Female")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "Female" && styles.genderButtonTextActive,
-                  ]}
-                >
-                  Female
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <TextInput
+              placeholder="Age (e.g., 5)"
+              placeholderTextColor={colors.textSecondary}
+              style={[
+                styles.input,
+                focusedInput === "age" && styles.inputFocused,
+              ]}
+              value={age}
+              onChangeText={setAge}
+              onFocus={() => setFocusedInput("age")}
+              onBlur={() => setFocusedInput(null)}
+              keyboardType="numeric"
+            />
           </View>
 
           <View style={styles.inputGroup}>
             <TextInput
-              placeholder="Birth Date (YYYY-MM-DD)"
+              placeholder="Notes (e.g., Loves to play fetch)"
               placeholderTextColor={colors.textSecondary}
               style={[
                 styles.input,
-                focusedInput === "birthDate" && styles.inputFocused,
+                { height: 100, textAlignVertical: "top" },
+                focusedInput === "notes" && styles.inputFocused,
               ]}
-              value={birth_date}
-              onChangeText={setBirthDate}
-              onFocus={() => setFocusedInput("birthDate")}
+              value={notes}
+              onChangeText={setNotes}
+              onFocus={() => setFocusedInput("notes")}
               onBlur={() => setFocusedInput(null)}
+              multiline={true}
             />
           </View>
         </View>
@@ -270,11 +273,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
-  },
-  saveButtonHeaderText: {
-    fontSize: 18,
-    color: colors.accent,
-    fontFamily: "Nunito_700Bold",
   },
   container: {
     paddingHorizontal: 25,
@@ -315,13 +313,6 @@ const styles = StyleSheet.create({
   inputGroup: {
     marginBottom: 16,
   },
-  label: {
-    fontSize: 15,
-    fontFamily: "Nunito_600SemiBold",
-    color: colors.textPrimary,
-    marginBottom: 8,
-    paddingLeft: 4,
-  },
   input: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
@@ -344,32 +335,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingLeft: 4,
     fontFamily: "Nunito_400Regular",
-  },
-  genderContainer: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  genderButton: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: colors.inputBorder,
-    borderRadius: 8,
-    paddingVertical: 16,
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-  },
-  genderButtonText: {
-    color: colors.textPrimary,
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 15,
-  },
-  genderButtonActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  genderButtonTextActive: {
-    color: "#FFFFFF",
-    fontFamily: "Nunito_700Bold",
   },
 });
 
