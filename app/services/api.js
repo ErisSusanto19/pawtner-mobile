@@ -27,7 +27,6 @@ const handleApiResponse = async (response) => {
   return data.data;
 };
 
-// ... keep all other functions the same ...
 export const apiLogin = async (email, password) => {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
@@ -127,6 +126,7 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
   return { ...updatedData };
 };
 
+// [THE FIX] Added the missing 'export' keyword
 export const apiGetMyPets = async (token) => {
   const response = await fetch(`${API_BASE_URL}/pets`, {
     headers: {
@@ -136,10 +136,8 @@ export const apiGetMyPets = async (token) => {
   return await handleApiResponse(response);
 };
 
-// [THE FINAL FIX] This helper now correctly types the JSON part
 const createPetFormData = (petData) => {
   const formData = new FormData();
-
   const petJson = {
     name: petData.name,
     species: petData.species,
@@ -148,19 +146,16 @@ const createPetFormData = (petData) => {
     notes: petData.notes || "",
     gender: petData.gender,
   };
-
-  // The key fix: Append the JSON as a string, but inside an object that specifies its type.
-  // This is a known workaround for React Native's FormData polyfill to send the correct headers.
+  
   formData.append("pet", {
     string: JSON.stringify(petJson),
-    type: "application/json",
-    name: "pet", // Adding a name helps some backends
+    type: 'application/json',
+    name: 'pet'
   });
 
-  // Append the image part only if it exists
   if (petData.imageUri) {
     const uri = petData.imageUri;
-    const fileType = uri.split(".").pop();
+    const fileType = uri.split('.').pop();
     const fileName = `photo.${fileType}`;
 
     formData.append("image", {
@@ -169,44 +164,34 @@ const createPetFormData = (petData) => {
       type: `image/${fileType}`,
     });
   }
-
+  
   return formData;
 };
 
 export const apiAddPet = async (petData, token) => {
   const formData = createPetFormData(petData);
-
   const response = await fetch(`${API_BASE_URL}/pets`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { Authorization: `Bearer ${token}` },
     body: formData,
   });
-
   return await handleApiResponse(response);
 };
 
 export const apiUpdatePet = async (petId, petData, token) => {
   const formData = createPetFormData(petData);
-
   const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
     method: "PUT",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { Authorization: `Bearer ${token}` },
     body: formData,
   });
-
   return await handleApiResponse(response);
 };
 
 export const apiDeletePet = async (petId, token) => {
   const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
     method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { Authorization: `Bearer ${token}` },
   });
-  return handleApiResponse(response);
+  return await handleApiResponse(response);
 };

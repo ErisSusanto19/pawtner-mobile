@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -21,7 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 const LoginScreen = () => {
   const navigation = useNavigation();
-  const { login } = useAuth(); // <-- REMOVED resendVerificationCode
+  const { login, forgotPassword, passwordResetState } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
@@ -32,8 +32,26 @@ const LoginScreen = () => {
   const [loginError, setLoginError] = useState(null);
   const [isResetSuccessModalVisible, setResetSuccessModalVisible] =
     useState(false);
+  const [isSubmittingReset, setIsSubmittingReset] = useState(false);
+  const [resetCooldown, setResetCooldown] = useState(0);
 
   const passwordRef = useRef(null);
+
+  // [NEW] Derived state to check if the form is valid for login
+  const isFormValid = email.trim() !== "" && password.trim() !== "";
+
+  useEffect(() => {
+    const emailState = passwordResetState[email] || { cooldownUntil: 0 };
+    const updateTimer = () => {
+      const now = Date.now();
+      const remaining = Math.round((emailState.cooldownUntil - now) / 1000);
+      setResetCooldown(Math.max(0, remaining));
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [passwordResetState, email]);
 
   const handleEmailChange = (text) => {
     setEmail(text);
@@ -46,29 +64,27 @@ const LoginScreen = () => {
   };
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
-      setLoginError("Please enter both email and password.");
-      return;
-    }
+    if (!isFormValid) return; // Guard clause
 
     setIsSubmitting(true);
     const result = await login(email, password);
     setIsSubmitting(false);
-
     if (result.success) {
       // Navigation is handled by RootNavigator
     } else if (result.error === "unverified") {
-      // THE FIX IS HERE: Just navigate and pass a flag.
       navigation.navigate("VerifyCode", {
         userEmail: result.userEmail,
-        fromLogin: true, // This new flag tells the next screen what to do.
+        fromLogin: true,
       });
     } else {
       setLoginError(result.error);
     }
   };
 
-  const handleSendResetLink = (modalEmail) => {
+  const handleSendResetLink = async (modalEmail) => {
+    setIsSubmittingReset(true);
+    await forgotPassword(modalEmail);
+    setIsSubmittingReset(false);
     setForgotPasswordModalVisible(false);
     setTimeout(() => {
       setResetSuccessModalVisible(true);
@@ -162,30 +178,47 @@ const LoginScreen = () => {
             </TouchableOpacity>
           </View>
           {loginError && <Text style={styles.errorText}>{loginError}</Text>}
+
+          {/* [MODIFIED] Apply disabled style and prop */}
           <TouchableOpacity
-            style={styles.loginButton}
+            style={[
+              styles.loginButton,
+              (!isFormValid || isSubmitting) && styles.disabledButton,
+            ]}
             onPress={handleLogin}
-            disabled={isSubmitting}
+            disabled={!isFormValid || isSubmitting}
           >
             {isSubmitting ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.buttonPrimaryText} />
             ) : (
               <Text style={styles.loginButtonText}>Login</Text>
             )}
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-          </TouchableOpacity>
+
+          {resetCooldown > 0 ? (
+            <Text style={styles.cooldownText}>
+              Forgot Password? Try again in {Math.floor(resetCooldown / 60)}:
+              {(resetCooldown % 60).toString().padStart(2, "0")}
+            </Text>
+          ) : (
+            <TouchableOpacity
+              onPress={() => setForgotPasswordModalVisible(true)}
+            >
+              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            </TouchableOpacity>
+          )}
+
           <ForgotPasswordModal
             isVisible={isForgotPasswordModalVisible}
             onClose={() => setForgotPasswordModalVisible(false)}
             onSubmit={handleSendResetLink}
+            isSubmitting={isSubmittingReset}
           />
           <ActionModal
             isVisible={isResetSuccessModalVisible}
             onClose={() => setResetSuccessModalVisible(false)}
             title="Check Your Email"
-            message={`If an account with the address you entered exists, a password reset link has been sent.`}
+            message={`If an account with that email exists, a password reset link has been sent.`}
             buttons={resetSuccessModalButtons}
           />
         </ScrollView>
@@ -194,7 +227,6 @@ const LoginScreen = () => {
   );
 };
 
-// ... (keep the styles the same)
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
   keyboardAvoidingContainer: { flex: 1 },
@@ -262,17 +294,31 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     width: "100%",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 24, // Increased margin top to give space after inputs
     marginBottom: 24,
+    minHeight: 52,
+    justifyContent: "center",
+  },
+  disabledButton: {
+    // [NEW] Style for disabled button
+    backgroundColor: colors.buttonSecondaryBg,
   },
   loginButtonText: {
     color: colors.buttonPrimaryText,
     fontSize: 16,
     letterSpacing: -0.2,
-    fontFamily: "Nunito_500Medium",
+    fontFamily: "Nunito_700Bold",
   },
   forgotPasswordText: {
     color: colors.textLink,
+    fontSize: 16,
+    fontFamily: "Nunito_500Medium",
+    letterSpacing: -0.2,
+    textAlign: "center",
+    marginTop: 16,
+  },
+  cooldownText: {
+    color: colors.textSecondary,
     fontSize: 16,
     fontFamily: "Nunito_500Medium",
     letterSpacing: -0.2,
@@ -284,7 +330,6 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     fontSize: 13,
     marginTop: 8,
-    marginBottom: 8,
     textAlign: "center",
   },
 });

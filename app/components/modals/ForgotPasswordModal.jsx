@@ -9,12 +9,18 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
-const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
+const ForgotPasswordModal = ({
+  isVisible,
+  onClose,
+  onSubmit,
+  isSubmitting,
+}) => {
   const [email, setEmail] = useState("");
   const [error, setError] = useState(null);
 
@@ -36,7 +42,6 @@ const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
   };
 
   const handleClose = () => {
-    // Reset state when closing
     setEmail("");
     setError(null);
     onClose();
@@ -83,12 +88,21 @@ const ForgotPasswordModal = ({ isVisible, onClose, onSubmit }) => {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.button, styles.primaryButton]}
+                style={[
+                  styles.button,
+                  styles.primaryButton,
+                  isSubmitting && styles.disabledButton,
+                ]}
                 onPress={handleSubmit}
+                disabled={isSubmitting}
               >
-                <Text style={[styles.buttonText, styles.primaryButtonText]}>
-                  Send Link
-                </Text>
+                {isSubmitting ? (
+                  <ActivityIndicator color={colors.textPrimary} />
+                ) : (
+                  <Text style={[styles.buttonText, styles.primaryButtonText]}>
+                    Send Link
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           </Pressable>
@@ -172,12 +186,16 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 8,
     marginHorizontal: 8,
+    minHeight: 48,
   },
   primaryButton: {
     backgroundColor: colors.alertPositive,
   },
   secondaryButton: {
     backgroundColor: colors.alertNegative,
+  },
+  disabledButton: {
+    backgroundColor: colors.buttonSecondaryBg,
   },
   buttonText: {
     fontSize: 16,

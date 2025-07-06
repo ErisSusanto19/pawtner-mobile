@@ -8,16 +8,20 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import ProfileForm from "../../components/ProfileForm";
+import ActionModal from "../../components/modals/ActionModal"; // [MODIFIED] Import our custom modal
 
 const RegisterScreen = ({ navigation }) => {
   const { register } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // [NEW] State to control our custom error modal
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
 
   const handleRegister = async (formData) => {
     setIsSubmitting(true);
@@ -25,13 +29,32 @@ const RegisterScreen = ({ navigation }) => {
     setIsSubmitting(false);
 
     if (result.success) {
-      // Use the email directly from the form data that was just submitted.
-      // This is more reliable than depending on the result object's structure.
       navigation.navigate("VerifyCode", { userEmail: formData.email });
     } else {
-      Alert.alert("Registration Failed", result.error);
+      // [MODIFIED] Check for the specific error and show our custom modal
+      const errorMessage = result.error || "An unknown error occurred.";
+      if (errorMessage.toLowerCase().includes("data integrity violation")) {
+        setModalMessage(
+          "This email address is already registered. Please log in or use a different email."
+        );
+        setErrorModalVisible(true);
+      } else {
+        // For any other errors, we can still use a simple alert or another modal
+        setModalMessage(errorMessage);
+        setErrorModalVisible(true);
+      }
     }
   };
+
+  // [NEW] Button configuration for our custom modal
+  const errorModalButtons = [
+    {
+      text: "OK",
+      style: "primary",
+      onPress: () => setErrorModalVisible(false),
+      color: colors.alertPositive,
+    },
+  ];
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -76,6 +99,15 @@ const RegisterScreen = ({ navigation }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* [NEW] Add the custom modal to the layout */}
+      <ActionModal
+        isVisible={isErrorModalVisible}
+        onClose={() => setErrorModalVisible(false)}
+        title="Registration Failed"
+        message={modalMessage}
+        buttons={errorModalButtons}
+      />
     </SafeAreaView>
   );
 };
