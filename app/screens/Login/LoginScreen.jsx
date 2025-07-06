@@ -21,19 +21,15 @@ import { Ionicons } from "@expo/vector-icons";
 
 const LoginScreen = () => {
   const navigation = useNavigation();
-  const { login } = useAuth();
+  const { login } = useAuth(); // <-- REMOVED resendVerificationCode
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
     useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-
   const [loginError, setLoginError] = useState(null);
-  const [isUnverifiedModalVisible, setUnverifiedModalVisible] = useState(false);
-  const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [isResetSuccessModalVisible, setResetSuccessModalVisible] =
     useState(false);
 
@@ -50,6 +46,11 @@ const LoginScreen = () => {
   };
 
   const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      setLoginError("Please enter both email and password.");
+      return;
+    }
+
     setIsSubmitting(true);
     const result = await login(email, password);
     setIsSubmitting(false);
@@ -57,8 +58,11 @@ const LoginScreen = () => {
     if (result.success) {
       // Navigation is handled by RootNavigator
     } else if (result.error === "unverified") {
-      setUnverifiedEmail(result.userEmail);
-      setUnverifiedModalVisible(true);
+      // THE FIX IS HERE: Just navigate and pass a flag.
+      navigation.navigate("VerifyCode", {
+        userEmail: result.userEmail,
+        fromLogin: true, // This new flag tells the next screen what to do.
+      });
     } else {
       setLoginError(result.error);
     }
@@ -70,24 +74,6 @@ const LoginScreen = () => {
       setResetSuccessModalVisible(true);
     }, 300);
   };
-
-  const unverifiedModalButtons = [
-    {
-      text: "Cancel",
-      style: "secondary",
-      onPress: () => setUnverifiedModalVisible(false),
-      color: colors.alertNegative,
-    },
-    {
-      text: "Resend Code",
-      style: "primary",
-      onPress: () => {
-        setUnverifiedModalVisible(false);
-        navigation.navigate("VerifyCode", { userEmail: unverifiedEmail });
-      },
-      color: colors.buttonPrimaryBg,
-    },
-  ];
 
   const resetSuccessModalButtons = [
     {
@@ -196,13 +182,6 @@ const LoginScreen = () => {
             onSubmit={handleSendResetLink}
           />
           <ActionModal
-            isVisible={isUnverifiedModalVisible}
-            onClose={() => setUnverifiedModalVisible(false)}
-            title="Account Not Verified"
-            message="Please check your email and complete the verification process before logging in."
-            buttons={unverifiedModalButtons}
-          />
-          <ActionModal
             isVisible={isResetSuccessModalVisible}
             onClose={() => setResetSuccessModalVisible(false)}
             title="Check Your Email"
@@ -215,6 +194,7 @@ const LoginScreen = () => {
   );
 };
 
+// ... (keep the styles the same)
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
   keyboardAvoidingContainer: { flex: 1 },

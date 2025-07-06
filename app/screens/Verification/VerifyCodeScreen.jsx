@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -15,17 +16,20 @@ import { useAuth } from "../../context/AuthContext";
 import ActionModal from "../../components/modals/ActionModal";
 
 const RESEND_LIMIT = 2;
-const FINAL_WAIT_SECONDS = 10;
 
 const VerifyCodeScreen = ({ route, navigation }) => {
-  const { userEmail } = route.params;
-  const { verificationState, resendVerificationCode, resetVerificationState } =
-    useAuth();
+  const { userEmail, fromLogin } = route.params; // <-- Add fromLogin
+  const {
+    verificationState,
+    resendVerificationCode,
+    resetVerificationState,
+    verifyCode,
+  } = useAuth();
 
+  // ... (keep all other useState and useRef hooks the same)
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [displayTimer, setDisplayTimer] = useState(0);
-  const [showRepeatRegistration, setShowRepeatRegistration] = useState(false);
-
+  const [isConfirming, setIsConfirming] = useState(false);
   const [focusedInput, setFocusedInput] = useState(null);
   const [isModalVisible, setModalVisible] = useState(false);
   const [modalContent, setModalContent] = useState({
@@ -33,15 +37,21 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     message: "",
     buttons: [],
   });
-
   const inputs = useRef([]);
-  const finalTimeoutRef = useRef(null);
 
   const currentState = verificationState[userEmail] || {
-    attempts: 1,
+    attempts: 0,
     cooldownUntil: 0,
   };
   const { attempts, cooldownUntil } = currentState;
+
+  // THIS IS THE NEW LOGIC BLOCK
+  useEffect(() => {
+    // If we came here from the login screen, it means we need to resend the code.
+    if (fromLogin) {
+      handleResend();
+    }
+  }, [fromLogin]); // This effect runs only when the component mounts with this prop.
 
   useEffect(() => {
     const updateTimer = () => {
@@ -54,19 +64,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [cooldownUntil]);
-
-  useEffect(() => {
-    if (
-      attempts >= 1 + RESEND_LIMIT &&
-      displayTimer === 0 &&
-      !showRepeatRegistration
-    ) {
-      finalTimeoutRef.current = setTimeout(() => {
-        setShowRepeatRegistration(true);
-      }, FINAL_WAIT_SECONDS * 1000);
-    }
-    return () => clearTimeout(finalTimeoutRef.current);
-  }, [attempts, displayTimer, showRepeatRegistration]);
 
   const handleChange = (text, index) => {
     const newOtp = [...otp];
@@ -84,29 +81,12 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     }
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     const enteredOtp = otp.join("");
-    if (enteredOtp.length === 6) {
+    if (enteredOtp.length !== 6) {
       setModalContent({
-        title: "Verification Successful",
-        message: "Your account is ready. Please log in to continue.",
-        buttons: [
-          {
-            text: "OK",
-            style: "primary",
-            color: colors.alertPositive,
-            onPress: () => {
-              setModalVisible(false);
-              navigation.navigate("Login");
-            },
-          },
-        ],
-      });
-      setModalVisible(true);
-    } else {
-      setModalContent({
-        title: "Verification Failed",
-        message: "The code you entered is incorrect. Please try again.",
+        title: "Invalid Code",
+        message: "Please enter all 6 digits of the verification code.",
         buttons: [
           {
             text: "OK",
@@ -117,48 +97,83 @@ const VerifyCodeScreen = ({ route, navigation }) => {
         ],
       });
       setModalVisible(true);
+      return;
     }
-  };
 
-  const handleResendSuccess = () => {
-    setModalContent({
-      title: "Code Sent",
-      message: `A new verification code has been sent to ${userEmail}. Please also check your spam folder.`,
-      buttons: [
-        {
-          text: "OK",
-          style: "primary",
-          color: colors.alertPositive,
-          onPress: () => setModalVisible(false),
-        },
-      ],
-    });
-    setModalVisible(true);
-  };
+    setIsConfirming(true);
+    const result = await verifyCode(userEmail, enteredOtp);
+    setIsConfirming(false);
 
-  const showResendConfirmation = () => {
-    setModalContent({
-      title: "Resend Code?",
-      message: `A new verification code will be sent to ${userEmail}.`,
-      buttons: [
-        {
-          text: "Cancel",
-          style: "secondary",
-          onPress: () => setModalVisible(false),
-        },
-        {
-          text: "Resend",
-          style: "primary",
-          color: colors.alertPositive,
-          onPress: () => {
-            setModalVisible(false);
-            resendVerificationCode(userEmail);
-            setTimeout(handleResendSuccess, 300);
+    if (result.success) {
+      setModalContent({
+        title: "Verification Successful",
+        message: "Your account is ready. Please log in to continue.",
+        buttons: [
+          {
+            text: "Go to Login",
+            style: "primary",
+            color: colors.alertPositive,
+            onPress: () => {
+              setModalVisible(false);
+              navigation.navigate("Login");
+            },
           },
-        },
-      ],
-    });
+        ],
+      });
+    } else {
+      setModalContent({
+        title: "Verification Failed",
+        message:
+          result.error ||
+          "The code you entered is incorrect. Please try again.",
+        buttons: [
+          {
+            text: "OK",
+            style: "primary",
+            color: colors.alertNegative,
+            onPress: () => setModalVisible(false),
+          },
+        ],
+      });
+    }
     setModalVisible(true);
+  };
+
+  const handleResend = async () => {
+    const result = await resendVerificationCode(userEmail);
+    // We only show the modal if the user manually triggers the resend, not on auto-send from login
+    if (!fromLogin) {
+      if (result.success) {
+        setModalContent({
+          title: "Code Sent",
+          message: `A new verification code has been sent to ${userEmail}.`,
+          buttons: [
+            {
+              text: "OK",
+              style: "primary",
+              color: colors.alertPositive,
+              onPress: () => setModalVisible(false),
+            },
+          ],
+        });
+      } else {
+        setModalContent({
+          title: "Error",
+          message:
+            result.error ||
+            "Could not send a new code. Please try again later.",
+          buttons: [
+            {
+              text: "OK",
+              style: "primary",
+              color: colors.alertNegative,
+              onPress: () => setModalVisible(false),
+            },
+          ],
+        });
+      }
+      setModalVisible(true);
+    }
   };
 
   const handleRepeatRegistration = () => {
@@ -167,21 +182,14 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   };
 
   const renderResendComponent = () => {
-    if (showRepeatRegistration) {
+    if (attempts >= RESEND_LIMIT) {
       return (
         <Text style={styles.disabledResendText}>
-          Email unreachable?{" "}
+          Resend limit reached. Please contact support or{"\n"}
           <Text style={styles.resendText} onPress={handleRepeatRegistration}>
-            Repeat Registration
+            try registering again
           </Text>
-        </Text>
-      );
-    }
-
-    if (attempts >= 1 + RESEND_LIMIT) {
-      return (
-        <Text style={styles.disabledResendText}>
-          Resend limit reached. Please wait.
+          {" with a different email."}
         </Text>
       );
     }
@@ -195,7 +203,7 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     }
 
     return (
-      <TouchableOpacity onPress={showResendConfirmation}>
+      <TouchableOpacity onPress={handleResend}>
         <Text style={styles.resendText}>Request new code</Text>
       </TouchableOpacity>
     );
@@ -240,8 +248,16 @@ const VerifyCodeScreen = ({ route, navigation }) => {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.confirmButton} onPress={handleConfirm}>
-          <Text style={styles.confirmText}>Confirm</Text>
+        <TouchableOpacity
+          style={styles.confirmButton}
+          onPress={handleConfirm}
+          disabled={isConfirming}
+        >
+          {isConfirming ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.confirmText}>Confirm</Text>
+          )}
         </TouchableOpacity>
 
         {renderResendComponent()}
@@ -257,8 +273,7 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   );
 };
 
-export default VerifyCodeScreen;
-
+// ... (keep the styles the same)
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -352,5 +367,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     textAlign: "center",
     marginTop: 16,
+    lineHeight: 22,
   },
 });
+export default VerifyCodeScreen;

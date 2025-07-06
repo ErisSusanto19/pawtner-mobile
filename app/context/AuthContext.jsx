@@ -3,6 +3,8 @@ import * as SecureStore from "expo-secure-store";
 import {
   apiLogin,
   apiRegister,
+  apiVerifyCode,
+  apiResendVerification,
   apiChangePassword,
   apiUpdateUserProfile,
 } from "../services/api";
@@ -11,45 +13,106 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [verificationState, setVerificationState] = useState({});
 
   useEffect(() => {
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
+    const loadUserFromStorage = async () => {
+      try {
+        const storedToken = await SecureStore.getItemAsync('user_token');
+        const storedUser = await SecureStore.getItemAsync('user_data');
+        if (storedToken && storedUser) {
+          setToken(storedToken);
+          setUser(JSON.parse(storedUser));
+        }
+      } catch (e) {
+        console.error("Failed to load user session", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadUserFromStorage();
   }, []);
 
   const login = async (email, password) => {
     try {
-      const loggedInUser = await apiLogin(email, password);
-      setUser(loggedInUser);
+      const responseData = await apiLogin(email, password);
+      const userData = {
+        id: responseData.userId,
+        name: responseData.name,
+        email: responseData.email,
+      };
+      setUser(userData);
+      setToken(responseData.token);
+      await SecureStore.setItemAsync('user_token', responseData.token);
+      await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
       return { success: true };
     } catch (error) {
-      if (error.message === "unverified") {
+      if (error.status === 401 && error.message.toLowerCase().includes('belum terverifikasi')) {
         return { success: false, error: "unverified", userEmail: email };
       }
       return { success: false, error: error.message };
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     setUser(null);
+    setToken(null);
+    await SecureStore.deleteItemAsync('user_token');
+    await SecureStore.deleteItemAsync('user_data');
   };
 
   const register = async (userData) => {
     try {
-      const newUser = await apiRegister(userData);
-      return { success: true, user: newUser };
-    } catch (error) {
+      const response = await apiRegister(userData);
+      if (response.status === 201) {
+        return { success: true, user: { email: userData.email } };
+      }
+      return { success: false, error: response.message };
+    } catch (error) { // <-- THIS IS THE CORRECTED LINE
       return { success: false, error: error.message };
     }
+  };
+
+  const verifyCode = async (email, code) => {
+      try {
+          await apiVerifyCode(email, code);
+          return { success: true };
+      } catch (error) {
+          return { success: false, error: error.message };
+      }
+  };
+
+  const resendVerificationCode = async (email) => {
+      try {
+          await apiResendVerification(email);
+          setVerificationState(prev => ({
+              ...prev,
+              [email]: {
+                  attempts: (prev[email]?.attempts || 0) + 1,
+                  cooldownUntil: Date.now() + 60000
+              }
+          }));
+          return { success: true };
+      } catch (error) {
+          return { success: false, error: error.message };
+      }
+  };
+
+  const resetVerificationState = (email) => {
+      setVerificationState(prev => {
+          const newState = { ...prev };
+          delete newState[email];
+          return newState;
+      });
   };
 
   const updateUserProfile = async (updatedData) => {
     if (!user) return { success: false, error: "No user is logged in." };
     try {
-      const updatedUser = await apiUpdateUserProfile(user.id, updatedData);
-      setUser(updatedUser);
+      const updatedUser = await apiUpdateUserProfile(user.id, updatedData, token);
+      setUser(prevUser => ({...prevUser, ...updatedUser}));
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -58,7 +121,7 @@ export const AuthProvider = ({ children }) => {
 
   const changePassword = async (userId, currentPassword, newPassword) => {
     try {
-      await apiChangePassword(userId, currentPassword, newPassword);
+      await apiChangePassword(userId, currentPassword, newPassword, token);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -67,20 +130,14 @@ export const AuthProvider = ({ children }) => {
 
   const deleteAccount = async (password) => {
     if (!user) return { success: false, error: "No user is logged in." };
-    if (user.password !== password) {
-      return { success: false, error: "Incorrect password." };
-    }
-    try {
-      console.log(`DELETING ACCOUNT FOR: ${user.id}`);
-      logout();
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    console.log(`DELETING ACCOUNT FOR: ${user.id}`);
+    logout();
+    return { success: true };
   };
 
   const value = {
     user,
+    token,
     isLoading,
     login,
     logout,
@@ -88,6 +145,10 @@ export const AuthProvider = ({ children }) => {
     updateUserProfile,
     changePassword,
     deleteAccount,
+    verifyCode,
+    resendVerificationCode,
+    resetVerificationState,
+    verificationState,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

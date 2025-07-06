@@ -25,7 +25,9 @@ const RegisterScreen = ({ navigation }) => {
     setIsSubmitting(false);
 
     if (result.success) {
-      navigation.navigate("VerifyCode", { userEmail: result.user.email });
+      // Use the email directly from the form data that was just submitted.
+      // This is more reliable than depending on the result object's structure.
+      navigation.navigate("VerifyCode", { userEmail: formData.email });
     } else {
       Alert.alert("Registration Failed", result.error);
     }
