@@ -18,6 +18,7 @@ import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import SegmentedControl from "../../components/SegmentedControl/SegmentedControl";
 import SortModal from "../../components/modals/SortModal";
+import ActionModal from "../../components/modals/ActionModal";
 import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 
 // const productsData = [
@@ -208,10 +209,14 @@ const ShopScreen = ({ navigation }) => {
   const [products, setProducts] = useState([]);
   const [services, setServices] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(null);
+
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const fetchData = useCallback(async () => {
-    setIsLoading(true);
+    if (!isRefreshing) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const [productsResponse, servicesResponse] = await Promise.all([
@@ -221,12 +226,14 @@ const ShopScreen = ({ navigation }) => {
       setProducts(productsResponse.content || []);
       setServices(servicesResponse.content || []);
     } catch (e) {
-      setError(e.message || "Failed to fetch data.");
+      const errorMessage = e.message || "Failed to fetch data. Please try again.";
+      setError(errorMessage);
+      setErrorModalVisible(true);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [isRefreshing]);
 
   useEffect(() => {
     fetchData();
@@ -271,34 +278,47 @@ const ShopScreen = ({ navigation }) => {
       );
     }
 
-    const sortedData = [...filteredData];
+    // const sortedData = [...filteredData].sort((a, b) => {
+    //   switch (sortOption) {
+    //     case "name_asc":
+    //       sortedData.sort((a, b) => a.name.localeCompare(b.name));
+    //       break;
+    //     case "name_desc":
+    //       sortedData.sort((a, b) => b.name.localeCompare(a.name));
+    //       break;
+    //     case "price_asc":
+    //       sortedData.sort((a, b) => a.price - b.price);
+    //       break;
+    //     case "price_desc":
+    //       sortedData.sort((a, b) => b.price - a.price);
+    //       break;
+    //     case "rating_desc":
+    //       sortedData.sort((a, b) => b.rating - a.rating);
+    //       break;
+    //     case "distance_asc":
+    //       sortedData.sort((a, b) => a.distance - b.distance);
+    //       break;
+    //     default:
+    //       sortedData.sort((a, b) => a.distance - b.distance);
+    //       break;
+    //   }
+    // });
 
-    switch (sortOption) {
-      case "name_asc":
-        sortedData.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case "name_desc":
-        sortedData.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      case "price_asc":
-        sortedData.sort((a, b) => a.price - b.price);
-        break;
-      case "price_desc":
-        sortedData.sort((a, b) => b.price - a.price);
-        break;
-      case "rating_desc":
-        sortedData.sort((a, b) => b.rating - a.rating);
-        break;
-      case "distance_asc":
-        sortedData.sort((a, b) => a.distance - b.distance);
-        break;
-      default:
-        sortedData.sort((a, b) => a.distance - b.distance);
-        break;
-    }
+    const sortedData = [...filteredData].sort((a, b) => {
+        switch (sortOption) {
+            case "name_asc": return a.name.localeCompare(b.name);
+            case "name_desc": return b.name.localeCompare(a.name);
+            case "price_asc": return a.price - b.price;
+            case "price_desc": return b.price - a.price;
+            case "rating_desc": return (b.rating || 0) - (a.rating || 0);
+            case "distance_asc":
+            default:
+                return (a.distance || 0) - (b.distance || 0);
+        }
+    });
 
     return sortedData;
-  }, [activeFilter, searchQuery, sortOption]);
+  }, [activeFilter, searchQuery, sortOption, products, services]);
 
   const handleNotificationPress = () => {
     navigation.navigate("NotificationScreen");
@@ -324,10 +344,6 @@ const ShopScreen = ({ navigation }) => {
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
         return <ActivityIndicator style={styles.loader} size="large" color={colors.accent}/>
-    }
-
-    if (error) {
-        return <View style={styles.errorContainer}><Text style={styles.errorText}>{error}</Text></View>
     }
 
       return (
@@ -444,6 +460,29 @@ const ShopScreen = ({ navigation }) => {
         onSelectSort={handleSelectSort}
         currentSortOption={sortOption}
         sortOptions={sortOptions}
+      />
+
+      <ActionModal
+        isVisible={isErrorModalVisible}
+        onClose={() => setErrorModalVisible(false)}
+        title="Connection Error"
+        message={error || "An unexpected error occurred."}
+        buttons={[
+          {
+            text: "Close",
+            style: "secondary",
+            onPress: () => setErrorModalVisible(false),
+          },
+          {
+            text: "Try Again",
+            style: "primary",
+            color: colors.alertPositive,
+            onPress: () => {
+              setErrorModalVisible(false);
+              fetchData();
+            },
+          },
+        ]}
       />
     </SafeAreaView>
   );
