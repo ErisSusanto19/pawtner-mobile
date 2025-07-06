@@ -6,27 +6,30 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-import { apiGetMyPets, apiAddPet } from "../services/api"; // <-- IMPORT apiAddPet
+import { apiGetMyPets, apiAddPet } from "../services/api";
 
 const PetContext = createContext();
 
 export const PetProvider = ({ children }) => {
   const { user, token } = useAuth();
-  const [pets, setPets] = useState([]); // <-- Initialized as an empty array
+  const [pets, setPets] = useState({ content: [] }); // Initialize with the expected object structure
   const [isLoading, setIsLoading] = useState(false);
 
   const fetchPetsForUser = useCallback(async (userId, authToken) => {
     if (!userId || !authToken) {
-      setPets([]);
+      setPets({ content: [] });
       return;
     }
     setIsLoading(true);
     try {
       const userPets = await apiGetMyPets(authToken);
-      setPets(userPets || []);
+      // Ensure the state is always an object with a 'content' array
+      setPets(
+        userPets && Array.isArray(userPets.content) ? userPets : { content: [] }
+      );
     } catch (error) {
       console.error("Failed to fetch pets:", error);
-      setPets([]);
+      setPets({ content: [] });
     } finally {
       setIsLoading(false);
     }
@@ -36,7 +39,7 @@ export const PetProvider = ({ children }) => {
     if (user?.id && token) {
       fetchPetsForUser(user.id, token);
     } else {
-      setPets([]);
+      setPets({ content: [] });
     }
   }, [user, token, fetchPetsForUser]);
 
@@ -45,7 +48,6 @@ export const PetProvider = ({ children }) => {
     return null;
   };
 
-  // THE FIX IS HERE: Replace the old function with this real one.
   const addPet = async (newPetData) => {
     if (!token) {
       console.error("No token available to add pet.");
@@ -54,8 +56,16 @@ export const PetProvider = ({ children }) => {
 
     try {
       const addedPet = await apiAddPet(newPetData, token);
-      // Add the new pet returned from the server to our local state
-      setPets((currentPets) => [...currentPets, addedPet]);
+
+      setPets((currentPetsState) => {
+        const newState = { ...currentPetsState };
+        const currentContent = Array.isArray(newState.content)
+          ? newState.content
+          : [];
+        newState.content = [...currentContent, addedPet];
+        return newState;
+      });
+
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
