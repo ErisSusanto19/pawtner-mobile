@@ -12,7 +12,12 @@ const AuthNavigator = () => {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
-      <Stack.Screen name="VerifyCode" component={VerifyCodeScreen} />
+      <Stack.Screen
+        name="VerifyCode"
+        getComponent={() =>
+          require("../screens/Verification/VerifyCodeScreen").default
+        }
+      />
     </Stack.Navigator>
   );
 };

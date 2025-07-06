@@ -1,77 +1,119 @@
-const API_BASE_URL = "https://your-backend-api.com/api"; // Replace this with your actual backend URL later
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL + "/api";
 
-// --- MOCK DATABASE (to be replaced by real API calls) ---
-const MOCK_USER_DB = {
-  "d9b7a428-9d48-4e8c-a128-2c49a1d417a5": {
-    id: "d9b7a428-9d48-4e8c-a128-2c49a1d417a5",
-    email: "user@email.com",
-    password: "password123",
-    name: "Olivia Bennett",
-    phone_number: "555-123-4567",
-    address: "123 Maple Street, Anytown",
-    image_url: null,
-    is_verified: true,
-  },
-};
-// --- END MOCK DATABASE ---
-
-const simulateNetworkDelay = (ms = 500) =>
-  new Promise((res) => setTimeout(res, ms));
-
-// --- Auth Service ---
-export const apiLogin = async (email, password) => {
-  await simulateNetworkDelay();
-  const foundUser = Object.values(MOCK_USER_DB).find(
-    (u) => u.email.toLowerCase() === email.toLowerCase()
-  );
-
-  if (foundUser && foundUser.password === password) {
-    if (!foundUser.is_verified) {
-      throw new Error("unverified");
+const handleApiResponse = async (response) => {
+    // Check if the response is successful, but there's no content to parse
+    if (response.status === 204) {
+        return; 
     }
-    return foundUser;
-  } else {
-    throw new Error("Invalid email or password.");
-  }
+
+    const text = await response.text();
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        // This catches HTML responses (like ngrok page or server error pages)
+        throw new Error(`The server returned an invalid response. Status: ${response.status}`);
+    }
+
+    if (!response.ok) {
+        const error = new Error(data.message || 'An unknown server error occurred.');
+        error.status = response.status;
+        error.data = data;
+        throw error;
+    }
+
+    return data.data; // Return the "data" property from the CommonResponse
+};
+
+
+export const apiLogin = async (email, password) => {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+    });
+
+    const text = await response.text();
+    let json;
+    try {
+        json = JSON.parse(text);
+    } catch (e) {
+        throw new Error("Could not connect to the server. Please check the ngrok tunnel status.");
+    }
+    
+    if (!response.ok) {
+        const error = new Error(json.message || `HTTP error! status: ${response.status}`);
+        error.status = response.status;
+        error.data = json;
+        throw error;
+    }
+
+    return json.data;
 };
 
 export const apiRegister = async (userData) => {
-  await simulateNetworkDelay();
-  const existingUser = Object.values(MOCK_USER_DB).find(
-    (u) => u.email.toLowerCase() === userData.email.toLowerCase()
-  );
-  if (existingUser) {
-    throw new Error("User with this email already exists.");
-  }
-  const newUser = {
-    id: `uuid-${Date.now()}`,
-    ...userData,
-    is_verified: false,
-    image_url: null,
-  };
-  MOCK_USER_DB[newUser.id] = newUser;
-  return newUser;
+    const response = await fetch(`${API_BASE_URL}/auth/register/customer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            email: userData.email,
+            phoneNumber: userData.phone_number,
+            password: userData.password,
+            name: userData.name,
+            address: userData.address || ""
+        }),
+    });
+    // For register, we need the full response including status
+    const json = await response.json();
+    if (!response.ok) {
+        throw new Error(json.message || 'Registration failed');
+    }
+    return json;
+};
+
+export const apiVerifyCode = async (email, verificationCode) => {
+    const response = await fetch(`${API_BASE_URL}/auth/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, verificationCode }),
+    });
+    return handleApiResponse(response);
+};
+
+export const apiResendVerification = async (email) => {
+    const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+    });
+    return handleApiResponse(response);
+};
+
+export const apiForgotPassword = async (email) => {
+    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+    });
+    return handleApiResponse(response);
 };
 
 export const apiChangePassword = async (
   userId,
   currentPassword,
-  newPassword
+  newPassword,
+  token
 ) => {
-  await simulateNetworkDelay();
-  const user = MOCK_USER_DB[userId];
-  if (!user || user.password !== currentPassword) {
+  console.warn("apiChangePassword is not implemented against a real backend endpoint yet.");
+  await new Promise(res => setTimeout(res, 500));
+  if (currentPassword !== 'password123') {
     throw new Error("Your current password is not correct.");
   }
-  user.password = newPassword;
   return { success: true };
 };
 
-export const apiUpdateUserProfile = async (userId, updatedData) => {
-  await simulateNetworkDelay();
-  if (MOCK_USER_DB[userId]) {
-    MOCK_USER_DB[userId] = { ...MOCK_USER_DB[userId], ...updatedData };
-    return MOCK_USER_DB[userId];
-  }
-  throw new Error("User not found.");
+export const apiUpdateUserProfile = async (userId, updatedData, token) => {
+  console.warn("apiUpdateUserProfile is not implemented against a real backend endpoint yet.");
+  await new Promise(res => setTimeout(res, 500));
+  return { ...updatedData };
 };
