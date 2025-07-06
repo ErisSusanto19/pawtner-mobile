@@ -99,21 +99,31 @@ export const apiForgotPassword = async (email) => {
 };
 
 export const apiChangePassword = async (
-  userId,
-  currentPassword,
-  newPassword,
-  token
-) => {
-  console.warn("apiChangePassword is not implemented against a real backend endpoint yet.");
-  await new Promise(res => setTimeout(res, 500));
-  if (currentPassword !== 'password123') {
-    throw new Error("Your current password is not correct.");
-  }
-  return { success: true };
+    userId,
+    currentPassword,
+    newPassword,
+    token
+    ) => {
+    console.warn("apiChangePassword is not implemented against a real backend endpoint yet.");
+    await new Promise(res => setTimeout(res, 500));
+    if (currentPassword !== 'password123') {
+        throw new Error("Your current password is not correct.");
+    }
+    return { success: true };
+    };
+
+    export const apiUpdateUserProfile = async (userId, updatedData, token) => {
+    console.warn("apiUpdateUserProfile is not implemented against a real backend endpoint yet.");
+    await new Promise(res => setTimeout(res, 500));
+    return { ...updatedData };
 };
 
-export const apiUpdateUserProfile = async (userId, updatedData, token) => {
-  console.warn("apiUpdateUserProfile is not implemented against a real backend endpoint yet.");
-  await new Promise(res => setTimeout(res, 500));
-  return { ...updatedData };
-};
+export const apiGetAllProducts = async () => {
+    const response = await fetch(`${API_BASE_URL}/products`);
+    return handleApiResponse(response);
+}
+
+export const apiGetAllServices = async () => {
+    const response = await fetch(`${API_BASE_URL}/services`);
+    return handleApiResponse(response)
+}
