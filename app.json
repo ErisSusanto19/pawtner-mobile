@@ -1,27 +1,33 @@
 {
   "expo": {
-    "name": "",
+    "name": "pawtner-mobile",
     "slug": "pawtner-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "assets/pawtner-logo.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
       "image": "assets/pawtner-logo.png",
       "resizeMode": "contain"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Pawtner needs access to your camera so you can take a profile picture for your pet."
+      }
     },
     "android": {
-      "adaptiveIcon": {},
-      "edgeToEdgeEnabled": true
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {},
-    "plugins": [
-      "expo-font",
-      "expo-secure-store"
-    ]
+    "plugins": ["expo-font", "expo-secure-store", "expo-image-picker"]
   }
 }

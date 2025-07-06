@@ -1,129 +1,212 @@
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL + "/api";
 
 const handleApiResponse = async (response) => {
-    // Check if the response is successful, but there's no content to parse
-    if (response.status === 204) {
-        return; 
-    }
+  if (response.status === 204) {
+    return;
+  }
 
-    const text = await response.text();
-    let data;
-    try {
-        data = JSON.parse(text);
-    } catch (e) {
-        // This catches HTML responses (like ngrok page or server error pages)
-        throw new Error(`The server returned an invalid response. Status: ${response.status}`);
-    }
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error(
+      `The server returned an invalid response. Status: ${response.status}`
+    );
+  }
 
-    if (!response.ok) {
-        const error = new Error(data.message || 'An unknown server error occurred.');
-        error.status = response.status;
-        error.data = data;
-        throw error;
-    }
+  if (!response.ok) {
+    const error = new Error(
+      data.message || "An unknown server error occurred."
+    );
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
 
-    return data.data; // Return the "data" property from the CommonResponse
+  return data.data;
 };
 
-
+// ... keep all other functions the same ...
 export const apiLogin = async (email, password) => {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-    });
+  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-    const text = await response.text();
-    let json;
-    try {
-        json = JSON.parse(text);
-    } catch (e) {
-        throw new Error("Could not connect to the server. Please check the ngrok tunnel status.");
-    }
-    
-    if (!response.ok) {
-        const error = new Error(json.message || `HTTP error! status: ${response.status}`);
-        error.status = response.status;
-        error.data = json;
-        throw error;
-    }
+  const text = await response.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new Error(
+      "Could not connect to the server. Please check the ngrok tunnel status."
+    );
+  }
 
-    return json.data;
+  if (!response.ok) {
+    const error = new Error(
+      json.message || `HTTP error! status: ${response.status}`
+    );
+    error.status = response.status;
+    error.data = json;
+    throw error;
+  }
+
+  return json.data;
 };
 
 export const apiRegister = async (userData) => {
-    const response = await fetch(`${API_BASE_URL}/auth/register/customer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            email: userData.email,
-            phoneNumber: userData.phone_number,
-            password: userData.password,
-            name: userData.name,
-            address: userData.address || ""
-        }),
-    });
-    // For register, we need the full response including status
-    const json = await response.json();
-    if (!response.ok) {
-        throw new Error(json.message || 'Registration failed');
-    }
-    return json;
+  const response = await fetch(`${API_BASE_URL}/auth/register/customer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: userData.email,
+      phoneNumber: userData.phone_number,
+      password: userData.password,
+      name: userData.name,
+      address: userData.address || "",
+    }),
+  });
+  const json = await response.json();
+  if (!response.ok) {
+    throw new Error(json.message || "Registration failed");
+  }
+  return json;
 };
 
 export const apiVerifyCode = async (email, verificationCode) => {
-    const response = await fetch(`${API_BASE_URL}/auth/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, verificationCode }),
-    });
-    return handleApiResponse(response);
+  const response = await fetch(`${API_BASE_URL}/auth/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, verificationCode }),
+  });
+  return handleApiResponse(response);
 };
 
 export const apiResendVerification = async (email) => {
-    const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-    });
-    return handleApiResponse(response);
+  const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  return handleApiResponse(response);
 };
 
 export const apiForgotPassword = async (email) => {
-    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-    });
-    return handleApiResponse(response);
+  const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  return handleApiResponse(response);
 };
 
 export const apiChangePassword = async (
-    userId,
-    currentPassword,
-    newPassword,
-    token
-    ) => {
-    console.warn("apiChangePassword is not implemented against a real backend endpoint yet.");
-    await new Promise(res => setTimeout(res, 500));
-    if (currentPassword !== 'password123') {
-        throw new Error("Your current password is not correct.");
-    }
-    return { success: true };
-    };
-
-    export const apiUpdateUserProfile = async (userId, updatedData, token) => {
-    console.warn("apiUpdateUserProfile is not implemented against a real backend endpoint yet.");
-    await new Promise(res => setTimeout(res, 500));
-    return { ...updatedData };
+  userId,
+  currentPassword,
+  newPassword,
+  token
+) => {
+  console.warn(
+    "apiChangePassword is not implemented against a real backend endpoint yet."
+  );
+  await new Promise((res) => setTimeout(res, 500));
+  if (currentPassword !== "password123") {
+    throw new Error("Your current password is not correct.");
+  }
+  return { success: true };
 };
 
-export const apiGetAllProducts = async () => {
-    const response = await fetch(`${API_BASE_URL}/products`);
-    return handleApiResponse(response);
-}
+export const apiUpdateUserProfile = async (userId, updatedData, token) => {
+  console.warn(
+    "apiUpdateUserProfile is not implemented against a real backend endpoint yet."
+  );
+  await new Promise((res) => setTimeout(res, 500));
+  return { ...updatedData };
+};
 
-export const apiGetAllServices = async () => {
-    const response = await fetch(`${API_BASE_URL}/services`);
-    return handleApiResponse(response)
-}
+export const apiGetMyPets = async (token) => {
+  const response = await fetch(`${API_BASE_URL}/pets`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
+};
+
+// [THE FINAL FIX] This helper now correctly types the JSON part
+const createPetFormData = (petData) => {
+  const formData = new FormData();
+
+  const petJson = {
+    name: petData.name,
+    species: petData.species,
+    breed: petData.breed || "",
+    age: parseInt(petData.age, 10) || 0,
+    notes: petData.notes || "",
+    gender: petData.gender,
+  };
+
+  // The key fix: Append the JSON as a string, but inside an object that specifies its type.
+  // This is a known workaround for React Native's FormData polyfill to send the correct headers.
+  formData.append("pet", {
+    string: JSON.stringify(petJson),
+    type: "application/json",
+    name: "pet", // Adding a name helps some backends
+  });
+
+  // Append the image part only if it exists
+  if (petData.imageUri) {
+    const uri = petData.imageUri;
+    const fileType = uri.split(".").pop();
+    const fileName = `photo.${fileType}`;
+
+    formData.append("image", {
+      uri,
+      name: fileName,
+      type: `image/${fileType}`,
+    });
+  }
+
+  return formData;
+};
+
+export const apiAddPet = async (petData, token) => {
+  const formData = createPetFormData(petData);
+
+  const response = await fetch(`${API_BASE_URL}/pets`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  return await handleApiResponse(response);
+};
+
+export const apiUpdatePet = async (petId, petData, token) => {
+  const formData = createPetFormData(petData);
+
+  const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  return await handleApiResponse(response);
+};
+
+export const apiDeletePet = async (petId, token) => {
+  const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return handleApiResponse(response);
+};

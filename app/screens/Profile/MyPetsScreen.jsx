@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Alert, // [NEW] Import Alert
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -18,8 +19,8 @@ import { usePets } from "../../context/PetContext";
 const PetItem = ({ pet, onPress }) => (
   <TouchableOpacity style={styles.petItemContainer} onPress={onPress}>
     <View style={styles.petImageContainer}>
-      {pet.image_url ? (
-        <Image source={{ uri: pet.image_url }} style={styles.petImage} />
+      {pet.imageUrl ? (
+        <Image source={{ uri: pet.imageUrl }} style={styles.petImage} />
       ) : (
         <Icon name="paw" size={40} color={colors.textSecondary} />
       )}
@@ -36,20 +37,50 @@ const PetItem = ({ pet, onPress }) => (
 
 const MyPetScreen = () => {
   const navigation = useNavigation();
-  const { pets, isLoading } = usePets();
+  // [MODIFIED] Destructure deletePet from usePets
+  const { pets, isLoading, deletePet } = usePets();
+  const petList = pets?.content || [];
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
 
   const handlePetPress = (pet) => {
-    const fullPetDetails = { ...pet, birthDate: pet.birth_date };
-    setSelectedPet(fullPetDetails);
+    setSelectedPet(pet);
     setModalVisible(true);
   };
 
   const handleCloseModal = () => {
     setModalVisible(false);
     setSelectedPet(null);
+  };
+
+  // [NEW] Handle Edit action
+  const handleEdit = () => {
+    if (!selectedPet) return;
+    handleCloseModal();
+    // Navigate to the AddPetScreen, passing the pet data to enter 'edit' mode
+    navigation.navigate("AddPet", { petToEdit: selectedPet });
+  };
+
+  // [NEW] Handle Delete action
+  const handleDelete = () => {
+    if (!selectedPet) return;
+
+    Alert.alert(
+      "Delete Pet",
+      `Are you sure you want to delete ${selectedPet.name}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            handleCloseModal();
+            await deletePet(selectedPet.id);
+          },
+        },
+      ]
+    );
   };
 
   const renderEmptyState = () => (
@@ -72,11 +103,11 @@ const MyPetScreen = () => {
     }
     return (
       <FlatList
-        data={pets}
+        data={petList}
         renderItem={({ item }) => (
           <PetItem pet={item} onPress={() => handlePetPress(item)} />
         )}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
       />
@@ -103,10 +134,13 @@ const MyPetScreen = () => {
 
       {renderContent()}
 
+      {/* [MODIFIED] Pass action handlers to the modal */}
       <PetDetailsModal
         visible={isModalVisible}
         onClose={handleCloseModal}
         pet={selectedPet}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
       />
     </SafeAreaView>
   );
@@ -124,22 +158,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     backgroundColor: colors.appBackground,
-    // borderBottomWidth: 1,
-    // borderBottomColor: colors.inputBorder,
   },
   headerTitle: {
     fontSize: 22,
     fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
   },
-  //   headerButton: {
-  //     width: 44,
-  //     height: 44,
-  //     borderRadius: 22,
-  //     backgroundColor: colors.buttonSecondaryBg,
-  //     justifyContent: "center",
-  //     alignItems: "center",
-  //   },
+  headerButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.buttonSecondaryBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -185,6 +217,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Nunito_400Regular",
     color: colors.textSecondary,
+    textTransform: "capitalize",
   },
   emptyContainer: {
     flex: 1,

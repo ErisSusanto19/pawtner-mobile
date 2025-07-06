@@ -9,21 +9,29 @@ import {
   ScrollView,
   Alert,
   Image,
+  ActivityIndicator,
+  Linking,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
 import { usePets } from "../../context/PetContext";
 
-const AddPetScreen = ({ navigation }) => {
-  const { addPet } = usePets();
+const AddPetScreen = ({ navigation, route }) => {
+  const { addPet, updatePet } = usePets();
+  const petToEdit = route.params?.petToEdit;
+  const isEditing = !!petToEdit;
 
-  const [localImage, setLocalImage] = useState(null);
-  const [name, setName] = useState("");
-  const [species, setSpecies] = useState("");
-  const [breed, setBreed] = useState("");
-  const [gender, setGender] = useState(null);
-  const [birth_date, setBirthDate] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [localImageUri, setLocalImageUri] = useState(
+    petToEdit?.imageUrl || null
+  );
+  const [name, setName] = useState(petToEdit?.name || "");
+  const [species, setSpecies] = useState(petToEdit?.species || "");
+  const [breed, setBreed] = useState(petToEdit?.breed || "");
+  const [age, setAge] = useState(petToEdit?.age?.toString() || "");
+  const [gender, setGender] = useState(petToEdit?.gender || "MALE");
+  const [notes, setNotes] = useState(petToEdit?.notes || "");
   const [errors, setErrors] = useState({});
   const [focusedInput, setFocusedInput] = useState(null);
 
@@ -31,98 +39,102 @@ const AddPetScreen = ({ navigation }) => {
     const newErrors = {};
     if (!name.trim()) newErrors.name = "Pet name is required.";
     if (!species.trim()) newErrors.species = "Species is required.";
+    if (!breed.trim()) newErrors.breed = "Breed is required.";
+    if (!gender) newErrors.gender = "Please select a gender.";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
-    const newPetData = {
+    setIsLoading(true);
+
+    const petData = {
       name,
       species,
       breed,
+      age,
       gender,
-      birth_date,
-      image_url: localImage,
+      notes,
+      imageUri: localImageUri,
     };
-    addPet(newPetData);
-    navigation.goBack();
+
+    const result = isEditing
+      ? await updatePet(petToEdit.id, petData)
+      : await addPet(petData);
+
+    setIsLoading(false);
+
+    if (result.success) {
+      navigation.goBack();
+    } else {
+      Alert.alert(
+        isEditing ? "Failed to Update Pet" : "Failed to Add Pet",
+        result.error || "An unknown error occurred."
+      );
+    }
   };
 
-  const handleChoosePhoto = () => {
-    Alert.alert("Add Pet Photo", "Choose a source", [
-      { text: "Open Camera", onPress: openCamera },
-      { text: "Open Gallery", onPress: openGallery },
-      { text: "Cancel", style: "cancel" },
-    ]);
-  };
-
-  const openCamera = async () => {
+  // [MODIFIED] - This function now ONLY handles the camera.
+  const handleTakePhoto = async () => {
+    // 1. Request permission
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+
+    // 2. Handle denial by sending user to settings
     if (permissionResult.granted === false) {
       Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the camera."
+        "Permission Required",
+        "Pawtner needs access to your camera. Please enable it in settings.",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Open Settings", onPress: () => Linking.openSettings() },
+        ]
       );
       return;
     }
+
+    // 3. Launch camera if permission is granted
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
     });
-    if (!result.canceled) {
-      setLocalImage(result.assets[0].uri);
-    }
-  };
 
-  const openGallery = async () => {
-    const permissionResult =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permissionResult.granted === false) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the gallery."
-      );
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
     if (!result.canceled) {
-      setLocalImage(result.assets[0].uri);
+      setLocalImageUri(result.assets[0].uri);
     }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Icon name="close" size={28} color={colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Add New Pet</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <TouchableOpacity onPress={handleSave}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Icon name="close" size={28} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>
+          {isEditing ? "Edit Pet" : "Add New Pet"}
+        </Text>
+        <TouchableOpacity onPress={handleSave} disabled={isLoading}>
+          {isLoading ? (
+            <ActivityIndicator color={colors.textPrimary} />
+          ) : (
             <Icon name="checkmark" size={28} color={colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
+          )}
+        </TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
+          {/* [MODIFIED] The onPress now directly calls handleTakePhoto */}
           <TouchableOpacity
             style={styles.imageUploaderContainer}
-            onPress={handleChoosePhoto}
+            onPress={handleTakePhoto}
           >
             <View style={styles.imagePlaceholder}>
-              {localImage ? (
-                <Image source={{ uri: localImage }} style={styles.petImage} />
+              {localImageUri ? (
+                <Image
+                  source={{ uri: localImageUri }}
+                  style={styles.petImage}
+                />
               ) : (
                 <Icon name="paw" size={60} color={colors.textSecondary} />
               )}
@@ -150,6 +162,48 @@ const AddPetScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
+            <Text style={styles.label}>Gender *</Text>
+            <View style={styles.genderContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.genderButton,
+                  gender === "MALE" && styles.genderButtonSelected,
+                ]}
+                onPress={() => setGender("MALE")}
+              >
+                <Text
+                  style={[
+                    styles.genderButtonText,
+                    gender === "MALE" && styles.genderButtonTextSelected,
+                  ]}
+                >
+                  Male
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.genderButton,
+                  gender === "FEMALE" && styles.genderButtonSelected,
+                  { marginLeft: 10 },
+                ]}
+                onPress={() => setGender("FEMALE")}
+              >
+                <Text
+                  style={[
+                    styles.genderButtonText,
+                    gender === "FEMALE" && styles.genderButtonTextSelected,
+                  ]}
+                >
+                  Female
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {errors.gender && (
+              <Text style={styles.errorText}>{errors.gender}</Text>
+            )}
+          </View>
+
+          <View style={styles.inputGroup}>
             <TextInput
               placeholder="Species *"
               placeholderTextColor={colors.textSecondary}
@@ -170,69 +224,53 @@ const AddPetScreen = ({ navigation }) => {
 
           <View style={styles.inputGroup}>
             <TextInput
-              placeholder="Breed"
+              placeholder="Breed *"
               placeholderTextColor={colors.textSecondary}
               style={[
                 styles.input,
                 focusedInput === "breed" && styles.inputFocused,
+                errors.breed && styles.inputError,
               ]}
               value={breed}
               onChangeText={setBreed}
               onFocus={() => setFocusedInput("breed")}
               onBlur={() => setFocusedInput(null)}
             />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Gender</Text>
-            <View style={styles.genderContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.genderButton,
-                  gender === "Male" && styles.genderButtonActive,
-                ]}
-                onPress={() => setGender("Male")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "Male" && styles.genderButtonTextActive,
-                  ]}
-                >
-                  Male
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.genderButton,
-                  gender === "Female" && styles.genderButtonActive,
-                ]}
-                onPress={() => setGender("Female")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "Female" && styles.genderButtonTextActive,
-                  ]}
-                >
-                  Female
-                </Text>
-              </TouchableOpacity>
-            </View>
+            {errors.breed && (
+              <Text style={styles.errorText}>{errors.breed}</Text>
+            )}
           </View>
 
           <View style={styles.inputGroup}>
             <TextInput
-              placeholder="Birth Date (YYYY-MM-DD)"
+              placeholder="Age (e.g., 5)"
               placeholderTextColor={colors.textSecondary}
               style={[
                 styles.input,
-                focusedInput === "birthDate" && styles.inputFocused,
+                focusedInput === "age" && styles.inputFocused,
               ]}
-              value={birth_date}
-              onChangeText={setBirthDate}
-              onFocus={() => setFocusedInput("birthDate")}
+              value={age}
+              onChangeText={setAge}
+              onFocus={() => setFocusedInput("age")}
               onBlur={() => setFocusedInput(null)}
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <TextInput
+              placeholder="Notes (e.g., Loves to play fetch)"
+              placeholderTextColor={colors.textSecondary}
+              style={[
+                styles.input,
+                { height: 100, textAlignVertical: "top" },
+                focusedInput === "notes" && styles.inputFocused,
+              ]}
+              value={notes}
+              onChangeText={setNotes}
+              onFocus={() => setFocusedInput("notes")}
+              onBlur={() => setFocusedInput(null)}
+              multiline={true}
             />
           </View>
         </View>
@@ -242,48 +280,23 @@ const AddPetScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.appBackground },
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     height: 60,
     borderBottomWidth: 1,
     borderBottomColor: colors.inputBorder,
-  },
-  headerLeft: {
-    width: 60,
-    alignItems: "flex-start",
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: "center",
-  },
-  headerRight: {
-    width: 60,
-    alignItems: "flex-end",
   },
   headerTitle: {
     fontSize: 18,
     fontFamily: "Besley_600SemiBold",
     color: colors.textPrimary,
   },
-  saveButtonHeaderText: {
-    fontSize: 18,
-    color: colors.accent,
-    fontFamily: "Nunito_700Bold",
-  },
-  container: {
-    paddingHorizontal: 25,
-    paddingBottom: 40,
-  },
-  imageUploaderContainer: {
-    alignItems: "center",
-    marginVertical: 20,
-  },
+  container: { paddingHorizontal: 25, paddingBottom: 40 },
+  imageUploaderContainer: { alignItems: "center", marginVertical: 20 },
   imagePlaceholder: {
     width: 120,
     height: 120,
@@ -294,11 +307,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  petImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 60,
-  },
+  petImage: { width: "100%", height: "100%", borderRadius: 60 },
   cameraIconContainer: {
     position: "absolute",
     bottom: 0,
@@ -312,12 +321,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.appBackground,
   },
-  inputGroup: {
-    marginBottom: 16,
-  },
+  inputGroup: { marginBottom: 16 },
   label: {
-    fontSize: 15,
     fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
     color: colors.textPrimary,
     marginBottom: 8,
     paddingLeft: 4,
@@ -332,12 +339,8 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
   },
-  inputFocused: {
-    borderColor: colors.accent,
-  },
-  inputError: {
-    borderColor: colors.alertNegative,
-  },
+  inputFocused: { borderColor: colors.accent },
+  inputError: { borderColor: colors.alertNegative },
   errorText: {
     color: colors.alertNegative,
     fontSize: 13,
@@ -345,32 +348,25 @@ const styles = StyleSheet.create({
     paddingLeft: 4,
     fontFamily: "Nunito_400Regular",
   },
-  genderContainer: {
-    flexDirection: "row",
-    gap: 10,
-  },
+  genderContainer: { flexDirection: "row", justifyContent: "space-between" },
   genderButton: {
     flex: 1,
+    padding: 16,
     borderWidth: 1.5,
     borderColor: colors.inputBorder,
     borderRadius: 8,
-    paddingVertical: 16,
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
   },
-  genderButtonText: {
-    color: colors.textPrimary,
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 15,
-  },
-  genderButtonActive: {
+  genderButtonSelected: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
-  genderButtonTextActive: {
-    color: "#FFFFFF",
-    fontFamily: "Nunito_700Bold",
+  genderButtonText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 15,
+    color: colors.textPrimary,
   },
+  genderButtonTextSelected: { color: "#FFF" },
 });
 
 export default AddPetScreen;
