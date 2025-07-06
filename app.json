@@ -1,27 +1,26 @@
 {
   "expo": {
-    "name": "",
+    "name": "pawtner-mobile",
     "slug": "pawtner-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "assets/pawtner-logo.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
       "image": "assets/pawtner-logo.png",
       "resizeMode": "contain"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Pawtner needs access to your photo library so you can select a profile picture for your pet."
+      }
     },
     "android": {
       "adaptiveIcon": {},
       "edgeToEdgeEnabled": true
     },
     "web": {},
-    "plugins": [
-      "expo-font",
-      "expo-secure-store"
-    ]
+    "plugins": ["expo-font", "expo-secure-store", "expo-image-picker"]
   }
 }
