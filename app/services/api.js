@@ -1,7 +1,6 @@
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL + "/api";
 
 const handleApiResponse = async (response) => {
-  // Check if the response is successful, but there's no content to parse
   if (response.status === 204) {
     return;
   }
@@ -11,7 +10,6 @@ const handleApiResponse = async (response) => {
   try {
     data = JSON.parse(text);
   } catch (e) {
-    // This catches HTML responses (like ngrok page or server error pages)
     throw new Error(
       `The server returned an invalid response. Status: ${response.status}`
     );
@@ -26,9 +24,10 @@ const handleApiResponse = async (response) => {
     throw error;
   }
 
-  return data.data; // Return the "data" property from the CommonResponse
+  return data.data;
 };
 
+// ... keep all other functions the same ...
 export const apiLogin = async (email, password) => {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
@@ -137,34 +136,77 @@ export const apiGetMyPets = async (token) => {
   return await handleApiResponse(response);
 };
 
-export const apiAddPet = async (petData, token) => {
+// [THE FINAL FIX] This helper now correctly types the JSON part
+const createPetFormData = (petData) => {
   const formData = new FormData();
 
-  formData.append("name", petData.name);
-  formData.append("species", petData.species);
-  formData.append("breed", petData.breed || "");
-  formData.append("age", petData.age || "0");
-  formData.append("notes", petData.notes || "");
-  if (petData.image_url) {
-    const uri = petData.image_url;
-    const uriParts = uri.split(".");
-    const fileType = uriParts[uriParts.length - 1];
+  const petJson = {
+    name: petData.name,
+    species: petData.species,
+    breed: petData.breed || "",
+    age: parseInt(petData.age, 10) || 0,
+    notes: petData.notes || "",
+    gender: petData.gender,
+  };
+
+  // The key fix: Append the JSON as a string, but inside an object that specifies its type.
+  // This is a known workaround for React Native's FormData polyfill to send the correct headers.
+  formData.append("pet", {
+    string: JSON.stringify(petJson),
+    type: "application/json",
+    name: "pet", // Adding a name helps some backends
+  });
+
+  // Append the image part only if it exists
+  if (petData.imageUri) {
+    const uri = petData.imageUri;
+    const fileType = uri.split(".").pop();
+    const fileName = `photo.${fileType}`;
 
     formData.append("image", {
       uri,
-      name: `photo.${fileType}`,
+      name: fileName,
       type: `image/${fileType}`,
     });
   }
+
+  return formData;
+};
+
+export const apiAddPet = async (petData, token) => {
+  const formData = createPetFormData(petData);
 
   const response = await fetch(`${API_BASE_URL}/pets`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
-      // 'Content-Type': 'multipart/form-data' is set automatically by fetch
     },
     body: formData,
   });
 
   return await handleApiResponse(response);
+};
+
+export const apiUpdatePet = async (petId, petData, token) => {
+  const formData = createPetFormData(petData);
+
+  const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  return await handleApiResponse(response);
+};
+
+export const apiDeletePet = async (petId, token) => {
+  const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return handleApiResponse(response);
 };

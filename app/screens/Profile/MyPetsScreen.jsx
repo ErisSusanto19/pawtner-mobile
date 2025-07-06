@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Alert, // [NEW] Import Alert
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -36,21 +37,50 @@ const PetItem = ({ pet, onPress }) => (
 
 const MyPetScreen = () => {
   const navigation = useNavigation();
-  const { pets, isLoading } = usePets();
+  // [MODIFIED] Destructure deletePet from usePets
+  const { pets, isLoading, deletePet } = usePets();
   const petList = pets?.content || [];
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
 
   const handlePetPress = (pet) => {
-    const fullPetDetails = { ...pet, birthDate: pet.birth_date };
-    setSelectedPet(fullPetDetails);
+    setSelectedPet(pet);
     setModalVisible(true);
   };
 
   const handleCloseModal = () => {
     setModalVisible(false);
     setSelectedPet(null);
+  };
+
+  // [NEW] Handle Edit action
+  const handleEdit = () => {
+    if (!selectedPet) return;
+    handleCloseModal();
+    // Navigate to the AddPetScreen, passing the pet data to enter 'edit' mode
+    navigation.navigate("AddPet", { petToEdit: selectedPet });
+  };
+
+  // [NEW] Handle Delete action
+  const handleDelete = () => {
+    if (!selectedPet) return;
+
+    Alert.alert(
+      "Delete Pet",
+      `Are you sure you want to delete ${selectedPet.name}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            handleCloseModal();
+            await deletePet(selectedPet.id);
+          },
+        },
+      ]
+    );
   };
 
   const renderEmptyState = () => (
@@ -77,7 +107,7 @@ const MyPetScreen = () => {
         renderItem={({ item }) => (
           <PetItem pet={item} onPress={() => handlePetPress(item)} />
         )}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
       />
@@ -104,10 +134,13 @@ const MyPetScreen = () => {
 
       {renderContent()}
 
+      {/* [MODIFIED] Pass action handlers to the modal */}
       <PetDetailsModal
         visible={isModalVisible}
         onClose={handleCloseModal}
         pet={selectedPet}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
       />
     </SafeAreaView>
   );
@@ -184,6 +217,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Nunito_400Regular",
     color: colors.textSecondary,
+    textTransform: "capitalize",
   },
   emptyContainer: {
     flex: 1,

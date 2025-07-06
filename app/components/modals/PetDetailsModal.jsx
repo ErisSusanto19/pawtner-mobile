@@ -25,7 +25,8 @@ const DetailRow = ({ icon, label, value }) => (
   </View>
 );
 
-const PetDetailsModal = ({ visible, onClose, pet }) => {
+// [MODIFIED] Add onEdit and onDelete props
+const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
   if (!pet) {
     return null;
   }
@@ -37,19 +38,20 @@ const PetDetailsModal = ({ visible, onClose, pet }) => {
       visible={visible}
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
+      <TouchableOpacity
+        style={styles.modalOverlay}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        <TouchableOpacity activeOpacity={1} style={styles.modalContainer}>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
             <Icon name="close-circle" size={32} color={colors.textSecondary} />
           </TouchableOpacity>
 
           <View style={styles.headerSection}>
             <View style={styles.petImageContainer}>
-              {pet.image_url ? (
-                <Image
-                  source={{ uri: pet.image_url }}
-                  style={styles.petImage}
-                />
+              {pet.imageUrl ? (
+                <Image source={{ uri: pet.imageUrl }} style={styles.petImage} />
               ) : (
                 <Icon name="paw" size={60} color={colors.textSecondary} />
               )}
@@ -64,6 +66,7 @@ const PetDetailsModal = ({ visible, onClose, pet }) => {
               label="Breed"
               value={pet.breed}
             />
+            {/* [NEW] Gender row */}
             <DetailRow
               icon="male-female-outline"
               label="Gender"
@@ -71,12 +74,32 @@ const PetDetailsModal = ({ visible, onClose, pet }) => {
             />
             <DetailRow
               icon="calendar-outline"
-              label="Birth Date"
-              value={pet.birthDate}
+              label="Age"
+              value={pet.age ? `${pet.age} years old` : "N/A"}
             />
           </View>
-        </View>
-      </View>
+
+          {/* [NEW] Action Buttons */}
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity style={styles.editButton} onPress={onEdit}>
+              <Icon name="pencil" size={20} color={colors.textPrimary} />
+              <Text style={styles.buttonText}>Edit</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.deleteButton} onPress={onDelete}>
+              <Icon
+                name="trash-outline"
+                size={20}
+                color={colors.alertNegative}
+              />
+              <Text
+                style={[styles.buttonText, { color: colors.alertNegative }]}
+              >
+                Delete
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
     </Modal>
   );
 };
@@ -140,7 +163,8 @@ const styles = StyleSheet.create({
   },
   detailsSection: {
     width: "100%",
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingTop: 24,
     paddingBottom: 12,
   },
   detailRow: {
@@ -166,6 +190,36 @@ const styles = StyleSheet.create({
   detailValue: {
     fontSize: 17,
     fontFamily: "Nunito_700Bold",
+    color: colors.textPrimary,
+    textTransform: "capitalize",
+  },
+  // [NEW] Styles for buttons
+  buttonContainer: {
+    flexDirection: "row",
+    width: "100%",
+    borderTopWidth: 1,
+    borderTopColor: colors.inputBorder,
+  },
+  editButton: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+    borderRightWidth: 1,
+    borderRightColor: colors.inputBorder,
+  },
+  deleteButton: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+  },
+  buttonText: {
+    marginLeft: 8,
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
     color: colors.textPrimary,
   },
 });

@@ -6,13 +6,18 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-import { apiGetMyPets, apiAddPet } from "../services/api";
+import {
+  apiGetMyPets,
+  apiAddPet,
+  apiUpdatePet,
+  apiDeletePet,
+} from "../services/api"; // [MODIFIED] Import new functions
 
 const PetContext = createContext();
 
 export const PetProvider = ({ children }) => {
   const { user, token } = useAuth();
-  const [pets, setPets] = useState({ content: [] }); // Initialize with the expected object structure
+  const [pets, setPets] = useState({ content: [] });
   const [isLoading, setIsLoading] = useState(false);
 
   const fetchPetsForUser = useCallback(async (userId, authToken) => {
@@ -23,7 +28,6 @@ export const PetProvider = ({ children }) => {
     setIsLoading(true);
     try {
       const userPets = await apiGetMyPets(authToken);
-      // Ensure the state is always an object with a 'content' array
       setPets(
         userPets && Array.isArray(userPets.content) ? userPets : { content: [] }
       );
@@ -50,22 +54,15 @@ export const PetProvider = ({ children }) => {
 
   const addPet = async (newPetData) => {
     if (!token) {
-      console.error("No token available to add pet.");
       return { success: false, error: "You must be logged in to add a pet." };
     }
-
     try {
+      // The API returns the full new pet object, including its new ID
       const addedPet = await apiAddPet(newPetData, token);
-
-      setPets((currentPetsState) => {
-        const newState = { ...currentPetsState };
-        const currentContent = Array.isArray(newState.content)
-          ? newState.content
-          : [];
-        newState.content = [...currentContent, addedPet];
-        return newState;
-      });
-
+      setPets((prevState) => ({
+        ...prevState,
+        content: [...(prevState.content || []), addedPet],
+      }));
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
@@ -73,7 +70,58 @@ export const PetProvider = ({ children }) => {
     }
   };
 
-  const value = { pets, addPet, getPrescriptionForPet, isLoading };
+  // [NEW] updatePet function
+  const updatePet = async (petId, updatedPetData) => {
+    if (!token) {
+      return {
+        success: false,
+        error: "You must be logged in to update a pet.",
+      };
+    }
+    try {
+      const updatedPet = await apiUpdatePet(petId, updatedPetData, token);
+      setPets((prevState) => ({
+        ...prevState,
+        content: (prevState.content || []).map((pet) =>
+          pet.id === petId ? updatedPet : pet
+        ),
+      }));
+      return { success: true };
+    } catch (error) {
+      console.error("Failed to update pet:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  // [NEW] deletePet function
+  const deletePet = async (petId) => {
+    if (!token) {
+      return {
+        success: false,
+        error: "You must be logged in to delete a pet.",
+      };
+    }
+    try {
+      await apiDeletePet(petId, token);
+      setPets((prevState) => ({
+        ...prevState,
+        content: (prevState.content || []).filter((pet) => pet.id !== petId),
+      }));
+      return { success: true };
+    } catch (error) {
+      console.error("Failed to delete pet:", error);
+      return { success: false, error: error.message };
+    }
+  };
+
+  const value = {
+    pets,
+    addPet,
+    updatePet,
+    deletePet,
+    getPrescriptionForPet,
+    isLoading,
+  };
 
   return <PetContext.Provider value={value}>{children}</PetContext.Provider>;
 };
