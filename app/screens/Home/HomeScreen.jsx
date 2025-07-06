@@ -15,6 +15,7 @@ import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import EmergencyContactsModal from "../../components/modals/EmergencyCallModal";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
+import { useAuth } from "../../context/AuthContext";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
@@ -220,10 +221,10 @@ const ProductCard = ({ item, onPress }) => (
   </TouchableOpacity>
 );
 
-const HomeScreenHeader = ({ onFindNowPress, navigation }) => (
+const HomeScreenHeader = ({ onFindNowPress, navigation, userName }) => (
   <>
     <View style={styles.greetingContainer}>
-      <Text style={styles.greetingHeader}>Hello, Olivia!</Text>
+      <Text style={styles.greetingHeader}>Hello, {userName || 'Guest'}</Text>
       <Text style={styles.greetingSubheader}>
         Your pet's day just got better.
       </Text>
@@ -271,6 +272,7 @@ export default function HomeScreen({ navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
+  const { user } = useAuth();
 
   const handleNotificationPress = () => {
     navigation.navigate("NotificationScreen");
@@ -337,6 +339,7 @@ export default function HomeScreen({ navigation }) {
           <HomeScreenHeader
             onFindNowPress={handleOpenEmergencyModal}
             navigation={navigation}
+            userName={user?.name}
           />
         }
         showsVerticalScrollIndicator={false}

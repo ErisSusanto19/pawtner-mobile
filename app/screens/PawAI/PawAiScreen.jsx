@@ -31,7 +31,7 @@ const PawAiScreen = () => {
 
   const flatListRef = useRef(null);
   const YOUR_BACKEND_API_URL =
-    "https://ea85-180-248-33-245.ngrok-free.app/api/ai/chat";
+    "https://b42d-180-248-33-245.ngrok-free.app/api/ai/chat";
 
   const handleSend = async () => {
     if (input.trim().length === 0) return;
