@@ -193,7 +193,7 @@ const ProductCard = ({ item, onPress }) => (
       <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">
         {item.name}
       </Text>
-      <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+      <Text style={styles.cardPrice}>${(item.price || 0).toFixed(2)}</Text>
     </View>
   </TouchableOpacity>
 );
@@ -218,6 +218,8 @@ const ShopScreen = ({ navigation }) => {
       setIsLoading(true);
     }
     setError(null);
+    setErrorModalVisible(false);
+
     try {
       const [productsResponse, servicesResponse] = await Promise.all([
         apiGetAllProducts(),
@@ -244,9 +246,9 @@ const ShopScreen = ({ navigation }) => {
     fetchData();
   }, [fetchData]);
 
-  const displayedData = useMemo(() => {
-    // let data = [];
-    // switch (activeFilter) {
+  // const displayedData = useMemo(() => {
+  // let data = [];
+  // switch (activeFilter) {
     //   case "Products":
     //     data = productsData;
     //     break;
@@ -257,18 +259,24 @@ const ShopScreen = ({ navigation }) => {
     //   default:
     //     data = [...productsData, ...servicesData];
     // }
-
+    
+    const displayedData = useMemo(() => {
     let data = [];
+    const normalizedServices = services.map(service => ({
+      ...service,
+      price: service.basePrice, 
+    }));
+
     switch (activeFilter) {
       case "Products":
         data = products;
         break;
       case "Services":
-        data = services;
+        data = normalizedServices;
         break;
       case "All":
       default:
-        data = [...products, ...services];
+        data = [...products, ...normalizedServices];
     }
 
     let filteredData = data;

@@ -13,9 +13,7 @@ import { colors } from "../../constants/colors";
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;
-
   const handleBackPress = () => navigation.goBack();
-
   const handleBooking = () => {
     navigation.navigate("BookService", { service });
   };
@@ -31,6 +29,14 @@ const ServiceDetailScreen = ({ route, navigation }) => {
     </TouchableOpacity>
   );
 
+  const serviceItem = {
+      ...service,
+      price: service.basePrice || service.price || 0,
+      ratingCount: service.ratingCount || 0,
+      rating: service.rating || 0,
+      icon: service.icon || 'star'
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <TopBar
@@ -45,9 +51,9 @@ const ServiceDetailScreen = ({ route, navigation }) => {
         centerComponent={
           <Text style={styles.headerTitle}>Joe&Co. Petshop</Text>
         }
-        rightComponent={<View style={{ width: 40 }} />} // Placeholder for alignment
+        rightComponent={<View style={{ width: 40 }} />}
       />
-      <ItemDetailView item={service} ctaButton={ctaButton} />
+      <ItemDetailView item={serviceItem} ctaButton={ctaButton} />
     </SafeAreaView>
   );
 };
