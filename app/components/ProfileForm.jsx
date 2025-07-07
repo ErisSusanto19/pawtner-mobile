@@ -53,12 +53,11 @@ const ProfileForm = ({
   }, [name, email, password, confirmPassword, touched, isRegistering]);
 
   const handleBlur = (field) => {
-    setFocusedInput(null);
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
   const handleSubmit = () => {
-    const formData = { name, email, address, phone_number: phone };
+    const formData = { name, email, address, phone: phone };
     if (isRegistering) {
       formData.password = password;
     }

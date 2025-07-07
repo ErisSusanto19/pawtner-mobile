@@ -44,6 +44,9 @@ export const AuthProvider = ({ children }) => {
         id: responseData.userId,
         name: responseData.name,
         email: responseData.email,
+        imageUrl: responseData.imageUrl,
+        phone: responseData.phone,
+        address: responseData.address,
       };
       setUser(userData);
       setToken(responseData.token);
@@ -86,6 +89,9 @@ export const AuthProvider = ({ children }) => {
         id: responseData.userId,
         name: responseData.name,
         email: responseData.email,
+        imageUrl: responseData.imageUrl,
+        phone: responseData.phone,
+        address: responseData.address,
       };
       setUser(userData);
       setToken(responseData.token);
@@ -183,12 +189,20 @@ export const AuthProvider = ({ children }) => {
   const updateUserProfile = async (updatedData) => {
     if (!user) return { success: false, error: "No user is logged in." };
     try {
-      const updatedUser = await apiUpdateUserProfile(
+      const updatedUserFromApi = await apiUpdateUserProfile(
         user.id,
         updatedData,
         token
       );
-      setUser((prevUser) => ({ ...prevUser, ...updatedUser }));
+
+      const newUserData = { ...user, ...updatedUserFromApi };
+
+      // Update the state
+      setUser(newUserData);
+
+      // THIS IS THE FIX: Update SecureStore with the new user data
+      await SecureStore.setItemAsync("user_data", JSON.stringify(newUserData));
+
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
