@@ -8,6 +8,7 @@ import {
   FlatList,
   RefreshControl,
   Image,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
@@ -16,135 +17,68 @@ import EmergencyContactsModal from "../../components/modals/EmergencyCallModal";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
+import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
+import { formatRupiah } from "../../utils/formatters";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
 
-const nearbyServicesData = [
-  {
-    id: "s1",
-    type: "service",
-    name: "Full Grooming Session",
-    price: 80.0,
-    icon: "cut",
-    bgColor: colors.alertNegative,
-    rating: 4.8,
-    ratingCount: 512,
-    distance: 2.1,
-    description: "A full-body grooming session to make your pet shine.",
-  },
-  {
-    id: "s2",
-    type: "service",
-    name: "Simple Bath & Brush",
-    price: 50.0,
-    icon: "water",
-    bgColor: colors.buttonSecondaryBg,
-    rating: 4.9,
-    ratingCount: 630,
-    distance: 5.2,
-    description: "A refreshing bath and brush for a clean and happy pet.",
-  },
-  {
-    id: "s6",
-    type: "service",
-    name: "Basic Veterinary Check-up",
-    price: 95.0,
-    icon: "medkit",
-    bgColor: colors.alertPositive,
-    rating: 4.8,
-    ratingCount: 300,
-    distance: 8.5,
-    description: "A routine check-up with a professional veterinarian.",
-  },
-];
+// Helper to map backend data to UI-specific properties like icons and colors
+const mapDataToView = (item) => {
+  const isService = "basePrice" in item;
+  const category = item.category?.toUpperCase() || "DEFAULT";
+  let uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
 
-const featuredProductsData = [
-  {
-    id: "p1",
-    type: "product",
-    name: "Premium Dog Food",
-    price: 29.99,
-    icon: "fast-food-outline",
-    bgColor: colors.alertPositive,
-    rating: 4.9,
-    ratingCount: 600,
-    distance: 5.2,
-    description: "High-quality, nutrient-rich dog food for all breeds.",
-  },
-  {
-    id: "p4",
-    type: "product",
-    name: "Durable Chew Toy",
-    price: 9.99,
-    icon: "tennisball",
-    bgColor: colors.emergencyBackground,
-    rating: 4.5,
-    ratingCount: 410,
-    distance: 2.3,
-    description: "Durable and fun chew toy for dogs.",
-  },
-  {
-    id: "p3",
-    type: "product",
-    name: "Whiskas Cat Food",
-    price: 19.99,
-    icon: "fish",
-    bgColor: colors.alertNegative,
-    rating: 4.9,
-    ratingCount: 850,
-    distance: 8.5,
-    description: "Delicious and nutritious cat food your pet will love.",
-  },
-  {
-    id: "p6",
-    type: "product",
-    name: "Leash & Collar Set",
-    price: 25.99,
-    icon: "walk",
-    bgColor: colors.buttonSecondaryBg,
-    rating: 4.6,
-    ratingCount: 200,
-    distance: 2.1,
-    description: "A stylish and secure leash and collar set for daily walks.",
-  },
-];
+  if (isService) {
+    switch (category) {
+      case "GROOMING":
+        uiProps = { icon: "cut-outline", bgColor: colors.alertNegative };
+        break;
+      case "VETERINARY":
+        uiProps = { icon: "medkit-outline", bgColor: colors.alertPositive };
+        break;
+      case "BATHING":
+        uiProps = { icon: "water-outline", bgColor: colors.buttonSecondaryBg };
+        break;
+      default:
+        uiProps = { icon: "star-outline", bgColor: colors.placeholder };
+        break;
+    }
+    return { ...item, ...uiProps, price: item.basePrice, type: "service" };
+  } else {
+    switch (category) {
+      case "FOOD":
+        uiProps = { icon: "fast-food-outline", bgColor: colors.alertPositive };
+        break;
+      case "TOYS":
+        uiProps = {
+          icon: "tennisball-outline",
+          bgColor: colors.emergencyBackground,
+        };
+        break;
+      case "ACCESSORIES":
+        uiProps = { icon: "walk-outline", bgColor: colors.buttonSecondaryBg };
+        break;
+      default:
+        uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
+        break;
+    }
+    return { ...item, ...uiProps, price: item.price, type: "product" };
+  }
+};
 
-const allItems = [...featuredProductsData, ...nearbyServicesData];
-
-const carouselData = [
-  {
-    id: "c1",
-    targetId: "p1",
-    icon: "fast-food-outline",
-    bgColor: colors.alertPositive,
-  },
-  {
-    id: "c2",
-    targetId: "s2",
-    icon: "water",
-    bgColor: colors.buttonSecondaryBg,
-  },
-  {
-    id: "c3",
-    targetId: "p3",
-    icon: "fish",
-    bgColor: colors.alertNegative,
-  },
-];
-
-const Carousel = ({ navigation }) => {
+const Carousel = ({ navigation, items }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
 
   useEffect(() => {
+    if (items.length === 0) return;
     const interval = setInterval(() => {
-      const nextIndex = (activeIndex + 1) % carouselData.length;
+      const nextIndex = (activeIndex + 1) % items.length;
       flatListRef.current?.scrollToIndex({ animated: true, index: nextIndex });
-      setActiveIndex(nextIndex);
     }, 4000);
     return () => clearInterval(interval);
-  }, [activeIndex]);
+  }, [activeIndex, items.length]);
 
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
     if (viewableItems.length > 0) {
@@ -153,21 +87,28 @@ const Carousel = ({ navigation }) => {
   }).current;
 
   const handlePress = (item) => {
-    const targetItem = allItems.find((i) => i.id === item.targetId);
-    if (!targetItem) return;
-
-    if (targetItem.type === "product") {
-      navigation.navigate("ProductDetailScreen", { product: targetItem });
-    } else if (targetItem.type === "service") {
-      navigation.navigate("ServiceDetailScreen", { service: targetItem });
+    if (item.type === "product") {
+      navigation.navigate("ProductDetailScreen", { product: item });
+    } else if (item.type === "service") {
+      navigation.navigate("ServiceDetailScreen", { service: item });
     }
   };
+
+  if (items.length === 0) {
+    return (
+      <View
+        style={[styles.carouselImage, { backgroundColor: colors.placeholder }]}
+      >
+        <ActivityIndicator color={colors.iconBrown} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.carouselContainer}>
       <FlatList
         ref={flatListRef}
-        data={carouselData}
+        data={items}
         renderItem={({ item }) => (
           <TouchableOpacity
             activeOpacity={0.9}
@@ -185,7 +126,7 @@ const Carousel = ({ navigation }) => {
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       />
       <View style={styles.pagination}>
-        {carouselData.map((_, i) => (
+        {items.map((_, i) => (
           <View
             key={i}
             style={[styles.dot, i === activeIndex ? styles.dotActive : {}]}
@@ -203,7 +144,9 @@ const ServiceCard = ({ item, onPress }) => (
     >
       <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
     </View>
-    <Text style={styles.serviceName}>{item.name}</Text>
+    <Text style={styles.serviceName} numberOfLines={2}>
+      {item.name}
+    </Text>
   </TouchableOpacity>
 );
 
@@ -217,20 +160,26 @@ const ProductCard = ({ item, onPress }) => (
     <Text style={styles.productCardTitle} numberOfLines={1}>
       {item.name}
     </Text>
-    <Text style={styles.productCardPrice}>${item.price.toFixed(2)}</Text>
+    <Text style={styles.productCardPrice}>{formatRupiah(item.price)}</Text>
   </TouchableOpacity>
 );
 
-const HomeScreenHeader = ({ onFindNowPress, navigation, userName }) => (
+const HomeScreenHeader = ({
+  onFindNowPress,
+  navigation,
+  userName,
+  services,
+  carouselItems,
+}) => (
   <>
     <View style={styles.greetingContainer}>
-      <Text style={styles.greetingHeader}>Hello, {userName || 'Guest'}</Text>
+      <Text style={styles.greetingHeader}>Hello, {userName || "Guest"}</Text>
       <Text style={styles.greetingSubheader}>
         Your pet's day just got better.
       </Text>
     </View>
 
-    <Carousel navigation={navigation} />
+    <Carousel navigation={navigation} items={carouselItems} />
 
     <View style={styles.emergencyContainer}>
       <View style={styles.emergencyTexts}>
@@ -248,7 +197,7 @@ const HomeScreenHeader = ({ onFindNowPress, navigation, userName }) => (
     <View style={styles.section}>
       <Text style={styles.sectionHeader}>Nearby Services</Text>
       <FlatList
-        data={nearbyServicesData}
+        data={services}
         renderItem={({ item }) => (
           <ServiceCard
             item={item}
@@ -261,6 +210,7 @@ const HomeScreenHeader = ({ onFindNowPress, navigation, userName }) => (
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 15 }}
+        ListEmptyComponent={<Text>No services found nearby.</Text>}
       />
     </View>
 
@@ -269,33 +219,80 @@ const HomeScreenHeader = ({ onFindNowPress, navigation, userName }) => (
 );
 
 export default function HomeScreen({ navigation }) {
+  const [services, setServices] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [carouselItems, setCarouselItems] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
   const { user } = useAuth();
 
-  const handleNotificationPress = () => {
-    navigation.navigate("NotificationScreen");
-  };
+  const fetchHomeData = useCallback(async () => {
+    try {
+      setError(null);
+      if (!isRefreshing) setIsLoading(true);
 
-  const handleCartPress = () => {
-    navigation.navigate("Cart");
-  };
+      const [productsResponse, servicesResponse] = await Promise.all([
+        apiGetAllProducts(),
+        apiGetAllServices(),
+      ]);
 
-  const handleOpenEmergencyModal = () => {
-    setEmergencyModalVisible(true);
-  };
+      const mappedProducts = (productsResponse.content || []).map(
+        mapDataToView
+      );
+      const mappedServices = (servicesResponse.content || []).map(
+        mapDataToView
+      );
 
-  const handleCloseEmergencyModal = () => {
-    setEmergencyModalVisible(false);
-  };
+      setProducts(mappedProducts);
+      setServices(mappedServices);
 
-  const onRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    setTimeout(() => {
+      // Create carousel items from fetched data (e.g., first 3 items)
+      setCarouselItems([...mappedProducts, ...mappedServices].slice(0, 3));
+    } catch (e) {
+      setError(e.message || "Failed to load data.");
+    } finally {
+      setIsLoading(false);
       setIsRefreshing(false);
-    }, 2000);
+    }
+  }, [isRefreshing]);
+
+  useEffect(() => {
+    fetchHomeData();
   }, []);
+
+  const onRefresh = () => {
+    setIsRefreshing(true);
+    fetchHomeData();
+  };
+
+  const handleNotificationPress = () =>
+    navigation.navigate("NotificationScreen");
+  const handleCartPress = () => navigation.navigate("Cart");
+  const handleOpenEmergencyModal = () => setEmergencyModalVisible(true);
+  const handleCloseEmergencyModal = () => setEmergencyModalVisible(false);
+
+  if (isLoading && !isRefreshing) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color={colors.accent} />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={fetchHomeData}>
+          <Text style={styles.retryButtonText}>Try Again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -324,7 +321,7 @@ export default function HomeScreen({ navigation }) {
       />
 
       <FlatList
-        data={featuredProductsData}
+        data={products}
         renderItem={({ item }) => (
           <ProductCard
             item={item}
@@ -340,7 +337,14 @@ export default function HomeScreen({ navigation }) {
             onFindNowPress={handleOpenEmergencyModal}
             navigation={navigation}
             userName={user?.name}
+            services={services}
+            carouselItems={carouselItems}
           />
+        }
+        ListEmptyComponent={
+          <Text style={styles.emptyListText}>
+            No products available right now.
+          </Text>
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContentContainer}
@@ -368,6 +372,30 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
     marginTop: 30,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  errorText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.alertNegative,
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    borderRadius: 20,
+  },
+  retryButtonText: {
+    color: "white",
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
   },
   logo: {
     width: 127,
@@ -529,5 +557,12 @@ const styles = StyleSheet.create({
   },
   columnWrapper: {
     justifyContent: "space-between",
+  },
+  emptyListText: {
+    textAlign: "center",
+    fontFamily: "Nunito_400Regular",
+    color: colors.textSecondary,
+    marginTop: 20,
+    fontStyle: "italic",
   },
 });

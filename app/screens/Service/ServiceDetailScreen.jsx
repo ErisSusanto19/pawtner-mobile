@@ -7,10 +7,9 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import TopBar from "../../components/TopBar/TopBar";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar"; // Import headerTitleStyle
 import ItemDetailView from "../../components/ItemDetailView";
 import { colors } from "../../constants/colors";
-import { formatRupiah } from "../../utils/formatters";
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;
@@ -31,11 +30,11 @@ const ServiceDetailScreen = ({ route, navigation }) => {
   );
 
   const serviceItem = {
-      ...service,
-      price: service.basePrice || service.price || 0,
-      ratingCount: service.ratingCount || 0,
-      rating: service.rating || 0,
-      icon: service.icon || 'star'
+    ...service,
+    price: service.basePrice || service.price || 0,
+    ratingCount: service.ratingCount || 0,
+    rating: service.rating || 0,
+    icon: service.icon || "star",
   };
 
   return (
@@ -50,7 +49,9 @@ const ServiceDetailScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         }
         centerComponent={
-          <Text style={styles.headerTitle}>Joe&Co. Petshop</Text>
+          <Text style={headerTitleStyle} numberOfLines={1}>
+            {service.business?.name || "Service"}
+          </Text>
         }
         rightComponent={<View style={{ width: 40 }} />}
       />
@@ -68,11 +69,6 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: "center",
     alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textBrown,
   },
   ctaButton: {
     flexDirection: "row",

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -6,57 +6,96 @@ import {
   StyleSheet,
   TouchableOpacity,
   Pressable,
+  Animated,
+  Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 
 const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 60,
+        friction: 7,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(scaleAnim, {
+        toValue: 0.9,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(opacityAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isVisible]);
+
   return (
     <Modal
-      animationType="fade"
+      animationType="none" // We handle animation manually
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
-          <View style={styles.buttonContainer}>
-            {buttons.map((button, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.button,
-                  button.style === "primary"
-                    ? { backgroundColor: button.color || colors.alertPositive }
-                    : styles.secondaryButton,
-                ]}
-                onPress={button.onPress}
-              >
-                <Text
+      <Animated.View style={[styles.overlay, { opacity: opacityAnim }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Animated.View
+          style={[styles.modalContainer, { transform: [{ scale: scaleAnim }] }]}
+        >
+          <Pressable>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.message}>{message}</Text>
+            <View style={styles.buttonContainer}>
+              {buttons.map((button, index) => (
+                <TouchableOpacity
+                  key={index}
                   style={[
-                    styles.buttonText,
+                    styles.button,
                     button.style === "primary"
-                      ? styles.primaryButtonText
-                      : styles.secondaryButtonText,
+                      ? {
+                          backgroundColor: button.color || colors.alertPositive,
+                        }
+                      : styles.secondaryButton,
                   ]}
+                  onPress={button.onPress}
                 >
-                  {button.text}
-                </Text>
-                {button.icon && (
-                  <Ionicons
-                    name={button.icon}
-                    size={18}
-                    color={colors.textPrimary}
-                    style={{ marginLeft: 5 }}
-                  />
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Pressable>
-      </Pressable>
+                  <Text
+                    style={[
+                      styles.buttonText,
+                      button.style === "primary"
+                        ? styles.primaryButtonText
+                        : styles.secondaryButtonText,
+                    ]}
+                  >
+                    {button.text}
+                  </Text>
+                  {button.icon && (
+                    <Ionicons
+                      name={button.icon}
+                      size={18}
+                      color={colors.textPrimary}
+                      style={{ marginLeft: 5 }}
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Pressable>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 };

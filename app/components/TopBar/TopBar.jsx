@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View, SafeAreaView } from "react-native";
+import { StyleSheet, View, SafeAreaView, Text } from "react-native"
 import { colors } from "../../constants/colors";
 
 const TopBar = ({ leftComponent, centerComponent, rightComponent }) => {
@@ -12,6 +12,12 @@ const TopBar = ({ leftComponent, centerComponent, rightComponent }) => {
       </View>
     </SafeAreaView>
   );
+};
+
+export const headerTitleStyle = {
+  fontFamily: "Besley_600SemiBold",
+  fontSize: 22,
+  color: colors.textPrimary,
 };
 
 const styles = StyleSheet.create({

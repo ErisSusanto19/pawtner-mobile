@@ -8,6 +8,7 @@ import React, {
 import * as SecureStore from "expo-secure-store";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
+import * as Notifications from "expo-notifications";
 import {
   apiLogin,
   apiRegister,
@@ -18,6 +19,7 @@ import {
   apiForgotPassword,
   apiLoginWithGoogle,
   apiGetUserProfile,
+  apiUpdatePushToken,
 } from "../services/api";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -44,7 +46,6 @@ export const AuthProvider = ({ children }) => {
     }
   }, [response]);
 
-  // [MODIFIED] This function now returns success/error instead of alerting.
   const handleGoogleSignIn = async (idToken) => {
     try {
       const responseData = await apiLoginWithGoogle(idToken);
@@ -63,7 +64,6 @@ export const AuthProvider = ({ children }) => {
       return { success: true };
     } catch (error) {
       console.error("Failed to sign in with Google:", error);
-      // [MODIFIED] Return an error object for the UI to handle.
       return {
         success: false,
         error:
@@ -73,7 +73,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // [MODIFIED] This function now calls handleGoogleSignIn and returns its result.
   const loginWithGoogle = async () => {
     const googleResponse = await promptAsync();
     if (googleResponse?.type === "success") {
@@ -81,6 +80,27 @@ export const AuthProvider = ({ children }) => {
       return await handleGoogleSignIn(id_token);
     }
     return { success: false, error: "Google Sign-In was cancelled." };
+  };
+
+  const registerForPushNotificationsAsync = async (authToken) => {
+    let token;
+    const { status: existingStatus } =
+      await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== "granted") {
+      console.log("Push notification permission denied.");
+      return;
+    }
+    token = (await Notifications.getExpoPushTokenAsync()).data;
+    console.log("[Auth] Expo Push Token:", token);
+
+    if (token) {
+      await apiUpdatePushToken(token, authToken);
+    }
   };
 
   useEffect(() => {
@@ -91,6 +111,7 @@ export const AuthProvider = ({ children }) => {
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(JSON.parse(storedUser));
+          registerForPushNotificationsAsync(storedToken);
         }
       } catch (e) {
         console.error("Failed to load user session", e);
@@ -125,6 +146,7 @@ export const AuthProvider = ({ children }) => {
 
       await SecureStore.setItemAsync("user_token", loginResponse.token);
       await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
+      await registerForPushNotificationsAsync(loginResponse.token);
       return { success: true };
     } catch (error) {
       if (
@@ -258,9 +280,9 @@ export const AuthProvider = ({ children }) => {
     }
   }, [user, token]);
 
-  const changePassword = async (newPassword) => {
+  const changePassword = async (oldPassword, newPassword) => {
     try {
-      await apiChangePassword(newPassword, token);
+      await apiChangePassword(oldPassword, newPassword, token);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };

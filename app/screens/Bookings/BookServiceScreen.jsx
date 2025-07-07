@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -6,56 +6,167 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Alert,
-  ActivityIndicator
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  Animated,
+  Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useBookings } from "../../context/BookingContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePets } from "../../context/PetContext";
 import { colors } from "../../constants/colors";
-import ActionModal from "../../components/modals/ActionModal";
-import { formatRupiah } from "../../utils/formatters"; 
+import { formatRupiah } from "../../utils/formatters";
+import { apiCheckoutBooking } from "../../services/api";
+import { useUserLocation } from "../../context/LocationContext";
+import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
+import SelectionModal from "../../components/modals/SelectionModal";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
+
+const SelectionButton = ({ label, value, onPress, placeholder }) => (
+  <TouchableOpacity style={styles.selectionButton} onPress={onPress}>
+    <Text style={styles.selectionLabel}>{label}</Text>
+    <View style={styles.selectionValueContainer}>
+      <Text style={[styles.selectionValue, !value && styles.placeholderText]}>
+        {value || placeholder}
+      </Text>
+      <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
+    </View>
+  </TouchableOpacity>
+);
+
+const generateTimeSlots = (date, operatingHours, serviceDuration = 60) => {
+  if (!date || !operatingHours) return [];
+  const dayOfWeek = date.toLocaleDateString("en-US", { weekday: "long" });
+  const dayHours = operatingHours.find((h) => h.day === dayOfWeek);
+  if (!dayHours || !dayHours.open) return [];
+
+  const [openHour, openMinute] = dayHours.open.split(":").map(Number);
+  const [closeHour, closeMinute] = dayHours.close.split(":").map(Number);
+  const slots = [];
+  let currentTime = new Date(date);
+  currentTime.setHours(openHour, openMinute, 0, 0);
+  const closeTime = new Date(date);
+  closeTime.setHours(closeHour, closeMinute, 0, 0);
+
+  while (currentTime < closeTime) {
+    slots.push(new Date(currentTime));
+    currentTime.setMinutes(currentTime.getMinutes() + serviceDuration);
+  }
+  return slots;
+};
 
 const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
-  const { user } = useAuth();
-  const { pets, isLoading: isLoadingPets, error: petsError } = usePets();
-  const { addBooking } = useBookings();
+  const { user, token } = useAuth();
+  const { pets, isLoading: isLoadingPets } = usePets();
+  const userLocation = useUserLocation();
 
   const [selectedPet, setSelectedPet] = useState(null);
-  const [isPetModalVisible, setPetModalVisible] = useState(false);
-  const [isBooking, setIsBooking] = useState(false);
-  const total = service.basePrice || 0;
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedTime, setSelectedTime] = useState(null);
 
-  const [startTime, setStartTime] = useState(new Date());
-  const [endTime, setEndTime] = useState(new Date(new Date().getTime() + 60 * 60 * 1000));
+  const [isPetModalVisible, setPetModalVisible] = useState(false);
+  const [isDateTimeModalVisible, setDateTimeModalVisible] = useState(false);
+  const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
+
+  const [isBooking, setIsBooking] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [currentBooking, setCurrentBooking] = useState(null);
+
+  const [tempDate, setTempDate] = useState(null);
+  const [tempTime, setTempTime] = useState(null);
+
+  const total = service.basePrice || 0;
+  const slideAnim = useRef(new Animated.Value(500)).current;
+
+  const petOptions = useMemo(
+    () => pets?.content?.map((p) => ({ id: p.id, name: p.name })) || [],
+    [pets]
+  );
+
+  const availableDates = useMemo(() => {
+    const dates = [];
+    const today = new Date();
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      dates.push(d);
+    }
+    return dates;
+  }, []);
+
+  const timeSlots = useMemo(() => {
+    return generateTimeSlots(tempDate, service.business?.operatingHours);
+  }, [tempDate, service.business?.operatingHours]);
 
   useEffect(() => {
-    if (!selectedPet && pets && pets.length > 0) {
-      setSelectedPet(pets[0]);
+    if (isDateTimeModalVisible) {
+      setTempDate(selectedDate);
+      setTempTime(selectedTime);
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 500,
+        duration: 250,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start();
     }
-  }, [pets]);
+  }, [isDateTimeModalVisible]);
+
+  useEffect(() => {
+    if (!selectedPet && petOptions.length > 0) {
+      setSelectedPet(petOptions[0]);
+    }
+  }, [petOptions, selectedPet]);
+
+  const handleDateTimeConfirm = () => {
+    setSelectedDate(tempDate);
+    setSelectedTime(tempTime);
+    setDateTimeModalVisible(false);
+  };
 
   const handleConfirmBooking = async () => {
-    if (!selectedPet) {
-      Alert.alert("No Pet Selected", "Please select a pet for this service.");
+    if (!selectedPet || !selectedDate || !selectedTime) {
+      Alert.alert(
+        "Incomplete Information",
+        "Please select a pet, date, and time."
+      );
       return;
     }
-    
-    setIsBooking(true);
-    
-    const bookingPayload = {
-        petId: selectedPet.id,
-        serviceId: service.id,
-        startTime: startTime.toISOString(),
-        endTime: endTime.toISOString()
-    };
+    if (!userLocation) {
+      Alert.alert("Location Error", "Could not get your location.");
+      return;
+    }
 
+    setIsBooking(true);
+    const bookingPayload = {
+      petId: selectedPet.id,
+      serviceId: service.id,
+      startTime: selectedTime.toISOString(),
+      endTime: new Date(selectedTime.getTime() + 60 * 60 * 1000).toISOString(),
+      latitude: userLocation.coords.latitude,
+      longitude: userLocation.coords.longitude,
+    };
     try {
-      const newBooking = await addBooking(bookingPayload);
-      navigation.replace("BookingSuccess", { bookingData: newBooking });
+      const bookingResponse = await apiCheckoutBooking(bookingPayload, token);
+      if (bookingResponse?.snapToken) {
+        setCurrentBooking(bookingResponse);
+        setPaymentUrl(
+          `https://app.sandbox.midtrans.com/snap/v1/pay?token=${bookingResponse.snapToken}`
+        );
+        setPaymentModalVisible(true);
+      } else {
+        Alert.alert("Booking Error", "Could not initiate payment.");
+      }
     } catch (error) {
       Alert.alert("Booking Failed", error.message || "Something went wrong.");
     } finally {
@@ -63,100 +174,87 @@ const BookServiceScreen = ({ route, navigation }) => {
     }
   };
 
+  const handlePaymentResult = ({ status }) => {
+    setPaymentModalVisible(false);
+    if (status === "settlement" || status === "capture") {
+      navigation.replace("BookingSuccess", { bookingData: currentBooking });
+    } else if (status === "pending") {
+      Alert.alert("Payment Pending", "Check status in 'My Bookings'.", [
+        { text: "OK", onPress: () => navigation.navigate("MyBookings") },
+      ]);
+    } else {
+      Alert.alert("Payment Failed", "Please try again.", [{ text: "OK" }]);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Book Service</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        centerComponent={<Text style={headerTitleStyle}>Book Service</Text>} // Use the standardized style
+        rightComponent={<View style={{ width: 40 }} />}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.summaryCard}>
           <View style={styles.summaryTextContainer}>
-            <Text style={styles.summaryShopName}>{service.businessName || "Pet Shop"}</Text>
+            {/* MODIFIED: Use dynamic business name */}
+            <Text style={styles.summaryShopName}>
+              {service.business?.name || "Pet Service"}
+            </Text>
             <Text style={styles.summaryServiceName}>{service.name}</Text>
-            <Text style={styles.summaryPrice}>{formatRupiah(service.basePrice)}</Text>
+            <Text style={styles.summaryPrice}>
+              {formatRupiah(service.basePrice)}
+            </Text>
           </View>
           <View
             style={[
               styles.summaryImagePlaceholder,
-              { backgroundColor: service.bgColor },
+              { backgroundColor: service.bgColor || colors.placeholder },
             ]}
           >
-            <Ionicons name={service.icon || 'star'} size={40} color={colors.iconBrown} />
+            <Ionicons
+              name={service.icon || "star"}
+              size={40}
+              color={colors.iconBrown}
+            />
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Select Pet</Text>
-        <TouchableOpacity 
-          style={styles.dropdown} 
-          onPress={() => setPetModalVisible(!isPetModalVisible)}
-          disabled={isLoadingPets || !pets?.content?.length}
-        >
-          <Text style={styles.dropdownText}>
-            {isLoadingPets ? "Loading pets..." : selectedPet ? selectedPet.name : "No pets available"}
-          </Text>
-          <Ionicons 
-            name={isPetModalVisible ? "chevron-up" : "chevron-down"}
-            size={20} 
-            color={colors.textPrimary} 
-          />
-        </TouchableOpacity>
+        <SelectionButton
+          label="Select Pet"
+          value={selectedPet?.name}
+          placeholder={isLoadingPets ? "Loading pets..." : "Choose a pet"}
+          onPress={() => setPetModalVisible(true)}
+        />
 
-        {isPetModalVisible && (
-          <View style={styles.dropdownListContainer}>
-            {pets?.content?.map(pet => (
-              <TouchableOpacity
-                  key={pet.id}
-                  style={styles.petOption}
-                  onPress={() => {
-                      setSelectedPet(pet);
-                      setPetModalVisible(false); // Tutup dropdown setelah memilih
-                  }}
-              >
-                  <Text style={styles.petOptionText}>{pet.name}</Text>
-                  {selectedPet?.id === pet.id && <Ionicons name="checkmark-circle" size={24} color={colors.accent}/>}
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        <Text style={styles.sectionTitle}>Pick a date and time</Text>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="MM / DD / YYYY"
-            style={styles.input}
-            placeholderTextColor={colors.textSecondary}
-          />
-          <Ionicons
-            name="calendar-outline"
-            size={24}
-            color={colors.textBrown}
-            style={styles.inputIcon}
-          />
-        </View>
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="HH : MM"
-            style={styles.input}
-            placeholderTextColor={colors.textSecondary}
-          />
-          <Ionicons
-            name="time-outline"
-            size={24}
-            color={colors.textBrown}
-            style={styles.inputIcon}
-          />
-        </View>
+        <SelectionButton
+          label="Select Date & Time"
+          value={
+            selectedDate && selectedTime
+              ? `${selectedDate.toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })} at ${selectedTime.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}`
+              : ""
+          }
+          placeholder="Choose date and time"
+          onPress={() => setDateTimeModalVisible(true)}
+        />
 
         <Text style={styles.sectionTitle}>Customer Location</Text>
-        <View style={styles.card}>
+        <View style={styles.addressCard}>
           <View style={styles.addressDetails}>
             <Text style={styles.addressLine}>
               {user?.address || "No address set"}
@@ -166,23 +264,6 @@ const BookServiceScreen = ({ route, navigation }) => {
             >
               <Text style={styles.changeLink}>Change</Text>
             </TouchableOpacity>
-          </View>
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => navigation.navigate("EditProfileScreen")}
-          >
-            <Ionicons name="pencil" size={20} color={colors.textBrown} />
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.sectionTitle}>Payment Method</Text>
-        <View style={styles.paymentMethodContainer}>
-          <View style={styles.paymentIconContainer}>
-            <Ionicons name="card" size={24} color={colors.textBrown} />
-          </View>
-          <View>
-            <Text style={styles.paymentText}>Debit/Credit Card</Text>
-            <Text style={styles.paymentSubtext}>ending in 1234</Text>
           </View>
         </View>
 
@@ -209,26 +290,146 @@ const BookServiceScreen = ({ route, navigation }) => {
           disabled={isBooking}
         >
           {isBooking ? (
-              <ActivityIndicator color="#fff"/>
+            <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.confirmButtonText}>Confirm booking</Text>
+            <Text style={styles.confirmButtonText}>Proceed to Payment</Text>
           )}
         </TouchableOpacity>
       </View>
+
+      <SelectionModal
+        isVisible={isPetModalVisible}
+        onClose={() => setPetModalVisible(false)}
+        onSelect={(pet) => {
+          setSelectedPet(pet);
+          setPetModalVisible(false);
+        }}
+        options={petOptions}
+        title="Select a Pet"
+        selectedValue={selectedPet?.id}
+      />
+
+      <Modal
+        visible={isDateTimeModalVisible}
+        onRequestClose={() => setDateTimeModalVisible(false)}
+        animationType="fade"
+        transparent={true}
+      >
+        <Pressable
+          style={styles.overlay}
+          onPress={() => setDateTimeModalVisible(false)}
+        >
+          <Animated.View
+            style={[
+              styles.dateTimePickerContainer,
+              { transform: [{ translateY: slideAnim }] },
+            ]}
+          >
+            <Pressable>
+              <Text style={styles.modalTitle}>Select a Date</Text>
+              <FlatList
+                data={availableDates}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyExtractor={(item) => item.toISOString()}
+                renderItem={({ item }) => {
+                  const isSelected =
+                    tempDate?.toDateString() === item.toDateString();
+                  return (
+                    <TouchableOpacity
+                      style={[
+                        styles.dateChip,
+                        isSelected && styles.dateChipSelected,
+                      ]}
+                      onPress={() => {
+                        setTempDate(item);
+                        setTempTime(null);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.dateChipText,
+                          isSelected && styles.dateChipTextSelected,
+                        ]}
+                      >
+                        {item.toLocaleDateString("en-US", {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                }}
+                contentContainerStyle={{ paddingVertical: 10 }}
+              />
+
+              <Text style={styles.modalTitle}>Select a Time</Text>
+              {tempDate ? (
+                timeSlots.length > 0 ? (
+                  <FlatList
+                    data={timeSlots}
+                    numColumns={3}
+                    keyExtractor={(item) => item.toISOString()}
+                    renderItem={({ item }) => {
+                      const isSelected = tempTime?.getTime() === item.getTime();
+                      return (
+                        <TouchableOpacity
+                          style={[
+                            styles.timeChip,
+                            isSelected && styles.timeChipSelected,
+                          ]}
+                          onPress={() => setTempTime(item)}
+                        >
+                          <Text
+                            style={[
+                              styles.timeChipText,
+                              isSelected && styles.timeChipTextSelected,
+                            ]}
+                          >
+                            {item.toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    }}
+                  />
+                ) : (
+                  <Text style={styles.noSlotsText}>
+                    No available slots for this day.
+                  </Text>
+                )
+              ) : (
+                <Text style={styles.noSlotsText}>
+                  Please select a date first.
+                </Text>
+              )}
+              <TouchableOpacity
+                style={[styles.doneButton, !tempTime && styles.disabledButton]}
+                disabled={!tempTime}
+                onPress={handleDateTimeConfirm}
+              >
+                <Text style={styles.confirmButtonText}>Done</Text>
+              </TouchableOpacity>
+            </Pressable>
+          </Animated.View>
+        </Pressable>
+      </Modal>
+
+      <PaymentWebViewModal
+        isVisible={isPaymentModalVisible}
+        paymentUrl={paymentUrl}
+        onClose={() => setPaymentModalVisible(false)}
+        onPaymentResult={handlePaymentResult}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.appBackground },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 15,
-  },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
     width: 40,
@@ -237,18 +438,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 26,
-    color: colors.textBrown,
-  },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 20 },
   summaryCard: {
     flexDirection: "row",
     backgroundColor: colors.appBackground,
     padding: 15,
     borderRadius: 12,
-    marginBottom: 25,
+    marginBottom: 10,
     alignItems: "center",
   },
   summaryTextContainer: { flex: 1 },
@@ -277,55 +473,50 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  selectionButton: {
+    backgroundColor: "white",
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    marginBottom: 20,
+  },
+  selectionLabel: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  selectionValueContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  selectionValue: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  placeholderText: {
+    color: colors.textSecondary,
+    fontFamily: "Nunito_400Regular",
+  },
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textBrown,
     marginBottom: 15,
   },
-  dropdown: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: colors.appBackground,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-    marginBottom: 25,
-  },
-  dropdownText: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.appBackground,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 8,
-    marginBottom: 15,
-  },
-  input: {
-    flex: 1,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  inputIcon: { paddingHorizontal: 15 },
-  card: {
-    backgroundColor: colors.appBackground,
-    borderRadius: 15,
+  addressCard: {
+    backgroundColor: "white",
+    borderRadius: 12,
     padding: 20,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: 25,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   addressDetails: { flex: 1 },
   addressLine: {
@@ -340,31 +531,6 @@ const styles = StyleSheet.create({
     color: colors.accent,
     textDecorationLine: "underline",
     marginTop: 8,
-  },
-  editButton: { marginLeft: 10 },
-  paymentMethodContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 25,
-  },
-  paymentIconContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 12,
-    backgroundColor: colors.inputBackground,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 15,
-  },
-  paymentText: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: colors.textBrown,
-  },
-  paymentSubtext: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.accent,
   },
   totalsContainer: {
     backgroundColor: colors.buttonSecondaryBg,
@@ -419,75 +585,85 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "white",
   },
-  petOption: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: '#eee',
-  },
-  petOptionText: {
-      fontFamily: 'Nunito_600SemiBold',
-      fontSize: 18,
-  },
-  noPetsText: {
-      textAlign: 'center',
-      padding: 20,
-      fontFamily: 'Nunito_400Regular',
-      fontSize: 16,
-      color: colors.textMuted
-  },
   disabledButton: {
-      backgroundColor: colors.buttonSecondaryBg,
+    backgroundColor: colors.buttonSecondaryBg,
   },
-  dropdown: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+  },
+  dateTimePickerContainer: {
     backgroundColor: colors.appBackground,
+    padding: 20,
+    paddingBottom: 40,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "70%",
+  },
+  modalTitle: {
+    fontFamily: "Besley_700Bold",
+    fontSize: 20,
+    color: colors.textBrown,
+    marginBottom: 10,
+    marginTop: 10,
+    textAlign: "center",
+  },
+  dateChip: {
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 20,
+    backgroundColor: colors.buttonSecondaryBg,
+    marginHorizontal: 5,
     borderWidth: 1,
     borderColor: colors.inputBorder,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
   },
-  dropdownText: {
+  dateChipSelected: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  dateChipText: {
     fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
     color: colors.textPrimary,
   },
-  dropdownListContainer: {
-    backgroundColor: colors.appBackground,
-    borderColor: colors.inputBorder,
-    borderWidth: 1,
-    borderTopWidth: 0,
+  dateChipTextSelected: {
+    color: "white",
+    fontFamily: "Nunito_700Bold",
+  },
+  timeChip: {
+    flex: 1,
+    margin: 5,
+    padding: 12,
     borderRadius: 8,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    marginTop: -2,
-    paddingTop: 5,
-    marginBottom: 25,
+    backgroundColor: colors.buttonSecondaryBg,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
-  petOption: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: 15,
-      paddingHorizontal: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: '#eee',
+  timeChipSelected: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
-  petOptionText: {
-      fontFamily: 'Nunito_600SemiBold',
-      fontSize: 18,
+  timeChipText: {
+    fontFamily: "Nunito_700Bold",
+    color: colors.textPrimary,
   },
-  noPetsText: {
-      textAlign: 'center',
-      padding: 20,
-      fontFamily: 'Nunito_400Regular',
-      fontSize: 16,
-      color: colors.textMuted
+  timeChipTextSelected: {
+    color: "white",
+  },
+  noSlotsText: {
+    textAlign: "center",
+    fontFamily: "Nunito_400Regular",
+    color: colors.textSecondary,
+    paddingVertical: 30,
+  },
+  doneButton: {
+    backgroundColor: colors.accent,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 20,
   },
 });
 

@@ -101,14 +101,14 @@ export const apiForgotPassword = async (email) => {
   return handleApiResponse(response);
 };
 
-export const apiChangePassword = async (newPassword, token) => {
+export const apiChangePassword = async (oldPassword, newPassword, token) => {
   const response = await fetch(`${API_BASE_URL}/users/password`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ newPassword }),
+    body: JSON.stringify({ oldPassword, newPassword }),
   });
   return handleApiResponse(response);
 };
@@ -242,6 +242,75 @@ export const apiGetUserProfile = async (userId, token) => {
   return await handleApiResponse(response);
 };
 
+export const apiCheckoutOrder = async (businessId, token) => {
+  try {
+    console.log(`[API] Attempting to checkout order for business: ${businessId}`);
+    const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ businessId }),
+    });
+    
+    const data = await handleApiResponse(response);
+    console.log('[API] Checkout successful. Received snapToken.');
+    return data;
+  } catch (error) {
+    console.error('[API] Checkout failed:', error);
+    throw error;
+  }
+};
+
+export const apiCheckoutBooking = async (bookingData, token) => {
+  const { petId, serviceId, startTime, endTime, latitude, longitude } =
+    bookingData;
+  try {
+    console.log("[API] Attempting to checkout booking...");
+    const response = await fetch(`${API_BASE_URL}/bookings`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        petId,
+        serviceId,
+        startTime,
+        endTime,
+        latitude,
+        longitude,
+      }),
+    });
+
+    const data = await handleApiResponse(response);
+    console.log("[API] Booking checkout successful. Received snapToken.");
+    return data;
+  } catch (error) {
+    console.error("[API] Booking checkout failed:", error);
+    throw error;
+  }
+};
+
+export const apiGetPrescriptionsForPet = async (petId, token) => {
+  try {
+    console.log(`[API] Fetching prescriptions for pet ID: ${petId}`);
+    const response = await fetch(`${API_BASE_URL}/prescriptions/pet/${petId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return await handleApiResponse(response);
+  } catch (error) {
+    console.error(
+      `[API] Error fetching prescriptions for pet ${petId}:`,
+      error.message
+    );
+    throw error;
+  }
+};
+
 export const apiGetAllProducts = async () => {
   const response = await fetch(`${API_BASE_URL}/products`);
   return handleApiResponse(response);
@@ -250,4 +319,21 @@ export const apiGetAllProducts = async () => {
 export const apiGetAllServices = async () => {
   const response = await fetch(`${API_BASE_URL}/services`);
   return handleApiResponse(response);
+};
+
+export const apiUpdatePushToken = async (pushToken, token) => {
+  try {
+    console.log("[API] Updating push token on server...");
+    const response = await fetch(`${API_BASE_URL}/users/me/push-token`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ pushToken }),
+    });
+    return await handleApiResponse(response);
+  } catch (error) {
+    console.error("[API] Failed to update push token:", error);
+  }
 };

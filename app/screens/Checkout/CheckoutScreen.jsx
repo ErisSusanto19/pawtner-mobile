@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -6,12 +6,16 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useOrders } from "../../context/OrderContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { formatRupiah } from "../../utils/formatters";
+import { apiCheckoutOrder } from "../../services/api";
+import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 
 const colors = {
   background: "#F8F9FA",
@@ -25,37 +29,104 @@ const colors = {
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
-  const { user } = useAuth();
-  const { addOrder } = useOrders();
+  const { user, token } = useAuth();
   const { removePurchasedItems } = useCart();
   const total = subtotal + shipping;
 
-  const handleFinalCheckout = () => {
-    const newOrderPayload = {
-      orderNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
-      orderDate: new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-      status: "Processing",
-      shippingAddress: user?.address || "Please set an address in your profile",
-      paymentMethod: "Credit Card ending in 1234",
-      items: items,
-      total: total,
-      itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    };
+  const [isLoading, setIsLoading] = useState(false);
+  const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [currentOrder, setCurrentOrder] = useState(null);
 
-    const newOrder = addOrder(newOrderPayload);
+  const handleInitiateCheckout = async () => {
+    if (!items || items.length === 0) {
+      Alert.alert("Error", "Your cart is empty.");
+      return;
+    }
 
-    const purchasedItemIds = items.map((item) => item.id);
-    removePurchasedItems(purchasedItemIds);
+    const businessId = items[0].businessId;
+    if (!businessId) {
+      Alert.alert(
+        "Error",
+        "Cannot identify the shop for this order. Please try again."
+      );
+      return;
+    }
 
-    navigation.replace("OrderSuccess", { orderData: newOrder });
+    setIsLoading(true);
+    console.log("handleInitiateCheckout: Starting checkout process...");
+
+    try {
+      const orderResponse = await apiCheckoutOrder(businessId, token);
+      console.log(
+        "handleInitiateCheckout: Received response from API:",
+        orderResponse
+      );
+
+      if (orderResponse && orderResponse.snapToken) {
+        setCurrentOrder(orderResponse);
+        setPaymentUrl(
+          `https://app.sandbox.midtrans.com/snap/v1/pay?token=${orderResponse.snapToken}`
+        );
+        setPaymentModalVisible(true);
+      } else {
+        console.error(
+          "handleInitiateCheckout: Invalid response, snapToken is missing."
+        );
+        Alert.alert(
+          "Checkout Error",
+          "Could not initiate payment. Please try again."
+        );
+      }
+    } catch (error) {
+      console.error("handleInitiateCheckout: Error during checkout:", error);
+      Alert.alert(
+        "Checkout Error",
+        error.message || "An unexpected error occurred."
+      );
+    } finally {
+      setIsLoading(false);
+      console.log("handleInitiateCheckout: Process finished.");
+    }
+  };
+
+  const handlePaymentResult = ({ status }) => {
+    console.log("handlePaymentResult: Received payment status:", status);
+    setPaymentModalVisible(false);
+
+    if (status === "settlement" || status === "capture") {
+      const purchasedItemIds = items.map((item) => item.id);
+      removePurchasedItems(purchasedItemIds);
+      navigation.replace("OrderSuccess", { orderData: currentOrder });
+    } else if (status === "pending") {
+      Alert.alert(
+        "Payment Pending",
+        "Your payment is pending. You can check the status in 'My Orders'.",
+        [{ text: "OK", onPress: () => navigation.navigate("MyOrders") }]
+      );
+    } else {
+      Alert.alert(
+        "Payment Failed",
+        "Your payment could not be completed. Please try again.",
+        [{ text: "OK" }]
+      );
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.iconGray} />
+          </TouchableOpacity>
+        }
+        centerComponent={<Text style={headerTitleStyle}>Checkout</Text>}
+        rightComponent={<View style={{ width: 40 }} />}
+      />
       <ScrollView>
         <View style={styles.header}>
           <TouchableOpacity
@@ -109,17 +180,6 @@ const CheckoutScreen = ({ route, navigation }) => {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          <View style={styles.paymentMethodContainer}>
-            <View style={styles.paymentIconContainer}>
-              <Ionicons name="card" size={24} color={colors.textSecondary} />
-            </View>
-            <View>
-              <Text style={styles.paymentText}>Debit/Credit Card</Text>
-              <Text style={styles.paymentSubtext}>ending in 1234</Text>
-            </View>
-          </View>
-
           <View style={styles.totalsContainer}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Subtotal</Text>
@@ -142,26 +202,29 @@ const CheckoutScreen = ({ route, navigation }) => {
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.checkoutButton}
-          onPress={handleFinalCheckout}
+          style={[styles.checkoutButton, isLoading && styles.disabledButton]}
+          onPress={handleInitiateCheckout}
+          disabled={isLoading}
         >
-          <Text style={styles.checkoutButtonText}>Checkout</Text>
+          {isLoading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.checkoutButtonText}>Proceed to Payment</Text>
+          )}
         </TouchableOpacity>
       </View>
+      <PaymentWebViewModal
+        isVisible={isPaymentModalVisible}
+        paymentUrl={paymentUrl}
+        onClose={() => setPaymentModalVisible(false)}
+        onPaymentResult={handlePaymentResult}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 20,
-  },
   backButton: {
     backgroundColor: "#EDEDED",
     width: 40,
@@ -228,30 +291,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   editButton: { marginLeft: 10 },
-  paymentMethodContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 30,
-  },
-  paymentIconContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 12,
-    backgroundColor: "#E9ECEF",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 15,
-  },
-  paymentText: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: colors.textSecondary,
-  },
-  paymentSubtext: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.accent,
-  },
   totalsContainer: {
     backgroundColor: colors.cardBg,
     borderRadius: 15,
@@ -294,11 +333,16 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 15,
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: 58,
   },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 18,
     color: "white",
+  },
+  disabledButton: {
+    backgroundColor: "#C8CDD0",
   },
 });
 

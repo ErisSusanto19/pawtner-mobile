@@ -11,7 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
-import TopBar from "../../components/TopBar/TopBar";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 
 const BookingCard = ({ booking, onPress }) => (
   <View style={styles.cardContainer}>
@@ -79,7 +79,7 @@ const MyBookingsScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={styles.headerTitle}>My Bookings</Text>}
+        centerComponent={<Text style={headerTitleStyle}>My Bookings</Text>}
         rightComponent={<View style={{ width: 40 }} />}
       />
       {renderContent()}

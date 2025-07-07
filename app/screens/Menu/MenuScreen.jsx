@@ -19,12 +19,13 @@ const MenuItem = ({ iconName, text, onPress }) => (
     <Text style={styles.menuText}>{text}</Text>
   </TouchableOpacity>
 );
+
+// MODIFIED: Simplified the props, removing pawscription handler
 const MenuScreen = ({
   isVisible,
   onClose,
   onPressMyOrders,
   onPressMyBookings,
-  onPressPawscription,
 }) => {
   return (
     <Modal
@@ -46,11 +47,6 @@ const MenuScreen = ({
               iconName="calendar-alt"
               text="My Bookings"
               onPress={onPressMyBookings}
-            />
-            <MenuItem
-              iconName="list-alt"
-              text="Pawscription for Buddy"
-              onPress={onPressPawscription}
             />
           </SafeAreaView>
         </Pressable>

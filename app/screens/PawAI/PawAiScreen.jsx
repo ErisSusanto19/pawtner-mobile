@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   userMessageText: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    color: "#FFFFFF",
+    color: colors.appBackground,
     lineHeight: 22,
   },
   inputBar: {
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderColor: colors.inputBorder,
-    backgroundColor: colors.appBackground,
+    backgroundColor: "white",
   },
   input: {
     flex: 1,

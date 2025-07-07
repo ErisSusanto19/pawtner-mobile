@@ -190,17 +190,24 @@ const AddPetScreen = ({ navigation, route }) => {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Icon name="close" size={28} color={colors.textPrimary} />
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.headerButton}
+          >
+            <Icon name="close" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
             {isEditing ? "Edit Pet" : "Add New Pet"}
           </Text>
-          <TouchableOpacity onPress={handleSave} disabled={isLoading}>
+          <TouchableOpacity
+            onPress={handleSave}
+            disabled={isLoading}
+            style={styles.headerButton}
+          >
             {isLoading ? (
-              <ActivityIndicator color={colors.textPrimary} />
+              <ActivityIndicator color={colors.accent} />
             ) : (
-              <Icon name="checkmark" size={28} color={colors.textPrimary} />
+              <Icon name="checkmark" size={24} color={colors.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -368,8 +375,6 @@ const AddPetScreen = ({ navigation, route }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {/* [NEW] Success/Error Modal */}
       <ActionModal
         isVisible={modalState.isVisible}
         title={modalState.title}
@@ -405,11 +410,18 @@ const styles = StyleSheet.create({
     height: 60,
     borderBottomWidth: 1,
     borderBottomColor: colors.inputBorder,
+    backgroundColor: colors.appBackground,
   },
   headerTitle: {
-    fontSize: 18,
     fontFamily: "Besley_600SemiBold",
+    fontSize: 18,
     color: colors.textPrimary,
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
   },
   container: { paddingHorizontal: 25, paddingBottom: 40 },
   imageUploaderContainer: { alignItems: "center", marginVertical: 20 },

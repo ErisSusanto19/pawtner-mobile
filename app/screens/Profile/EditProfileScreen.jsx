@@ -21,6 +21,7 @@ import ProfileForm from "../../components/ProfileForm";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
 import ActionModal from "../../components/modals/ActionModal";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 
 const EditProfileScreen = () => {
   const navigation = useNavigation();
@@ -221,10 +222,7 @@ const EditProfileScreen = () => {
     );
   };
 
-  const initialFormValues = {
-    ...user,
-    phone_number: user?.phone,
-  };
+  const initialFormValues = { ...user, phone_number: user?.phone };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -232,19 +230,20 @@ const EditProfileScreen = () => {
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
+        <TopBar
+          leftComponent={
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Icon name="arrow-back" size={24} color="#495057" />
+            </TouchableOpacity>
+          }
+          centerComponent={<Text style={headerTitleStyle}>Edit Profile</Text>}
+          rightComponent={<View style={{ width: 40 }} />}
+        />
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={styles.container}>
-            <View style={styles.header}>
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={() => navigation.goBack()}
-              >
-                <Icon name="arrow-back" size={24} color="#495057" />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Edit Profile</Text>
-              <View style={{ width: 40 }} />
-            </View>
-
             <TouchableOpacity
               style={styles.profilePicContainer}
               onPress={handleChoosePhoto}
@@ -276,7 +275,6 @@ const EditProfileScreen = () => {
               isRegistering={false}
               isSubmitting={isSubmitting}
             />
-            {/* [NEW] Info text for non-editable email */}
             <Text style={styles.infoText}>
               Your email address cannot be changed. Please contact support if
               you need to update your email.
@@ -284,7 +282,6 @@ const EditProfileScreen = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
       <ActionModal
         isVisible={modalState.isVisible}
         title={modalState.title}
@@ -310,13 +307,7 @@ const EditProfileScreen = () => {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#F8F9FA" },
   keyboardAvoidingContainer: { flex: 1 },
-  container: { flex: 1, paddingHorizontal: 25, paddingTop: 30 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 15,
-  },
+  container: { flex: 1, paddingHorizontal: 25, paddingTop: 20 },
   backButton: {
     width: 40,
     height: 40,
@@ -325,7 +316,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: { fontSize: 24, color: "#5A4239", fontFamily: "Besley_700Bold" },
   profilePicContainer: { alignItems: "center", marginVertical: 20 },
   profilePic: {
     width: 120,
@@ -338,11 +328,7 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     overflow: "hidden",
   },
-  profileImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 60,
-  },
+  profileImage: { width: "100%", height: "100%", borderRadius: 60 },
   cameraIconContainer: {
     position: "absolute",
     bottom: 5,
@@ -354,7 +340,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  // [NEW] Style for the info text
   infoText: {
     fontFamily: "Nunito_400Regular",
     fontSize: 13,

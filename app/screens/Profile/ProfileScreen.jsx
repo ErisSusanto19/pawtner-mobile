@@ -10,6 +10,7 @@ import {
   Image,
   FlatList,
   RefreshControl,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -21,18 +22,25 @@ import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
+import PawscriptionModal from "../Menu/PawscriptionModal";
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, refreshUserProfile } = useAuth();
-  const { pets, refreshPets, deletePet } = usePets(); // [MODIFIED] Get deletePet
+  const { pets, refreshPets, deletePet, fetchPrescriptionForPet } = usePets();
   const { orders } = useOrders();
   const { bookings } = useBookings();
 
-  const [isModalVisible, setModalVisible] = useState(false);
+  const [isDetailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isFetchingPrescription, setIsFetchingPrescription] = useState(false);
+
+  const [isPawscriptionModalVisible, setPawscriptionModalVisible] =
+    useState(false);
+  const [prescriptionData, setPrescriptionData] = useState(null);
+
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false); // [NEW] Add deleting state
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -53,24 +61,29 @@ const ProfileScreen = () => {
     };
   }, [orders, bookings]);
 
-  const handlePetPress = (pet) => {
+  const handlePetPress = async (pet) => {
     setSelectedPet(pet);
-    setModalVisible(true);
+    setIsFetchingPrescription(true);
+    setDetailsModalVisible(true);
+
+    const fetchedPrescription = await fetchPrescriptionForPet(pet.id);
+    setPrescriptionData(fetchedPrescription);
+
+    setIsFetchingPrescription(false);
   };
 
-  const handleCloseModal = () => {
-    setModalVisible(false);
+  const handleCloseDetailsModal = () => {
+    setDetailsModalVisible(false);
     setSelectedPet(null);
+    setPrescriptionData(null);
   };
 
-  // [NEW] Edit handler for the modal
   const handleEditPet = () => {
     if (!selectedPet) return;
-    handleCloseModal();
+    handleCloseDetailsModal();
     navigation.navigate("AddPet", { petToEdit: selectedPet });
   };
 
-  // [NEW] Delete handler for the modal
   const handleDeletePet = () => {
     if (!selectedPet) return;
     Alert.alert(
@@ -85,11 +98,23 @@ const ProfileScreen = () => {
             setIsDeleting(true);
             await deletePet(selectedPet.id);
             setIsDeleting(false);
-            handleCloseModal();
+            handleCloseDetailsModal();
           },
         },
       ]
     );
+  };
+
+  const handleViewPrescription = () => {
+    if (!prescriptionData) {
+      Alert.alert(
+        "No Prescription",
+        "No active prescription found for this pet."
+      );
+      return;
+    }
+    handleCloseDetailsModal();
+    setPawscriptionModalVisible(true);
   };
 
   const formatEmail = (email) => {
@@ -262,16 +287,25 @@ const ProfileScreen = () => {
             </View>
           </View>
         </View>
-
-        <PetDetailsModal
-          visible={isModalVisible}
-          onClose={handleCloseModal}
-          pet={selectedPet}
-          onEdit={handleEditPet}
-          onDelete={handleDeletePet}
-          isDeleting={isDeleting}
-        />
       </ScrollView>
+
+      <PetDetailsModal
+        visible={isDetailsModalVisible}
+        onClose={handleCloseDetailsModal}
+        pet={selectedPet}
+        onEdit={handleEditPet}
+        onDelete={handleDeletePet}
+        isDeleting={isDeleting}
+        isFetchingPrescription={isFetchingPrescription}
+        hasPrescription={!!prescriptionData}
+        onViewPrescription={handleViewPrescription}
+      />
+
+      <PawscriptionModal
+        isVisible={isPawscriptionModalVisible}
+        onClose={() => setPawscriptionModalVisible(false)}
+        prescriptionData={prescriptionData}
+      />
     </SafeAreaView>
   );
 };
@@ -282,8 +316,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   scrollContainer: {
-    padding: 30, 
-    paddingTop: 20, 
+    padding: 30,
+    paddingTop: 20,
   },
   logo: {
     width: 127,

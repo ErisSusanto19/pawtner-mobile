@@ -18,8 +18,6 @@ import MenuIcon from "../components/icons/MenuIcon";
 import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
 
-import { usePets } from "../context/PetContext";
-import PawscriptionModal from "../screens/Menu/PawscriptionModal";
 import { colors } from "../constants/colors";
 
 const Tab = createBottomTabNavigator();
@@ -60,37 +58,11 @@ const ShopStack = () => {
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
-  const [isPawscriptionVisible, setPawscriptionVisible] = useState(false);
-  const [pawscriptionData, setPawscriptionData] = useState(null);
 
-  const { pets, getPrescriptionForPet } = usePets();
   const navigation = useNavigation();
 
   const handleOpenMenu = () => setMenuVisible(true);
   const handleCloseMenu = () => setMenuVisible(false);
-
-  const handlePawscriptionPress = () => {
-    const targetPet =
-      pets.find((p) => p.name.toLowerCase() === "buddy") || pets[0];
-
-    if (targetPet) {
-      const data = getPrescriptionForPet(targetPet.id);
-      if (data) {
-        setPawscriptionData(data);
-        handleCloseMenu();
-        setTimeout(() => {
-          setPawscriptionVisible(true);
-        }, 300);
-      } else {
-        Alert.alert(
-          "No Prescription",
-          `No prescription found for ${targetPet.name}.`
-        );
-      }
-    } else {
-      Alert.alert("No Pets", "No pets found to check for a prescription.");
-    }
-  };
 
   const handleOrdersPress = () => {
     handleCloseMenu();
@@ -126,8 +98,7 @@ const BottomTabNavigator = () => {
           tabBarStyle: {
             paddingBottom: 0,
             height: 75,
-            // borderTopWidth: 1,
-            // borderTopColor: colors.iconBrown
+            borderTopWidth: 0,
           },
           tabBarLabelStyle: {
             fontFamily: "Nunito_700Bold",
@@ -154,12 +125,6 @@ const BottomTabNavigator = () => {
         onClose={handleCloseMenu}
         onPressMyOrders={handleOrdersPress}
         onPressMyBookings={handleBookingsPress}
-        onPressPawscription={handlePawscriptionPress}
-      />
-      <PawscriptionModal
-        isVisible={isPawscriptionVisible}
-        onClose={() => setPawscriptionVisible(false)}
-        prescriptionData={pawscriptionData}
       />
     </View>
   );

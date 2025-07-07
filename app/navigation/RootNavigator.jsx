@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { View, ActivityIndicator, StyleSheet } from "react-native";
-import * as Location from "expo-location";
+import React from "react";
+import { View, ActivityIndicator, StyleSheet, Text } from "react-native";
 import { useAuth } from "../context/AuthContext";
+import { useUserLocation } from "../context/LocationContext"; // Import the hook
 import AppNavigator from "./AppNavigator";
 import AuthNavigator from "./AuthNavigator";
 import SplashScreen from "../screens/Splash/SplashScreen";
@@ -9,29 +9,14 @@ import LocationPermissionScreen from "../screens/Permissions/LocationPermissionS
 import { colors } from "../constants/colors";
 
 const RootNavigator = () => {
-  const { user, isLoading, logout } = useAuth();
-  const [permissionStatus, setPermissionStatus] = useState(null); // 'granted', 'denied', or null
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const {
+    permissionStatus,
+    isLoading: isLocationLoading,
+    checkAndRequestPermission,
+  } = useUserLocation();
 
-  const checkPermission = useCallback(async () => {
-    let { status } = await Location.getForegroundPermissionsAsync();
-
-    if (status !== "granted") {
-      // If not granted, request it
-      let { status: newStatus } =
-        await Location.requestForegroundPermissionsAsync();
-      setPermissionStatus(newStatus);
-    } else {
-      setPermissionStatus(status);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isLoading && user) {
-      checkPermission();
-    }
-  }, [user, isLoading, checkPermission]);
-
-  if (isLoading) {
+  if (isAuthLoading) {
     return <SplashScreen />;
   }
 
@@ -39,16 +24,25 @@ const RootNavigator = () => {
     return <AuthNavigator />;
   }
 
-  // --- Logged in user flow ---
+  // --- Logged-in User Flow ---
+  if (isLocationLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={styles.loadingText}>Checking permissions...</Text>
+      </View>
+    );
+  }
 
   if (permissionStatus === "denied") {
-    return <LocationPermissionScreen onRetry={checkPermission} />;
+    return <LocationPermissionScreen onRetry={checkAndRequestPermission} />;
   }
 
   if (permissionStatus === "granted") {
     return <AppNavigator />;
   }
 
+  // Fallback view in case status is something unexpected
   return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={colors.accent} />
@@ -62,6 +56,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.appBackground,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontFamily: "Nunito_600SemiBold",
+    color: colors.textSecondary,
   },
 });
 

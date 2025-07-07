@@ -6,17 +6,22 @@ import {
   SafeAreaView,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
 import { colors } from "../../constants/colors";
-import TopBar from "../../components/TopBar/TopBar";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
 
 const OrderCard = ({ order, onPress }) => (
   <View style={styles.cardContainer}>
-    <View style={[styles.cardIcon, { backgroundColor: getStatusColor(order.status) }]} />
+    <View
+      style={[
+        styles.cardIcon,
+        { backgroundColor: getStatusColor(order.status) },
+      ]}
+    />
     <View style={styles.cardInfo}>
       <Text style={styles.cardTitle}>{order.orderNumber}</Text>
       <Text style={styles.cardDetail}>Status: {order.status}</Text>
@@ -31,9 +36,9 @@ const OrderCard = ({ order, onPress }) => (
 
 const getStatusColor = (status) => {
   switch (status.toLowerCase()) {
-    case 'completed':
+    case "completed":
       return colors.alertPositive;
-    case 'cancelled':
+    case "cancelled":
       return colors.alertNegative;
     default:
       return colors.placeholder;
@@ -45,35 +50,36 @@ const MyOrdersScreen = ({ navigation }) => {
 
   const renderContent = () => {
     if (isLoading) {
-        return (
-            <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={colors.accent} />
-            </View>
-        );
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      );
     }
 
     return (
-        <FlatList
-            data={orders}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-            <OrderCard
-                order={item}
-                onPress={() =>
-                navigation.navigate("OrderDetails", { orderData: item })
-                }
-            />
-            )}
-            contentContainerStyle={styles.listContainer}
-            ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-                <Text style={styles.emptyText}>You have no orders yet.</Text>
-            </View>
+      <FlatList
+        data={orders}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <OrderCard
+            order={item}
+            onPress={() =>
+              navigation.navigate("OrderDetails", { orderData: item })
             }
-        />
+          />
+        )}
+        contentContainerStyle={styles.listContainer}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>You have no orders yet.</Text>
+          </View>
+        }
+      />
     );
-  }
+  };
 
+  // The main return for the component was misplaced. This is the correct structure.
   return (
     <SafeAreaView style={styles.container}>
       <TopBar
@@ -85,15 +91,13 @@ const MyOrdersScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={
-          <Text style={styles.headerTitle}>My Orders</Text>
-        }
+        centerComponent={<Text style={headerTitleStyle}>My Orders</Text>}
         rightComponent={<View style={{ width: 40 }} />}
       />
       {renderContent()}
     </SafeAreaView>
   );
-};
+}; // <-- This closing brace was in the wrong place.
 
 const styles = StyleSheet.create({
   container: {
@@ -108,19 +112,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontSize: 24,
-    color: colors.textPrimary,
-    fontFamily: "Besley_600SemiBold",
-  },
+  // We no longer need the local headerTitle style as it's imported
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   listContainer: {
     paddingHorizontal: 20,
     paddingTop: 10,
+    flexGrow: 1, // Ensures empty state can center vertically
   },
   cardContainer: {
     backgroundColor: "#FFFFFF",
@@ -130,7 +131,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.inputBorder
+    borderColor: colors.inputBorder,
   },
   cardIcon: {
     width: 60,
@@ -169,7 +170,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 50,
   },
   emptyText: {
     fontSize: 18,

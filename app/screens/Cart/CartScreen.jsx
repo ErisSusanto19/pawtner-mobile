@@ -6,11 +6,10 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
-import TopBar from "../../components/TopBar/TopBar";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 
@@ -19,6 +18,9 @@ const CartScreen = ({ navigation }) => {
     useCart();
   const [subtotal, setSubtotal] = useState(0);
   const baseShipping = 12000;
+
+  const shopName =
+    cartItems.length > 0 ? cartItems[0].business?.name : "Your Cart";
 
   const isCheckoutDisabled = subtotal === 0;
   const currentShipping = isCheckoutDisabled ? 0 : baseShipping;
@@ -91,7 +93,9 @@ const CartScreen = ({ navigation }) => {
                 {formatRupiah(item.price * item.quantity)}
               </Text>
             )}
-            <Text style={styles.itemSinglePrice}>{formatRupiah(item.price)}</Text>
+            <Text style={styles.itemSinglePrice}>
+              {formatRupiah(item.price)}
+            </Text>
           </View>
         </TouchableOpacity>
 
@@ -150,7 +154,7 @@ const CartScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={styles.headerTitle}>Cart</Text>}
+        centerComponent={<Text style={headerTitleStyle}>Cart</Text>}
         rightComponent={
           <TouchableOpacity onPress={handleDeleteAll}>
             <Ionicons name="trash-outline" size={24} color={colors.iconBrown} />
@@ -160,7 +164,8 @@ const CartScreen = ({ navigation }) => {
 
       {cartItems.length > 0 ? (
         <>
-          <Text style={styles.shopName}>Joe&Co. Petshop</Text>
+          {/* MODIFIED: Use dynamic shop name */}
+          <Text style={styles.shopName}>{shopName}</Text>
           <ScrollView contentContainerStyle={styles.scrollContainer}>
             {cartItems.map((item) => (
               <CartItem key={item.id} item={item} />

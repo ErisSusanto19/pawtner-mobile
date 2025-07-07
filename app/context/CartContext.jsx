@@ -5,7 +5,15 @@ const CartContext = createContext();
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
 
-  const addToCart = (product) => {
+  const addToCart = (product, businessId) => {
+    const firstItemBusinessId =
+      cartItems.length > 0 ? cartItems[0].businessId : null;
+    if (firstItemBusinessId && firstItemBusinessId !== businessId) {
+      throw new Error(
+        "You can only order from one shop at a time. Please clear your cart to add items from this shop."
+      );
+    }
+
     setCartItems((prevItems) => {
       const itemInCart = prevItems.find((item) => item.id === product.id);
       if (itemInCart) {
@@ -15,7 +23,10 @@ export const CartProvider = ({ children }) => {
             : item
         );
       } else {
-        return [...prevItems, { ...product, quantity: 1, checked: true }];
+        return [
+          ...prevItems,
+          { ...product, quantity: 1, checked: true, businessId: businessId },
+        ];
       }
     });
   };
@@ -66,6 +77,7 @@ export const CartProvider = ({ children }) => {
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };
+
 export const useCart = () => {
   return useContext(CartContext);
 };

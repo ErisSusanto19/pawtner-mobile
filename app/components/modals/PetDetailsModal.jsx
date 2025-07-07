@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
-  ActivityIndicator, // [NEW]
+  ActivityIndicator,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
@@ -26,7 +26,6 @@ const DetailRow = ({ icon, label, value }) => (
   </View>
 );
 
-// [MODIFIED] Add isDeleting prop
 const PetDetailsModal = ({
   visible,
   onClose,
@@ -34,10 +33,15 @@ const PetDetailsModal = ({
   onEdit,
   onDelete,
   isDeleting = false,
+  isFetchingPrescription = false,
+  hasPrescription = false,
+  onViewPrescription,
 }) => {
   if (!pet) {
     return null;
   }
+
+  const isActionDisabled = isDeleting || isFetchingPrescription;
 
   return (
     <Modal
@@ -52,7 +56,6 @@ const PetDetailsModal = ({
         onPress={onClose}
       >
         <TouchableOpacity activeOpacity={1} style={styles.modalContainer}>
-          {/* [NEW] Loading overlay for deletion */}
           {isDeleting && (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="large" color={colors.accent} />
@@ -63,7 +66,7 @@ const PetDetailsModal = ({
           <TouchableOpacity
             style={styles.closeButton}
             onPress={onClose}
-            disabled={isDeleting}
+            disabled={isActionDisabled}
           >
             <Icon name="close-circle" size={32} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -99,18 +102,40 @@ const PetDetailsModal = ({
           </View>
 
           <View style={styles.buttonContainer}>
+            {hasPrescription && (
+              <TouchableOpacity
+                style={styles.prescriptionButton}
+                onPress={onViewPrescription}
+                disabled={isActionDisabled}
+              >
+                <Icon
+                  name="reader-outline"
+                  size={20}
+                  color={colors.alertPositive}
+                />
+                <Text
+                  style={[styles.buttonText, { color: colors.alertPositive }]}
+                >
+                  Pawscription
+                </Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={styles.editButton}
               onPress={onEdit}
-              disabled={isDeleting}
+              disabled={isActionDisabled}
             >
-              <Icon name="pencil" size={20} color={colors.textPrimary} />
+              {isFetchingPrescription ? (
+                <ActivityIndicator size="small" color={colors.textPrimary} />
+              ) : (
+                <Icon name="pencil" size={20} color={colors.textPrimary} />
+              )}
               <Text style={styles.buttonText}>Edit</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.deleteButton}
               onPress={onDelete}
-              disabled={isDeleting}
+              disabled={isActionDisabled}
             >
               <Icon
                 name="trash-outline"
@@ -151,7 +176,6 @@ const styles = StyleSheet.create({
     elevation: 10,
     overflow: "hidden",
   },
-  // [NEW] Styles for loading overlay
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -235,6 +259,15 @@ const styles = StyleSheet.create({
     width: "100%",
     borderTopWidth: 1,
     borderTopColor: colors.inputBorder,
+  },
+  prescriptionButton: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+    borderRightWidth: 1,
+    borderRightColor: colors.inputBorder,
   },
   editButton: {
     flex: 1,

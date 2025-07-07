@@ -7,10 +7,11 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { OrderProvider } from "./app/context/OrderContext";
 import { AuthProvider } from "./app/context/AuthContext";
-import RootNavigator from "./app/navigation/RootNavigator";
+import { LocationProvider } from "./app/context/LocationContext";
 import { CartProvider } from "./app/context/CartContext";
 import { BookingProvider } from "./app/context/BookingContext";
 import { PetProvider } from "./app/context/PetContext";
+import RootNavigator from "./app/navigation/RootNavigator";
 
 ExpoSplashScreen.preventAutoHideAsync();
 
@@ -41,17 +42,19 @@ export default function App() {
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>
-        <PetProvider>
-          <OrderProvider>
-            <BookingProvider>
-              <CartProvider>
-                <NavigationContainer>
-                  <RootNavigator />
-                </NavigationContainer>
-              </CartProvider>
-            </BookingProvider>
-          </OrderProvider>
-        </PetProvider>
+        <LocationProvider>
+          <PetProvider>
+            <OrderProvider>
+              <BookingProvider>
+                <CartProvider>
+                  <NavigationContainer>
+                    <RootNavigator />
+                  </NavigationContainer>
+                </CartProvider>
+              </BookingProvider>
+            </OrderProvider>
+          </PetProvider>
+        </LocationProvider>
       </AuthProvider>
     </View>
   );

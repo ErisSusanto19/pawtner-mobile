@@ -11,6 +11,7 @@ import {
   apiAddPet,
   apiUpdatePet,
   apiDeletePet,
+  apiGetPrescriptionsForPet,
 } from "../services/api";
 
 const PetContext = createContext();
@@ -20,30 +21,25 @@ export const PetProvider = ({ children }) => {
   const [pets, setPets] = useState({ content: [] });
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchPetsForUser = useCallback(
-    async (userId, authToken) => {
-      if (!userId || !authToken) {
-        setPets({ content: [] });
-        return;
-      }
+  const fetchPetsForUser = useCallback(async (userId, authToken) => {
+    if (!userId || !authToken) {
+      setPets({ content: [] });
+      return;
+    }
 
-      setIsLoading(true);
-      try {
-        const userPets = await apiGetMyPets(authToken);
-        setPets(
-          userPets && Array.isArray(userPets.content)
-            ? userPets
-            : { content: [] }
-        );
-      } catch (error) {
-        console.error("Failed to fetch pets:", error);
-        setPets({ content: [] });
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+    setIsLoading(true);
+    try {
+      const userPets = await apiGetMyPets(authToken);
+      setPets(
+        userPets && Array.isArray(userPets.content) ? userPets : { content: [] }
+      );
+    } catch (error) {
+      console.error("Failed to fetch pets:", error);
+      setPets({ content: [] });
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (user?.id && token) {
@@ -53,9 +49,20 @@ export const PetProvider = ({ children }) => {
     }
   }, [user, token, fetchPetsForUser]);
 
-  const getPrescriptionForPet = (petId) => {
-    console.warn("getPrescriptionForPet is still using mock data.");
-    return null;
+  const fetchPrescriptionForPet = async (petId) => {
+    if (!token) {
+      console.error("No token available to fetch prescription.");
+      return null;
+    }
+    try {
+      const prescription = await apiGetPrescriptionsForPet(petId, token);
+      return prescription;
+    } catch (error) {
+      if (error.status !== 404) {
+        console.error(`Failed to fetch prescription for pet ${petId}:`, error);
+      }
+      return null;
+    }
   };
 
   const addPet = async (newPetData) => {
@@ -120,7 +127,7 @@ export const PetProvider = ({ children }) => {
     addPet,
     updatePet,
     deletePet,
-    getPrescriptionForPet,
+    fetchPrescriptionForPet,
     isLoading,
     refreshPets,
   };

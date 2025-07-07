@@ -5,10 +5,11 @@ import {
   Text,
   TouchableOpacity,
   SafeAreaView,
-  ActivityIndicator
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import TopBar from "../../components/TopBar/TopBar";
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import ItemDetailView from "../../components/ItemDetailView";
 import { useCart } from "../../context/CartContext";
@@ -21,11 +22,10 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
-
   const [modalState, setModalState] = useState({
-      isVisible: false,
-      title: "",
-      message: "",
+    isVisible: false,
+    title: "",
+    message: "",
   });
 
   const handleBackPress = () => navigation.goBack();
@@ -36,26 +36,37 @@ const ProductDetailScreen = ({ route, navigation }) => {
   };
 
   const handleAddToCart = async () => {
+    if (!product.business?.id) {
+      console.error(
+        "Product is missing a business.id. Cannot add to cart.",
+        product
+      );
+      Alert.alert(
+        "Error",
+        "This item's shop information is missing. Cannot add to cart."
+      );
+      return;
+    }
+
     setIsAdding(true);
     try {
-      await addToCart(product, quantity);
+      await addToCart(product, product.business.id);
       setModalState({
-          isVisible: true,
-          title: "Success! ✨",
-          message: `${quantity} x ${product.name} has been added to your cart.`
+        isVisible: true,
+        title: "Success! ✨",
+        message: `${quantity} x ${product.name} has been added to your cart.`,
       });
     } catch (error) {
       setModalState({
-          isVisible: true,
-          title: "Oh No! 😕",
-          message: error.message || "Could not add item to cart. Please try again."
+        isVisible: true,
+        title: "Oh No! 😕",
+        message:
+          error.message || "Could not add item to cart. Please try again.",
       });
     } finally {
       setIsAdding(false);
     }
   };
-
-
   const QuantitySelector = () => (
     <View style={styles.quantitySelector}>
       <Text style={styles.quantityLabel}>Quantity</Text>
@@ -111,7 +122,10 @@ const ProductDetailScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         }
         centerComponent={
-          <Text style={styles.headerTitle}>Joe&Co. Petshop</Text>
+          // MODIFIED: Use dynamic business name
+          <Text style={headerTitleStyle} numberOfLines={1}>
+            {product.business?.name || "Shop"}
+          </Text>
         }
         rightComponent={
           <CartIconWithBadge
@@ -120,24 +134,19 @@ const ProductDetailScreen = ({ route, navigation }) => {
           />
         }
       />
-      <ItemDetailView 
-      item={product} 
-      ctaButton={ctaButton} 
-      beforeCtaComponent={<QuantitySelector/>}
-      />
-
+      <ItemDetailView item={product} ctaButton={ctaButton} />
       <ActionModal
-          isVisible={modalState.isVisible}
-          title={modalState.title}
-          message={modalState.message}
-          onClose={() => setModalState({ ...modalState, isVisible: false })}
-          buttons={[
-              {
-                  text: 'OK',
-                  style: 'primary',
-                  onPress: () => setModalState({ ...modalState, isVisible: false }),
-              }
-          ]}
+        isVisible={modalState.isVisible}
+        title={modalState.title}
+        message={modalState.message}
+        onClose={() => setModalState({ ...modalState, isVisible: false })}
+        buttons={[
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => setModalState({ ...modalState, isVisible: false }),
+          },
+        ]}
       />
     </SafeAreaView>
   );
@@ -147,7 +156,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
   },
   topBarButton: {
     backgroundColor: colors.buttonSecondaryBg,
@@ -157,11 +165,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontSize: 20,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textBrown,
-  },
+  // headerTitle style removed as it's now imported
   ctaButton: {
     flexDirection: "row",
     backgroundColor: colors.accent,
@@ -172,6 +176,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 50,
     marginBottom: 20,
+  },
+  ctaButtonDisabled: {
+    backgroundColor: colors.textSecondary,
   },
   ctaButtonText: {
     color: colors.buttonPrimaryText,
