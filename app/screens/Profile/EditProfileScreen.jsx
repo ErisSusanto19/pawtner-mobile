@@ -1,3 +1,4 @@
+// File: pawtner-mobile-develop/app/screens/Profile/EditProfileScreen.jsx
 import React, { useState } from "react";
 import {
   SafeAreaView,
@@ -10,6 +11,8 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Linking,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -21,14 +24,15 @@ import { colors } from "../../constants/colors";
 const EditProfileScreen = () => {
   const navigation = useNavigation();
   const { user, updateUserProfile } = useAuth();
-  const [localImage, setLocalImage] = useState(user?.imageUrl); // Correctly use imageUrl
+  const [localImage, setLocalImage] = useState(user?.imageUrl);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
   const handleUpdateProfile = async (formData) => {
     setIsSubmitting(true);
     const result = await updateUserProfile({
       ...formData,
-      image_url: localImage, // Send local URI if changed
+      image_url: localImage, // Send local URI (or null if deleted)
     });
     setIsSubmitting(false);
 
@@ -40,52 +44,171 @@ const EditProfileScreen = () => {
     }
   };
 
+  // MODIFIED: Added "Delete Photo" option conditionally
   const handleChoosePhoto = () => {
-    Alert.alert("Change Profile Photo", "Choose a source", [
-      { text: "Open Camera", onPress: openCamera },
-      { text: "Open Gallery", onPress: openGallery },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    const options = [
+      { text: "Take Photo", onPress: openCamera },
+      { text: "Choose from Gallery", onPress: openGallery },
+    ];
+    if (localImage) {
+      // Only show delete option if an image exists
+      options.push({
+        text: "Delete Photo",
+        onPress: handleDeletePhoto,
+        style: "destructive",
+      });
+    }
+    options.push({ text: "Cancel", style: "cancel" });
+
+    Alert.alert("Change Profile Photo", "Choose an option", options);
   };
 
   const openCamera = async () => {
-    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
-    if (permissionResult.granted === false) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the camera."
+    setIsPickerLaunching(true);
+    try {
+      console.log("--- Initiating Camera Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
       );
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-    if (!result.canceled) {
-      setLocalImage(result.assets[0].uri);
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
+
+      const permissionResult =
+        await ImagePicker.requestCameraPermissionsAsync();
+      console.log("Camera Permission Status:", permissionResult.status);
+
+      if (permissionResult.status === "denied") {
+        Alert.alert(
+          "Permission Required",
+          "Pawtner needs camera access to take photos. Please go to your device settings to enable this permission.",
+          [
+            { text: "Later", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.3,
+      });
+
+      console.log("Camera Picker Result:", result);
+
+      if (!result.canceled) {
+        setLocalImage(result.assets[0].uri);
+      } else {
+        console.log("Camera picker was cancelled or no image selected.");
+      }
+    } catch (error) {
+      console.error("Error launching camera:", error);
+      Alert.alert(
+        "Error",
+        `Could not open camera: ${error.message}. Please try again.`
+      );
+    } finally {
+      setIsPickerLaunching(false);
+      console.log("--- Camera Picker Finished ---");
     }
   };
 
   const openGallery = async () => {
-    const permissionResult =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (permissionResult.granted === false) {
-      Alert.alert(
-        "Permission Denied",
-        "You've denied permission to access the gallery."
+    setIsPickerLaunching(true);
+    try {
+      console.log("--- Initiating Gallery Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
       );
-      return;
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
+
+      const permissionResult =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log("Gallery Permission Status:", permissionResult.status);
+
+      if (permissionResult.status === "denied") {
+        Alert.alert(
+          "Permission Required",
+          "Pawtner needs photo library access to choose photos. Please go to your device settings to enable this permission.",
+          [
+            { text: "Later", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: "images",
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.3,
+      });
+
+      console.log("Gallery Picker Result:", result);
+
+      if (!result.canceled) {
+        setLocalImage(result.assets[0].uri);
+      } else {
+        console.log("Gallery picker was cancelled or no image selected.");
+      }
+    } catch (error) {
+      console.error("Error launching image library:", error);
+      Alert.alert(
+        "Error",
+        `Could not open gallery: ${error.message}. Please try again.`
+      );
+    } finally {
+      setIsPickerLaunching(false);
+      console.log("--- Gallery Picker Finished ---");
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaType.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-    if (!result.canceled) {
-      setLocalImage(result.assets[0].uri);
-    }
+  };
+
+  // NEW: Function to handle deleting the profile photo
+  const handleDeletePhoto = () => {
+    Alert.alert(
+      "Delete Photo",
+      "Are you sure you want to remove your profile photo?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setIsPickerLaunching(true); // Show loading state briefly
+            setLocalImage(null); // Clear image locally
+            const success = await updateUserProfile({
+              // Send null to backend
+              name: user.name, // Keep existing data
+              address: user.address,
+              phone: user.phone,
+              image_url: null, // Explicitly send null for deletion
+            });
+            setIsPickerLaunching(false);
+
+            if (success) {
+              Alert.alert("Success", "Profile photo removed.");
+            } else {
+              Alert.alert("Error", "Could not remove photo. Please try again.");
+            }
+          },
+        },
+      ]
+    );
   };
 
   const initialFormValues = {
@@ -115,6 +238,7 @@ const EditProfileScreen = () => {
             <TouchableOpacity
               style={styles.profilePicContainer}
               onPress={handleChoosePhoto}
+              disabled={isPickerLaunching}
             >
               <View style={styles.profilePic}>
                 {localImage ? (
@@ -127,7 +251,11 @@ const EditProfileScreen = () => {
                 )}
               </View>
               <View style={styles.cameraIconContainer}>
-                <Icon name="camera" size={18} color="#6F4E37" />
+                {isPickerLaunching ? (
+                  <ActivityIndicator size="small" color={colors.iconBrown} />
+                ) : (
+                  <Icon name="camera" size={18} color="#6F4E37" />
+                )}
               </View>
             </TouchableOpacity>
 
@@ -174,12 +302,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: colors.inputBorder,
-    overflow: "hidden", // This prevents children from rendering outside the border radius
+    overflow: "hidden",
   },
   profileImage: {
     width: "100%",
     height: "100%",
-    borderRadius: 60, // This is the fix for the square image
+    borderRadius: 60,
   },
   cameraIconContainer: {
     position: "absolute",
@@ -191,8 +319,6 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.appBackground,
   },
 });
 

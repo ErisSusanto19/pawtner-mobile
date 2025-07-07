@@ -12,8 +12,8 @@ import {
   Image,
   ActivityIndicator,
   Linking,
-  KeyboardAvoidingView, // Import KeyboardAvoidingView
-  Platform, // Import Platform
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
@@ -37,6 +37,7 @@ const AddPetScreen = ({ navigation, route }) => {
   const [notes, setNotes] = useState(petToEdit?.notes || "");
   const [errors, setErrors] = useState({});
   const [focusedInput, setFocusedInput] = useState(null);
+  const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
   const validate = () => {
     const newErrors = {};
@@ -56,10 +57,10 @@ const AddPetScreen = ({ navigation, route }) => {
       name,
       species,
       breed,
-      age: parseInt(age, 10) || 0, // Ensure age is a number
+      age: parseInt(age, 10) || 0,
       gender,
       notes,
-      imageUri: localImageUri,
+      imageUri: localImageUri, // Send local URI (or null if deleted)
     };
 
     const result = isEditing
@@ -78,39 +79,177 @@ const AddPetScreen = ({ navigation, route }) => {
     }
   };
 
-  // This function now ONLY handles the camera.
-  const handleTakePhoto = async () => {
-    // 1. Request permission
-    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+  // MODIFIED: Added "Delete Photo" option conditionally
+  const handleChooseImage = () => {
+    const options = [
+      { text: "Take Photo", onPress: openCamera },
+      { text: "Choose from Gallery", onPress: openGallery },
+    ];
+    if (localImageUri) {
+      // Only show delete option if an image exists
+      options.push({
+        text: "Delete Photo",
+        onPress: handleDeleteImage,
+        style: "destructive",
+      });
+    }
+    options.push({ text: "Cancel", style: "cancel" });
 
-    // 2. Handle denial by sending user to settings
-    if (permissionResult.granted === false) {
-      Alert.alert(
-        "Permission Required",
-        "Pawtner needs access to your camera. Please enable it in settings.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Open Settings", onPress: () => Linking.openSettings() },
-        ]
+    Alert.alert("Add Pet Photo", "Choose an option", options);
+  };
+
+  const openCamera = async () => {
+    setIsPickerLaunching(true);
+    try {
+      console.log("--- Initiating Camera Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
       );
-      return;
-    }
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
 
-    // 3. Launch camera if permission is granted
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
+      const permissionResult =
+        await ImagePicker.requestCameraPermissionsAsync();
+      console.log("Camera Permission Status:", permissionResult.status);
 
-    if (!result.canceled) {
-      setLocalImageUri(result.assets[0].uri);
+      if (permissionResult.status === "denied") {
+        Alert.alert(
+          "Permission Required",
+          "Pawtner needs camera access to take photos. Please go to your device settings to enable this permission.",
+          [
+            { text: "Later", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.3,
+      });
+
+      console.log("Camera Picker Result:", result);
+
+      if (!result.canceled) {
+        setLocalImageUri(result.assets[0].uri);
+      } else {
+        console.log("Camera picker was cancelled or no image selected.");
+      }
+    } catch (error) {
+      console.error("Error launching camera:", error);
+      Alert.alert(
+        "Error",
+        `Could not open camera: ${error.message}. Please try again.`
+      );
+    } finally {
+      setIsPickerLaunching(false);
+      console.log("--- Camera Picker Finished ---");
     }
+  };
+
+  const openGallery = async () => {
+    setIsPickerLaunching(true);
+    try {
+      console.log("--- Initiating Gallery Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
+      );
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
+
+      const permissionResult =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log("Gallery Permission Status:", permissionResult.status);
+
+      if (permissionResult.status === "denied") {
+        Alert.alert(
+          "Permission Required",
+          "Pawtner needs photo library access to choose photos. Please go to your device settings to enable this permission.",
+          [
+            { text: "Later", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: "images",
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.3,
+      });
+
+      console.log("Gallery Picker Result:", result);
+
+      if (!result.canceled) {
+        setLocalImageUri(result.assets[0].uri);
+      } else {
+        console.log("Gallery picker was cancelled or no image selected.");
+      }
+    } catch (error) {
+      console.error("Error launching image library:", error);
+      Alert.alert(
+        "Error",
+        `Could not open gallery: ${error.message}. Please try again.`
+      );
+    } finally {
+      setIsPickerLaunching(false);
+      console.log("--- Gallery Picker Finished ---");
+    }
+  };
+
+  // NEW: Function to handle deleting the pet photo
+  const handleDeleteImage = () => {
+    Alert.alert(
+      "Delete Photo",
+      `Are you sure you want to remove ${name}'s photo?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setIsPickerLaunching(true); // Show loading state briefly
+            setLocalImageUri(null); // Clear image locally
+
+            // For existing pets, send update with null imageUri
+            if (isEditing) {
+              const success = await updatePet(petToEdit.id, {
+                ...petToEdit, // Keep other pet data
+                imageUri: null, // Explicitly send null for deletion
+              });
+              if (!success) {
+                Alert.alert(
+                  "Error",
+                  "Could not remove photo. Please try again."
+                );
+              }
+            }
+            // If it's a new pet being added, just clearing localImageUri is enough.
+            setIsPickerLaunching(false);
+          },
+        },
+      ]
+    );
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Wrap content in KeyboardAvoidingView */}
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -130,12 +269,15 @@ const AddPetScreen = ({ navigation, route }) => {
             )}
           </TouchableOpacity>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.container}>
-            {/* The onPress now directly calls handleTakePhoto */}
             <TouchableOpacity
               style={styles.imageUploaderContainer}
-              onPress={handleTakePhoto}
+              onPress={handleChooseImage}
+              disabled={isPickerLaunching}
             >
               <View style={styles.imagePlaceholder}>
                 {localImageUri ? (
@@ -148,7 +290,11 @@ const AddPetScreen = ({ navigation, route }) => {
                 )}
               </View>
               <View style={styles.cameraIconContainer}>
-                <Icon name="camera" size={18} color={colors.iconBrown} />
+                {isPickerLaunching ? (
+                  <ActivityIndicator size="small" color={colors.iconBrown} />
+                ) : (
+                  <Icon name="camera" size={18} color={colors.iconBrown} />
+                )}
               </View>
             </TouchableOpacity>
 
@@ -166,7 +312,9 @@ const AddPetScreen = ({ navigation, route }) => {
                 onFocus={() => setFocusedInput("name")}
                 onBlur={() => setFocusedInput(null)}
               />
-              {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+              {errors.name && (
+                <Text style={styles.errorText}>{errors.name}</Text>
+              )}
             </View>
 
             <View style={styles.inputGroup}>
@@ -290,7 +438,7 @@ const AddPetScreen = ({ navigation, route }) => {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
-  keyboardAvoidingContainer: { // New style for KeyboardAvoidingView
+  keyboardAvoidingContainer: {
     flex: 1,
   },
   header: {
@@ -330,7 +478,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.appBackground,
   },
   inputGroup: { marginBottom: 16 },
