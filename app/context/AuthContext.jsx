@@ -1,5 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from "react";
 import * as SecureStore from "expo-secure-store";
+import * as Google from "expo-auth-session/providers/google";
+import * as WebBrowser from "expo-web-browser";
 import {
   apiLogin,
   apiRegister,
@@ -8,7 +10,10 @@ import {
   apiChangePassword,
   apiUpdateUserProfile,
   apiForgotPassword,
+  apiLoginWithGoogle,
 } from "../services/api";
+
+WebBrowser.maybeCompleteAuthSession();
 
 const AuthContext = createContext();
 
@@ -18,6 +23,43 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [verificationState, setVerificationState] = useState({});
   const [passwordResetState, setPasswordResetState] = useState({});
+
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    iosClientId: "YOUR_IOS_CLIENT_ID.apps.googleusercontent.com",
+    androidClientId: "YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com",
+    webClientId: "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
+  });
+
+  useEffect(() => {
+    if (response?.type === "success") {
+      const { id_token } = response.params;
+      handleGoogleSignIn(id_token);
+    }
+  }, [response]);
+
+  const handleGoogleSignIn = async (idToken) => {
+    try {
+      const responseData = await apiLoginWithGoogle(idToken);
+      const userData = {
+        id: responseData.userId,
+        name: responseData.name,
+        email: responseData.email,
+      };
+      setUser(userData);
+      setToken(responseData.token);
+      await SecureStore.setItemAsync("user_token", responseData.token);
+      await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
+    } catch (error) {
+      console.error("Failed to sign in with Google:", error);
+      alert(
+        "Google Sign-In Failed. The backend may not be ready yet. Please try again later."
+      );
+    }
+  };
+
+  const loginWithGoogle = () => {
+    promptAsync();
+  };
 
   useEffect(() => {
     const loadUserFromStorage = async () => {
@@ -186,6 +228,8 @@ export const AuthProvider = ({ children }) => {
     forgotPassword,
     passwordResetState,
     resetPasswordResetState,
+    loginWithGoogle,
+    isGoogleRequestLoading: !request,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

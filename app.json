@@ -2,16 +2,19 @@
   "expo": {
     "name": "pawtner-mobile",
     "slug": "pawtner-mobile",
+    "scheme": "pawtner",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "assets/pawtner-logo.png",
+    "icon": "./assets/pawtner-logo.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "assets/pawtner-logo.png",
-      "resizeMode": "contain"
+      "image": "./assets/pawtner-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
     },
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.pawnermobile",
       "infoPlist": {
         "NSCameraUsageDescription": "Pawtner needs access to your camera so you can take a profile picture for your pet."
       }
@@ -21,6 +24,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       },
+      "package": "com.anonymous.pawnermobile",
       "edgeToEdgeEnabled": true,
       "permissions": [
         "android.permission.CAMERA",
@@ -28,6 +32,10 @@
       ]
     },
     "web": {},
-    "plugins": ["expo-font", "expo-secure-store", "expo-image-picker"]
+    "plugins": [
+      "expo-font",
+      "expo-secure-store",
+      "expo-image-picker"
+    ]
   }
 }

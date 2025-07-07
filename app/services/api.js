@@ -4,7 +4,6 @@ const handleApiResponse = async (response) => {
   if (response.status === 204) {
     return;
   }
-
   const text = await response.text();
   let data;
   try {
@@ -126,7 +125,6 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
   return { ...updatedData };
 };
 
-// [THE FIX] Added the missing 'export' keyword
 export const apiGetMyPets = async (token) => {
   const response = await fetch(`${API_BASE_URL}/pets`, {
     headers: {
@@ -146,16 +144,16 @@ const createPetFormData = (petData) => {
     notes: petData.notes || "",
     gender: petData.gender,
   };
-  
+
   formData.append("pet", {
     string: JSON.stringify(petJson),
-    type: 'application/json',
-    name: 'pet'
+    type: "application/json",
+    name: "pet",
   });
 
   if (petData.imageUri) {
     const uri = petData.imageUri;
-    const fileType = uri.split('.').pop();
+    const fileType = uri.split(".").pop();
     const fileName = `photo.${fileType}`;
 
     formData.append("image", {
@@ -164,7 +162,7 @@ const createPetFormData = (petData) => {
       type: `image/${fileType}`,
     });
   }
-  
+
   return formData;
 };
 
@@ -192,6 +190,15 @@ export const apiDeletePet = async (petId, token) => {
   const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiLoginWithGoogle = async (idToken) => {
+  const response = await fetch(`${API_BASE_URL}/auth/google`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken }),
   });
   return await handleApiResponse(response);
 };
