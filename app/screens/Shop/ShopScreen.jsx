@@ -261,22 +261,23 @@ const ShopScreen = ({ navigation }) => {
     // }
     
     const displayedData = useMemo(() => {
-    let data = [];
     const normalizedServices = services.map(service => ({
       ...service,
       price: service.basePrice, 
     }));
 
+    let data = [];
+    
     switch (activeFilter) {
       case "Products":
         data = products;
         break;
       case "Services":
-        data = normalizedServices;
+        data = normalizedServices; 
         break;
       case "All":
       default:
-        data = [...products, ...normalizedServices];
+        data = [...products, ...normalizedServices]; 
     }
 
     let filteredData = data;
@@ -285,7 +286,22 @@ const ShopScreen = ({ navigation }) => {
         item.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
+    
+    const sortedData = [...filteredData].sort((a, b) => {
+        switch (sortOption) {
+            case "name_asc": return a.name.localeCompare(b.name);
+            case "name_desc": return b.name.localeCompare(a.name);
+            case "price_asc": return (a.price || 0) - (b.price || 0);
+            case "price_desc": return (b.price || 0) - (a.price || 0);
+            case "rating_desc": return (b.rating || 0) - (a.rating || 0);
+            case "distance_asc":
+            default:
+                return (a.distance || 0) - (b.distance || 0);
+        }
+    });
 
+    return sortedData;
+}, [activeFilter, searchQuery, sortOption, products, services]);
     // const sortedData = [...filteredData].sort((a, b) => {
     //   switch (sortOption) {
     //     case "name_asc":
@@ -312,21 +328,6 @@ const ShopScreen = ({ navigation }) => {
     //   }
     // });
 
-    const sortedData = [...filteredData].sort((a, b) => {
-        switch (sortOption) {
-            case "name_asc": return a.name.localeCompare(b.name);
-            case "name_desc": return b.name.localeCompare(a.name);
-            case "price_asc": return a.price - b.price;
-            case "price_desc": return b.price - a.price;
-            case "rating_desc": return (b.rating || 0) - (a.rating || 0);
-            case "distance_asc":
-            default:
-                return (a.distance || 0) - (b.distance || 0);
-        }
-    });
-
-    return sortedData;
-  }, [activeFilter, searchQuery, sortOption, products, services]);
 
   const handleNotificationPress = () => {
     navigation.navigate("NotificationScreen");
