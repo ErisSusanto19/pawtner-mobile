@@ -20,6 +20,7 @@ import { useAuth } from "../../context/AuthContext";
 import ProfileForm from "../../components/ProfileForm";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
+import ActionModal from "../../components/modals/ActionModal"; // [NEW]
 
 const EditProfileScreen = () => {
   const navigation = useNavigation();
@@ -28,30 +29,44 @@ const EditProfileScreen = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
+  // [NEW] State for success/error modal
+  const [modalState, setModalState] = useState({
+    isVisible: false,
+    title: "",
+    message: "",
+  });
+
   const handleUpdateProfile = async (formData) => {
     setIsSubmitting(true);
     const result = await updateUserProfile({
       ...formData,
-      image_url: localImage, // Send local URI (or null if deleted)
+      image_url: localImage,
     });
     setIsSubmitting(false);
 
     if (result.success) {
-      Alert.alert("Success", "Your profile has been updated.");
-      navigation.goBack();
+      // [MODIFIED] Show success modal
+      setModalState({
+        isVisible: true,
+        title: "Success",
+        message: "Your profile has been updated.",
+      });
     } else {
-      Alert.alert("Error", result.error || "Could not update profile.");
+      // [MODIFIED] Show error modal
+      setModalState({
+        isVisible: true,
+        title: "Error",
+        message: result.error || "Could not update profile.",
+      });
     }
   };
 
-  // MODIFIED: Added "Delete Photo" option conditionally
   const handleChoosePhoto = () => {
     const options = [
       { text: "Take Photo", onPress: openCamera },
       { text: "Choose from Gallery", onPress: openGallery },
     ];
     if (localImage) {
-      // Only show delete option if an image exists
       options.push({
         text: "Delete Photo",
         onPress: handleDeletePhoto,
@@ -66,23 +81,8 @@ const EditProfileScreen = () => {
   const openCamera = async () => {
     setIsPickerLaunching(true);
     try {
-      console.log("--- Initiating Camera Picker ---");
-      console.log("ImagePicker module (full object):", ImagePicker);
-      console.log(
-        "ImagePicker.MediaTypeOptions (property):",
-        ImagePicker.MediaTypeOptions
-      );
-      if (ImagePicker.MediaTypeOptions) {
-        console.log(
-          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
-          ImagePicker.MediaTypeOptions.Images
-        );
-      }
-
       const permissionResult =
         await ImagePicker.requestCameraPermissionsAsync();
-      console.log("Camera Permission Status:", permissionResult.status);
-
       if (permissionResult.status === "denied") {
         Alert.alert(
           "Permission Required",
@@ -94,52 +94,26 @@ const EditProfileScreen = () => {
         );
         return;
       }
-
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.3,
       });
-
-      console.log("Camera Picker Result:", result);
-
       if (!result.canceled) {
         setLocalImage(result.assets[0].uri);
-      } else {
-        console.log("Camera picker was cancelled or no image selected.");
       }
     } catch (error) {
-      console.error("Error launching camera:", error);
-      Alert.alert(
-        "Error",
-        `Could not open camera: ${error.message}. Please try again.`
-      );
+      Alert.alert("Error", `Could not open camera. Please try again.`);
     } finally {
       setIsPickerLaunching(false);
-      console.log("--- Camera Picker Finished ---");
     }
   };
 
   const openGallery = async () => {
     setIsPickerLaunching(true);
     try {
-      console.log("--- Initiating Gallery Picker ---");
-      console.log("ImagePicker module (full object):", ImagePicker);
-      console.log(
-        "ImagePicker.MediaTypeOptions (property):",
-        ImagePicker.MediaTypeOptions
-      );
-      if (ImagePicker.MediaTypeOptions) {
-        console.log(
-          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
-          ImagePicker.MediaTypeOptions.Images
-        );
-      }
-
       const permissionResult =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
-      console.log("Gallery Permission Status:", permissionResult.status);
-
       if (permissionResult.status === "denied") {
         Alert.alert(
           "Permission Required",
@@ -151,64 +125,24 @@ const EditProfileScreen = () => {
         );
         return;
       }
-
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: "images",
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.3,
       });
-
-      console.log("Gallery Picker Result:", result);
-
       if (!result.canceled) {
         setLocalImage(result.assets[0].uri);
-      } else {
-        console.log("Gallery picker was cancelled or no image selected.");
       }
     } catch (error) {
-      console.error("Error launching image library:", error);
-      Alert.alert(
-        "Error",
-        `Could not open gallery: ${error.message}. Please try again.`
-      );
+      Alert.alert("Error", `Could not open gallery. Please try again.`);
     } finally {
       setIsPickerLaunching(false);
-      console.log("--- Gallery Picker Finished ---");
     }
   };
 
-  // NEW: Function to handle deleting the profile photo
   const handleDeletePhoto = () => {
-    Alert.alert(
-      "Delete Photo",
-      "Are you sure you want to remove your profile photo?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setIsPickerLaunching(true); // Show loading state briefly
-            setLocalImage(null); // Clear image locally
-            const success = await updateUserProfile({
-              // Send null to backend
-              name: user.name, // Keep existing data
-              address: user.address,
-              phone: user.phone,
-              image_url: null, // Explicitly send null for deletion
-            });
-            setIsPickerLaunching(false);
-
-            if (success) {
-              Alert.alert("Success", "Profile photo removed.");
-            } else {
-              Alert.alert("Error", "Could not remove photo. Please try again.");
-            }
-          },
-        },
-      ]
-    );
+    setLocalImage(null);
   };
 
   const initialFormValues = {
@@ -269,6 +203,26 @@ const EditProfileScreen = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* [NEW] Success/Error Modal */}
+      <ActionModal
+        isVisible={modalState.isVisible}
+        title={modalState.title}
+        message={modalState.message}
+        onClose={() => setModalState({ ...modalState, isVisible: false })}
+        buttons={[
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => {
+              setModalState({ ...modalState, isVisible: false });
+              if (modalState.title === "Success") {
+                navigation.goBack();
+              }
+            },
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 };

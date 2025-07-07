@@ -24,13 +24,14 @@ import TopBar from "../../components/TopBar/TopBar";
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, refreshUserProfile } = useAuth();
-  const { pets, refreshPets } = usePets();
+  const { pets, refreshPets, deletePet } = usePets(); // [MODIFIED] Get deletePet
   const { orders } = useOrders();
   const { bookings } = useBookings();
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false); // [NEW] Add deleting state
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -61,11 +62,40 @@ const ProfileScreen = () => {
     setSelectedPet(null);
   };
 
+  // [NEW] Edit handler for the modal
+  const handleEditPet = () => {
+    if (!selectedPet) return;
+    handleCloseModal();
+    navigation.navigate("AddPet", { petToEdit: selectedPet });
+  };
+
+  // [NEW] Delete handler for the modal
+  const handleDeletePet = () => {
+    if (!selectedPet) return;
+    Alert.alert(
+      "Delete Pet",
+      `Are you sure you want to delete ${selectedPet.name}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setIsDeleting(true);
+            await deletePet(selectedPet.id);
+            setIsDeleting(false);
+            handleCloseModal();
+          },
+        },
+      ]
+    );
+  };
+
   const formatEmail = (email) => {
     if (!email) return "";
     const atIndex = email.indexOf("@");
     if (atIndex <= 3) {
-      return email; // Don't mask if username is too short
+      return email;
     }
     const username = email.substring(0, atIndex);
     const domain = email.substring(atIndex);
@@ -232,10 +262,14 @@ const ProfileScreen = () => {
           </View>
         </View>
 
+        {/* [MODIFIED] Wire up all handlers to the modal */}
         <PetDetailsModal
           visible={isModalVisible}
           onClose={handleCloseModal}
           pet={selectedPet}
+          onEdit={handleEditPet}
+          onDelete={handleDeletePet}
+          isDeleting={isDeleting}
         />
       </ScrollView>
     </SafeAreaView>

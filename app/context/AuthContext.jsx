@@ -44,6 +44,7 @@ export const AuthProvider = ({ children }) => {
     }
   }, [response]);
 
+  // [MODIFIED] This function now returns success/error instead of alerting.
   const handleGoogleSignIn = async (idToken) => {
     try {
       const responseData = await apiLoginWithGoogle(idToken);
@@ -59,16 +60,27 @@ export const AuthProvider = ({ children }) => {
       setToken(responseData.token);
       await SecureStore.setItemAsync("user_token", responseData.token);
       await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
+      return { success: true };
     } catch (error) {
       console.error("Failed to sign in with Google:", error);
-      alert(
-        "Google Sign-In Failed. The backend may not be ready yet. Please try again later."
-      );
+      // [MODIFIED] Return an error object for the UI to handle.
+      return {
+        success: false,
+        error:
+          error.message ||
+          "Google Sign-In Failed. The backend may not be ready yet. Please try again later.",
+      };
     }
   };
 
-  const loginWithGoogle = () => {
-    promptAsync();
+  // [MODIFIED] This function now calls handleGoogleSignIn and returns its result.
+  const loginWithGoogle = async () => {
+    const googleResponse = await promptAsync();
+    if (googleResponse?.type === "success") {
+      const { id_token } = googleResponse.params;
+      return await handleGoogleSignIn(id_token);
+    }
+    return { success: false, error: "Google Sign-In was cancelled." };
   };
 
   useEffect(() => {
@@ -93,13 +105,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const loginResponse = await apiLogin(email, password);
 
-      // After login, fetch the full user profile
       const fullUserProfile = await apiGetUserProfile(
         loginResponse.userId,
         loginResponse.token
       );
 
-      // Combine the login response with the full profile
       const userData = {
         id: loginResponse.userId,
         token: loginResponse.token,
@@ -225,7 +235,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // NEW: Add a function to manually refresh the user profile
   const refreshUserProfile = useCallback(async () => {
     if (!user || !token) return;
 
@@ -284,7 +293,7 @@ export const AuthProvider = ({ children }) => {
     resetPasswordResetState,
     loginWithGoogle,
     isGoogleRequestLoading: !request,
-    refreshUserProfile, // Expose the new function
+    refreshUserProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

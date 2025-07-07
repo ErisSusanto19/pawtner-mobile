@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
+  ActivityIndicator, // [NEW]
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
@@ -25,7 +26,15 @@ const DetailRow = ({ icon, label, value }) => (
   </View>
 );
 
-const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
+// [MODIFIED] Add isDeleting prop
+const PetDetailsModal = ({
+  visible,
+  onClose,
+  pet,
+  onEdit,
+  onDelete,
+  isDeleting = false,
+}) => {
   if (!pet) {
     return null;
   }
@@ -43,11 +52,22 @@ const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
         onPress={onClose}
       >
         <TouchableOpacity activeOpacity={1} style={styles.modalContainer}>
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+          {/* [NEW] Loading overlay for deletion */}
+          {isDeleting && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator size="large" color={colors.accent} />
+              <Text style={styles.loadingText}>Deleting {pet.name}...</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={onClose}
+            disabled={isDeleting}
+          >
             <Icon name="close-circle" size={32} color={colors.textSecondary} />
           </TouchableOpacity>
 
-          {/* MODIFIED: headerSection styling for a more compact and integrated look */}
           <View style={styles.headerSection}>
             <View style={styles.petImageContainer}>
               {pet.imageUrl ? (
@@ -79,11 +99,19 @@ const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.editButton} onPress={onEdit}>
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={onEdit}
+              disabled={isDeleting}
+            >
               <Icon name="pencil" size={20} color={colors.textPrimary} />
               <Text style={styles.buttonText}>Edit</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.deleteButton} onPress={onDelete}>
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={onDelete}
+              disabled={isDeleting}
+            >
               <Icon
                 name="trash-outline"
                 size={20}
@@ -113,7 +141,7 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: colors.appBackground, // Uses the app background color
+    backgroundColor: colors.appBackground,
     borderRadius: 24,
     alignItems: "center",
     shadowColor: "#000",
@@ -123,6 +151,20 @@ const styles = StyleSheet.create({
     elevation: 10,
     overflow: "hidden",
   },
+  // [NEW] Styles for loading overlay
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+  loadingText: {
+    marginTop: 15,
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
   closeButton: {
     position: "absolute",
     top: 15,
@@ -130,14 +172,10 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   headerSection: {
-    // REMOVED: backgroundColor property here, letting it blend with modalContainer
     width: "100%",
     alignItems: "center",
-    paddingTop: 30, // Reduced padding
-    paddingBottom: 20, // Reduced padding
-    // Removed borderBottomWidth to make it less like a separate strip
-    // borderBottomWidth: 1,
-    // borderBottomColor: colors.inputBorder,
+    paddingTop: 30,
+    paddingBottom: 20,
   },
   petImageContainer: {
     width: 120,
@@ -148,7 +186,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.buttonSecondaryBg, // Changed to a subtle background
+    backgroundColor: colors.buttonSecondaryBg,
     overflow: "hidden",
   },
   petImage: {

@@ -44,6 +44,7 @@ const MyPetScreen = () => {
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false); // [NEW]
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -67,6 +68,7 @@ const MyPetScreen = () => {
     navigation.navigate("AddPet", { petToEdit: selectedPet });
   };
 
+  // [MODIFIED] Updated delete handler
   const handleDelete = () => {
     if (!selectedPet) return;
 
@@ -79,8 +81,10 @@ const MyPetScreen = () => {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            handleCloseModal();
+            setIsDeleting(true);
             await deletePet(selectedPet.id);
+            setIsDeleting(false);
+            handleCloseModal();
           },
         },
       ]
@@ -146,12 +150,14 @@ const MyPetScreen = () => {
 
       {renderContent()}
 
+      {/* [MODIFIED] Pass isDeleting state to the modal */}
       <PetDetailsModal
         visible={isModalVisible}
         onClose={handleCloseModal}
         pet={selectedPet}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        isDeleting={isDeleting}
       />
     </SafeAreaView>
   );
