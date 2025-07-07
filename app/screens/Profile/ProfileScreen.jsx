@@ -263,7 +263,6 @@ const ProfileScreen = () => {
           </View>
         </View>
 
-        {/* [MODIFIED] Wire up all handlers to the modal */}
         <PetDetailsModal
           visible={isModalVisible}
           onClose={handleCloseModal}
@@ -412,7 +411,7 @@ const styles = StyleSheet.create({
   },
   activityNumber: {
     fontFamily: "Besley_700Bold",
-    fontSize: 20,
+    fontSize: 18,
     color: colors.textBrown,
     marginBottom: 2,
   },
