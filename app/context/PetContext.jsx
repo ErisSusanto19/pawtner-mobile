@@ -114,6 +114,12 @@ export const PetProvider = ({ children }) => {
     }
   };
 
+  const refreshPets = useCallback(() => {
+    if (user?.id && token) {
+      fetchPetsForUser(user.id, token);
+    }
+  }, [user, token, fetchPetsForUser]);
+
   const value = {
     pets,
     addPet,
@@ -121,6 +127,7 @@ export const PetProvider = ({ children }) => {
     deletePet,
     getPrescriptionForPet,
     isLoading,
+    refreshPets,
   };
 
   return <PetContext.Provider value={value}>{children}</PetContext.Provider>;

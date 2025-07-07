@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   SafeAreaView,
   StyleSheet,
@@ -9,6 +9,7 @@ import {
   Alert,
   Image,
   FlatList,
+  RefreshControl,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -22,8 +23,8 @@ import TopBar from "../../components/TopBar/TopBar";
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
-  const { user } = useAuth();
-  const { pets } = usePets();
+  const { user, refreshUserProfile } = useAuth();
+  const { pets, refreshPets } = usePets();
   const { orders } = useOrders();
   const { bookings } = useBookings();
 
