@@ -94,12 +94,38 @@ const BookServiceScreen = ({ route, navigation }) => {
         </View>
 
         <Text style={styles.sectionTitle}>Select Pet</Text>
-        <TouchableOpacity style={styles.dropdown} onPress={() => setPetModalVisible(true)} disabled={isLoadingPets || pets.length === 0}>
+        <TouchableOpacity 
+          style={styles.dropdown} 
+          onPress={() => setPetModalVisible(!isPetModalVisible)}
+          disabled={isLoadingPets || !pets?.content?.length}
+        >
           <Text style={styles.dropdownText}>
-            {isLoadingPets ? "Loading pets..." : selectedPet ? selectedPet.name : "No pets found"}
+            {isLoadingPets ? "Loading pets..." : selectedPet ? selectedPet.name : "No pets available"}
           </Text>
-          <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
+          <Ionicons 
+            name={isPetModalVisible ? "chevron-up" : "chevron-down"}
+            size={20} 
+            color={colors.textPrimary} 
+          />
         </TouchableOpacity>
+
+        {isPetModalVisible && (
+          <View style={styles.dropdownListContainer}>
+            {pets?.content?.map(pet => (
+              <TouchableOpacity
+                  key={pet.id}
+                  style={styles.petOption}
+                  onPress={() => {
+                      setSelectedPet(pet);
+                      setPetModalVisible(false); // Tutup dropdown setelah memilih
+                  }}
+              >
+                  <Text style={styles.petOptionText}>{pet.name}</Text>
+                  {selectedPet?.id === pet.id && <Ionicons name="checkmark-circle" size={24} color={colors.accent}/>}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         <Text style={styles.sectionTitle}>Pick a date and time</Text>
         <View style={styles.inputContainer}>
@@ -189,30 +215,6 @@ const BookServiceScreen = ({ route, navigation }) => {
           )}
         </TouchableOpacity>
       </View>
-
-      <ActionModal
-          isVisible={isPetModalVisible}
-          title="Select a Pet"
-          onClose={() => setPetModalVisible(false)}
-          buttons={[]}
-      >
-        {pets.map(pet => (
-              <TouchableOpacity 
-                  key={pet.id} 
-                  style={styles.petOption}
-                  onPress={() => {
-                      setSelectedPet(pet);
-                      setPetModalVisible(false);
-                  }}
-              >
-                  <Text style={styles.petOptionText}>{pet.name}</Text>
-                  {selectedPet?.id === pet.id && <Ionicons name="checkmark-circle" size={24} color={colors.accent}/>}
-              </TouchableOpacity>
-          ))}
-          {(!pets || pets.length === 0) && !isLoadingPets && (
-              <Text style={styles.noPetsText}>No pets found. Please add a pet in your profile.</Text>
-          )}
-      </ActionModal>
     </SafeAreaView>
   );
 };
@@ -332,11 +334,6 @@ const styles = StyleSheet.create({
     color: colors.textBrown,
     marginBottom: 4,
   },
-  addressCity: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
   changeLink: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
@@ -443,7 +440,55 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
       backgroundColor: colors.buttonSecondaryBg,
-  }
+  },
+  dropdown: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+  },
+  dropdownText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  dropdownListContainer: {
+    backgroundColor: colors.appBackground,
+    borderColor: colors.inputBorder,
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderRadius: 8,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    marginTop: -2,
+    paddingTop: 5,
+    marginBottom: 25,
+  },
+  petOption: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 15,
+      paddingHorizontal: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: '#eee',
+  },
+  petOptionText: {
+      fontFamily: 'Nunito_600SemiBold',
+      fontSize: 18,
+  },
+  noPetsText: {
+      textAlign: 'center',
+      padding: 20,
+      fontFamily: 'Nunito_400Regular',
+      fontSize: 16,
+      color: colors.textMuted
+  },
 });
 
 export default BookServiceScreen;
