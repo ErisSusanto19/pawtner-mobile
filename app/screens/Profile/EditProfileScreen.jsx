@@ -20,7 +20,7 @@ import { useAuth } from "../../context/AuthContext";
 import ProfileForm from "../../components/ProfileForm";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
-import ActionModal from "../../components/modals/ActionModal"; // [NEW]
+import ActionModal from "../../components/modals/ActionModal";
 
 const EditProfileScreen = () => {
   const navigation = useNavigation();
@@ -29,7 +29,6 @@ const EditProfileScreen = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
-  // [NEW] State for success/error modal
   const [modalState, setModalState] = useState({
     isVisible: false,
     title: "",
@@ -45,14 +44,12 @@ const EditProfileScreen = () => {
     setIsSubmitting(false);
 
     if (result.success) {
-      // [MODIFIED] Show success modal
       setModalState({
         isVisible: true,
         title: "Success",
         message: "Your profile has been updated.",
       });
     } else {
-      // [MODIFIED] Show error modal
       setModalState({
         isVisible: true,
         title: "Error",
@@ -81,8 +78,23 @@ const EditProfileScreen = () => {
   const openCamera = async () => {
     setIsPickerLaunching(true);
     try {
+      console.log("--- Initiating Camera Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
+      );
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
+
       const permissionResult =
         await ImagePicker.requestCameraPermissionsAsync();
+      console.log("Camera Permission Status:", permissionResult.status);
+
       if (permissionResult.status === "denied") {
         Alert.alert(
           "Permission Required",
@@ -94,26 +106,52 @@ const EditProfileScreen = () => {
         );
         return;
       }
+
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.3,
       });
+
+      console.log("Camera Picker Result:", result);
+
       if (!result.canceled) {
         setLocalImage(result.assets[0].uri);
+      } else {
+        console.log("Camera picker was cancelled or no image selected.");
       }
     } catch (error) {
-      Alert.alert("Error", `Could not open camera. Please try again.`);
+      console.error("Error launching camera:", error);
+      Alert.alert(
+        "Error",
+        `Could not open camera: ${error.message}. Please try again.`
+      );
     } finally {
       setIsPickerLaunching(false);
+      console.log("--- Camera Picker Finished ---");
     }
   };
 
   const openGallery = async () => {
     setIsPickerLaunching(true);
     try {
+      console.log("--- Initiating Gallery Picker ---");
+      console.log("ImagePicker module (full object):", ImagePicker);
+      console.log(
+        "ImagePicker.MediaTypeOptions (property):",
+        ImagePicker.MediaTypeOptions
+      );
+      if (ImagePicker.MediaTypeOptions) {
+        console.log(
+          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
+          ImagePicker.MediaTypeOptions.Images
+        );
+      }
+
       const permissionResult =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log("Gallery Permission Status:", permissionResult.status);
+
       if (permissionResult.status === "denied") {
         Alert.alert(
           "Permission Required",
@@ -125,24 +163,62 @@ const EditProfileScreen = () => {
         );
         return;
       }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: "images",
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.3,
       });
+
+      console.log("Gallery Picker Result:", result);
+
       if (!result.canceled) {
         setLocalImage(result.assets[0].uri);
+      } else {
+        console.log("Gallery picker was cancelled or no image selected.");
       }
     } catch (error) {
-      Alert.alert("Error", `Could not open gallery. Please try again.`);
+      console.error("Error launching image library:", error);
+      Alert.alert(
+        "Error",
+        `Could not open gallery: ${error.message}. Please try again.`
+      );
     } finally {
       setIsPickerLaunching(false);
+      console.log("--- Gallery Picker Finished ---");
     }
   };
 
   const handleDeletePhoto = () => {
-    setLocalImage(null);
+    Alert.alert(
+      "Delete Photo",
+      "Are you sure you want to remove your profile photo?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setIsPickerLaunching(true);
+            setLocalImage(null);
+            const success = await updateUserProfile({
+              name: user.name,
+              address: user.address,
+              phone: user.phone,
+              image_url: null,
+            });
+            setIsPickerLaunching(false);
+
+            if (success) {
+              Alert.alert("Success", "Profile photo removed.");
+            } else {
+              Alert.alert("Error", "Could not remove photo. Please try again.");
+            }
+          },
+        },
+      ]
+    );
   };
 
   const initialFormValues = {
@@ -200,11 +276,15 @@ const EditProfileScreen = () => {
               isRegistering={false}
               isSubmitting={isSubmitting}
             />
+            {/* [NEW] Info text for non-editable email */}
+            <Text style={styles.infoText}>
+              Your email address cannot be changed. Please contact support if
+              you need to update your email.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* [NEW] Success/Error Modal */}
       <ActionModal
         isVisible={modalState.isVisible}
         title={modalState.title}
@@ -273,6 +353,16 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
+  },
+  // [NEW] Style for the info text
+  infoText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: "center",
+    marginTop: 20,
+    marginBottom: 20,
+    paddingHorizontal: 10,
   },
 });
 
