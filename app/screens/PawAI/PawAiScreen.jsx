@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,15 +11,16 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Image,
+  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import EmergencyCallModal from "../../components/modals/EmergencyCallModal";
 import TopBar from "../../components/TopBar/TopBar";
-import { useAuth } from "../../context/AuthContext"; // [MODIFIED] Import useAuth
+import { useAuth } from "../../context/AuthContext";
 
 const PawAiScreen = () => {
-  const { token } = useAuth(); // [MODIFIED] Get the auth token from context
+  const { token } = useAuth();
   const [messages, setMessages] = useState([
     {
       id: "1",
@@ -35,8 +36,32 @@ const PawAiScreen = () => {
 
   const YOUR_BACKEND_API_URL = process.env.EXPO_PUBLIC_API_URL + "/api/ai/chat";
 
+  const scrollToBottom = (animated = true) => {
+    if (flatListRef.current) {
+      flatListRef.current.scrollToEnd({ animated });
+    }
+  };
+
+  useEffect(() => {
+    if (messages.length > 1) {
+      setTimeout(() => scrollToBottom(), 100);
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      "keyboardDidShow",
+      () => {
+        setTimeout(() => scrollToBottom(), 100);
+      }
+    );
+    return () => {
+      keyboardDidShowListener.remove();
+    };
+  }, []);
+
   const handleSend = async () => {
-    if (input.trim().length === 0 || !token) return; // [MODIFIED] Guard against no token
+    if (input.trim().length === 0 || !token) return;
 
     const userMessageText = input;
     const userMessage = {
@@ -48,8 +73,6 @@ const PawAiScreen = () => {
     setMessages((prevMessages) => [...prevMessages, userMessage]);
     setInput("");
     setIsTyping(true);
-
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
 
     const lowerCaseInput = userMessageText.toLowerCase();
     const keywords = [
@@ -81,7 +104,7 @@ const PawAiScreen = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`, // [MODIFIED] Add Authorization header
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ message: userMessageText }),
       });
@@ -94,9 +117,6 @@ const PawAiScreen = () => {
       }
 
       const responseData = await response.json();
-
-      // [THE FIX] Access the reply directly from the response data, as per the documentation
-      // The AI endpoint does NOT use the CommonResponse wrapper.
       const aiReply =
         responseData.reply || "I am not sure how to respond to that.";
 
@@ -120,6 +140,20 @@ const PawAiScreen = () => {
     }
   };
 
+  const handleDismissEmergency = (messageId) => {
+    Keyboard.dismiss(); // [THE FIX] Dismiss the keyboard
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
+        msg.id === messageId ? { ...msg, isEmergency: false } : msg
+      )
+    );
+  };
+
+  const handleOpenEmergencyModal = () => {
+    Keyboard.dismiss(); // [THE FIX] Dismiss the keyboard
+    setEmergencyModalVisible(true);
+  };
+
   const renderMessage = ({ item }) => {
     if (item.sender === "ai") {
       return (
@@ -130,13 +164,16 @@ const PawAiScreen = () => {
               <View style={styles.buttonContainer}>
                 <TouchableOpacity
                   style={styles.actionButtonPrimary}
-                  onPress={() => setEmergencyModalVisible(true)}
+                  onPress={handleOpenEmergencyModal} // Use the new handler
                 >
                   <Text style={styles.actionButtonPrimaryText}>
                     Find Emergency Vets
                   </Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.actionButtonSecondary}>
+                <TouchableOpacity
+                  style={styles.actionButtonSecondary}
+                  onPress={() => handleDismissEmergency(item.id)}
+                >
                   <Text style={styles.actionButtonSecondaryText}>
                     I'll decide later
                   </Text>
@@ -189,10 +226,8 @@ const PawAiScreen = () => {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.messagesList}
           ListFooterComponent={isTyping ? <TypingIndicator /> : null}
-          onContentSizeChange={() =>
-            flatListRef.current?.scrollToEnd({ animated: true })
-          }
-          onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+          onLayout={() => scrollToBottom(false)}
+          keyboardShouldPersistTaps="handled"
         />
         <View style={styles.inputBar}>
           <TextInput
@@ -232,11 +267,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
-  logo: {
-    width: 127,
-    height: 36,
-    resizeMode: "contain",
-  },
   headerLogoContainer: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -267,20 +297,12 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   aiMessageContent: {
-    flex: 1,
+    flexShrink: 1,
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.inputBorder,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.05,
-    shadowRadius: 2.0,
-    elevation: 1,
   },
   aiMessageText: {
     fontFamily: "Nunito_400Regular",
@@ -312,6 +334,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 10,
+    borderTopWidth: 1,
+    borderColor: colors.inputBorder,
     backgroundColor: colors.appBackground,
   },
   input: {
@@ -354,7 +378,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   actionButtonPrimaryText: {
-    color: "#FFFFFF",
+    color: colors.buttonPrimaryText,
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
   },
