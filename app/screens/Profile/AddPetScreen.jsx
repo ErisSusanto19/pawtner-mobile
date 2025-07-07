@@ -1,3 +1,4 @@
+// File: pawtner-mobile-develop/app/screens/Profile/AddPetScreen.jsx
 import React, { useState } from "react";
 import {
   View,
@@ -11,6 +12,8 @@ import {
   Image,
   ActivityIndicator,
   Linking,
+  KeyboardAvoidingView, // Import KeyboardAvoidingView
+  Platform, // Import Platform
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
@@ -53,7 +56,7 @@ const AddPetScreen = ({ navigation, route }) => {
       name,
       species,
       breed,
-      age,
+      age: parseInt(age, 10) || 0, // Ensure age is a number
       gender,
       notes,
       imageUri: localImageUri,
@@ -75,7 +78,7 @@ const AddPetScreen = ({ navigation, route }) => {
     }
   };
 
-  // [MODIFIED] - This function now ONLY handles the camera.
+  // This function now ONLY handles the camera.
   const handleTakePhoto = async () => {
     // 1. Request permission
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
@@ -107,180 +110,189 @@ const AddPetScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="close" size={28} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isEditing ? "Edit Pet" : "Add New Pet"}
-        </Text>
-        <TouchableOpacity onPress={handleSave} disabled={isLoading}>
-          {isLoading ? (
-            <ActivityIndicator color={colors.textPrimary} />
-          ) : (
-            <Icon name="checkmark" size={28} color={colors.textPrimary} />
-          )}
-        </TouchableOpacity>
-      </View>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.container}>
-          {/* [MODIFIED] The onPress now directly calls handleTakePhoto */}
-          <TouchableOpacity
-            style={styles.imageUploaderContainer}
-            onPress={handleTakePhoto}
-          >
-            <View style={styles.imagePlaceholder}>
-              {localImageUri ? (
-                <Image
-                  source={{ uri: localImageUri }}
-                  style={styles.petImage}
-                />
-              ) : (
-                <Icon name="paw" size={60} color={colors.textSecondary} />
+      {/* Wrap content in KeyboardAvoidingView */}
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Icon name="close" size={28} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>
+            {isEditing ? "Edit Pet" : "Add New Pet"}
+          </Text>
+          <TouchableOpacity onPress={handleSave} disabled={isLoading}>
+            {isLoading ? (
+              <ActivityIndicator color={colors.textPrimary} />
+            ) : (
+              <Icon name="checkmark" size={28} color={colors.textPrimary} />
+            )}
+          </TouchableOpacity>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <View style={styles.container}>
+            {/* The onPress now directly calls handleTakePhoto */}
+            <TouchableOpacity
+              style={styles.imageUploaderContainer}
+              onPress={handleTakePhoto}
+            >
+              <View style={styles.imagePlaceholder}>
+                {localImageUri ? (
+                  <Image
+                    source={{ uri: localImageUri }}
+                    style={styles.petImage}
+                  />
+                ) : (
+                  <Icon name="paw" size={60} color={colors.textSecondary} />
+                )}
+              </View>
+              <View style={styles.cameraIconContainer}>
+                <Icon name="camera" size={18} color={colors.iconBrown} />
+              </View>
+            </TouchableOpacity>
+
+            <View style={styles.inputGroup}>
+              <TextInput
+                placeholder="Pet Name *"
+                placeholderTextColor={colors.textSecondary}
+                style={[
+                  styles.input,
+                  focusedInput === "name" && styles.inputFocused,
+                  errors.name && styles.inputError,
+                ]}
+                value={name}
+                onChangeText={setName}
+                onFocus={() => setFocusedInput("name")}
+                onBlur={() => setFocusedInput(null)}
+              />
+              {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Gender *</Text>
+              <View style={styles.genderContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.genderButton,
+                    gender === "MALE" && styles.genderButtonSelected,
+                  ]}
+                  onPress={() => setGender("MALE")}
+                >
+                  <Text
+                    style={[
+                      styles.genderButtonText,
+                      gender === "MALE" && styles.genderButtonTextSelected,
+                    ]}
+                  >
+                    Male
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.genderButton,
+                    gender === "FEMALE" && styles.genderButtonSelected,
+                    { marginLeft: 10 },
+                  ]}
+                  onPress={() => setGender("FEMALE")}
+                >
+                  <Text
+                    style={[
+                      styles.genderButtonText,
+                      gender === "FEMALE" && styles.genderButtonTextSelected,
+                    ]}
+                  >
+                    Female
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {errors.gender && (
+                <Text style={styles.errorText}>{errors.gender}</Text>
               )}
             </View>
-            <View style={styles.cameraIconContainer}>
-              <Icon name="camera" size={18} color={colors.iconBrown} />
-            </View>
-          </TouchableOpacity>
 
-          <View style={styles.inputGroup}>
-            <TextInput
-              placeholder="Pet Name *"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                focusedInput === "name" && styles.inputFocused,
-                errors.name && styles.inputError,
-              ]}
-              value={name}
-              onChangeText={setName}
-              onFocus={() => setFocusedInput("name")}
-              onBlur={() => setFocusedInput(null)}
-            />
-            {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Gender *</Text>
-            <View style={styles.genderContainer}>
-              <TouchableOpacity
+            <View style={styles.inputGroup}>
+              <TextInput
+                placeholder="Species *"
+                placeholderTextColor={colors.textSecondary}
                 style={[
-                  styles.genderButton,
-                  gender === "MALE" && styles.genderButtonSelected,
+                  styles.input,
+                  focusedInput === "species" && styles.inputFocused,
+                  errors.species && styles.inputError,
                 ]}
-                onPress={() => setGender("MALE")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "MALE" && styles.genderButtonTextSelected,
-                  ]}
-                >
-                  Male
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.genderButton,
-                  gender === "FEMALE" && styles.genderButtonSelected,
-                  { marginLeft: 10 },
-                ]}
-                onPress={() => setGender("FEMALE")}
-              >
-                <Text
-                  style={[
-                    styles.genderButtonText,
-                    gender === "FEMALE" && styles.genderButtonTextSelected,
-                  ]}
-                >
-                  Female
-                </Text>
-              </TouchableOpacity>
+                value={species}
+                onChangeText={setSpecies}
+                onFocus={() => setFocusedInput("species")}
+                onBlur={() => setFocusedInput(null)}
+              />
+              {errors.species && (
+                <Text style={styles.errorText}>{errors.species}</Text>
+              )}
             </View>
-            {errors.gender && (
-              <Text style={styles.errorText}>{errors.gender}</Text>
-            )}
-          </View>
 
-          <View style={styles.inputGroup}>
-            <TextInput
-              placeholder="Species *"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                focusedInput === "species" && styles.inputFocused,
-                errors.species && styles.inputError,
-              ]}
-              value={species}
-              onChangeText={setSpecies}
-              onFocus={() => setFocusedInput("species")}
-              onBlur={() => setFocusedInput(null)}
-            />
-            {errors.species && (
-              <Text style={styles.errorText}>{errors.species}</Text>
-            )}
-          </View>
+            <View style={styles.inputGroup}>
+              <TextInput
+                placeholder="Breed *"
+                placeholderTextColor={colors.textSecondary}
+                style={[
+                  styles.input,
+                  focusedInput === "breed" && styles.inputFocused,
+                  errors.breed && styles.inputError,
+                ]}
+                value={breed}
+                onChangeText={setBreed}
+                onFocus={() => setFocusedInput("breed")}
+                onBlur={() => setFocusedInput(null)}
+              />
+              {errors.breed && (
+                <Text style={styles.errorText}>{errors.breed}</Text>
+              )}
+            </View>
 
-          <View style={styles.inputGroup}>
-            <TextInput
-              placeholder="Breed *"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                focusedInput === "breed" && styles.inputFocused,
-                errors.breed && styles.inputError,
-              ]}
-              value={breed}
-              onChangeText={setBreed}
-              onFocus={() => setFocusedInput("breed")}
-              onBlur={() => setFocusedInput(null)}
-            />
-            {errors.breed && (
-              <Text style={styles.errorText}>{errors.breed}</Text>
-            )}
-          </View>
+            <View style={styles.inputGroup}>
+              <TextInput
+                placeholder="Age (e.g., 5)"
+                placeholderTextColor={colors.textSecondary}
+                style={[
+                  styles.input,
+                  focusedInput === "age" && styles.inputFocused,
+                ]}
+                value={age}
+                onChangeText={setAge}
+                onFocus={() => setFocusedInput("age")}
+                onBlur={() => setFocusedInput(null)}
+                keyboardType="numeric"
+              />
+            </View>
 
-          <View style={styles.inputGroup}>
-            <TextInput
-              placeholder="Age (e.g., 5)"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                focusedInput === "age" && styles.inputFocused,
-              ]}
-              value={age}
-              onChangeText={setAge}
-              onFocus={() => setFocusedInput("age")}
-              onBlur={() => setFocusedInput(null)}
-              keyboardType="numeric"
-            />
+            <View style={styles.inputGroup}>
+              <TextInput
+                placeholder="Notes (e.g., Loves to play fetch)"
+                placeholderTextColor={colors.textSecondary}
+                style={[
+                  styles.input,
+                  { height: 100, textAlignVertical: "top" },
+                  focusedInput === "notes" && styles.inputFocused,
+                ]}
+                value={notes}
+                onChangeText={setNotes}
+                onFocus={() => setFocusedInput("notes")}
+                onBlur={() => setFocusedInput(null)}
+                multiline={true}
+              />
+            </View>
           </View>
-
-          <View style={styles.inputGroup}>
-            <TextInput
-              placeholder="Notes (e.g., Loves to play fetch)"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                { height: 100, textAlignVertical: "top" },
-                focusedInput === "notes" && styles.inputFocused,
-              ]}
-              value={notes}
-              onChangeText={setNotes}
-              onFocus={() => setFocusedInput("notes")}
-              onBlur={() => setFocusedInput(null)}
-              multiline={true}
-            />
-          </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
+  keyboardAvoidingContainer: { // New style for KeyboardAvoidingView
+    flex: 1,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -318,7 +330,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.appBackground,
   },
   inputGroup: { marginBottom: 16 },

@@ -25,7 +25,6 @@ const DetailRow = ({ icon, label, value }) => (
   </View>
 );
 
-// [MODIFIED] Add onEdit and onDelete props
 const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
   if (!pet) {
     return null;
@@ -48,6 +47,7 @@ const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
             <Icon name="close-circle" size={32} color={colors.textSecondary} />
           </TouchableOpacity>
 
+          {/* MODIFIED: headerSection styling for a more compact and integrated look */}
           <View style={styles.headerSection}>
             <View style={styles.petImageContainer}>
               {pet.imageUrl ? (
@@ -66,7 +66,6 @@ const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
               label="Breed"
               value={pet.breed}
             />
-            {/* [NEW] Gender row */}
             <DetailRow
               icon="male-female-outline"
               label="Gender"
@@ -79,7 +78,6 @@ const PetDetailsModal = ({ visible, onClose, pet, onEdit, onDelete }) => {
             />
           </View>
 
-          {/* [NEW] Action Buttons */}
           <View style={styles.buttonContainer}>
             <TouchableOpacity style={styles.editButton} onPress={onEdit}>
               <Icon name="pencil" size={20} color={colors.textPrimary} />
@@ -115,7 +113,7 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: colors.appBackground,
+    backgroundColor: colors.appBackground, // Uses the app background color
     borderRadius: 24,
     alignItems: "center",
     shadowColor: "#000",
@@ -132,24 +130,25 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   headerSection: {
-    backgroundColor: colors.buttonSecondaryBg,
+    // REMOVED: backgroundColor property here, letting it blend with modalContainer
     width: "100%",
     alignItems: "center",
-    paddingTop: 40,
-    paddingBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.inputBorder,
+    paddingTop: 30, // Reduced padding
+    paddingBottom: 20, // Reduced padding
+    // Removed borderBottomWidth to make it less like a separate strip
+    // borderBottomWidth: 1,
+    // borderBottomColor: colors.inputBorder,
   },
   petImageContainer: {
     width: 120,
     height: 120,
     borderRadius: 60,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.inputBorder,
     marginBottom: 15,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.appBackground,
+    backgroundColor: colors.buttonSecondaryBg, // Changed to a subtle background
     overflow: "hidden",
   },
   petImage: {
@@ -193,7 +192,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     textTransform: "capitalize",
   },
-  // [NEW] Styles for buttons
   buttonContainer: {
     flexDirection: "row",
     width: "100%",
