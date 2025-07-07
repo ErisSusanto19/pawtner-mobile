@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   View,
   Text,
   TouchableOpacity,
   SafeAreaView,
+  Alert
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
@@ -17,20 +18,68 @@ const ProductDetailScreen = ({ route, navigation }) => {
   const { product } = route.params;
   const { addToCart, cartItemCount } = useCart();
 
+  const [quantity, setQuantity] = useState(1);
+  const [isAdding, setIsAdding] = useState(false);
+
   const handleBackPress = () => navigation.goBack();
   const handleCartPress = () => navigation.navigate("Cart");
 
+  const handleQuantityChange = (amount) => {
+    setQuantity((prev) => Math.max(1, prev + amount));
+  };
+
+  const handleAddToCart = async () => {
+    setIsAdding(true);
+    try {
+      await addToCart(product, quantity);
+      Alert.alert("Success", `${quantity} x ${product.name} has been added to your cart.`);
+    } catch (error) {
+      Alert.alert("Error", error.message || "Could not add item to cart.");
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const QuantitySelector = () => (
+    <View style={styles.quantitySelector}>
+      <Text style={styles.quantityLabel}>Quantity</Text>
+      <View style={styles.quantityContainer}>
+        <TouchableOpacity
+          style={styles.quantityButton}
+          onPress={() => handleQuantityChange(-1)}
+          disabled={quantity <= 1}
+        >
+          <Ionicons name="remove" size={20} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.quantityText}>{quantity}</Text>
+        <TouchableOpacity
+          style={styles.quantityButton}
+          onPress={() => handleQuantityChange(1)}
+        >
+          <Ionicons name="add" size={20} color={colors.textPrimary} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const ctaButton = (
     <TouchableOpacity
-      style={styles.ctaButton}
-      onPress={() => addToCart(product)}
+      style={[styles.ctaButton, isAdding && styles.ctaButtonDisabled]}
+      onPress={handleAddToCart}
+      disabled={isAdding}
     >
-      <Ionicons
-        name="cart-outline"
-        size={22}
-        color={colors.buttonPrimaryText}
-      />
-      <Text style={styles.ctaButtonText}>Add to cart</Text>
+      {isAdding ? (
+        <ActivityIndicator color={colors.buttonPrimaryText} />
+      ) : (
+        <>
+          <Ionicons
+            name="cart-outline"
+            size={22}
+            color={colors.buttonPrimaryText}
+          />
+          <Text style={styles.ctaButtonText}>Add to cart</Text>
+        </>
+      )}
     </TouchableOpacity>
   );
 
@@ -55,7 +104,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
           />
         }
       />
-      <ItemDetailView item={product} ctaButton={ctaButton} />
+      <ItemDetailView item={product} ctaButton={ctaButton} beforeCtaComponent={<QuantitySelector/>}/>
     </SafeAreaView>
   );
 };

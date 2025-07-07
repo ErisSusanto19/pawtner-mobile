@@ -9,7 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
 
-const StarRating = ({ rating }) => {
+const StarRating = ({ rating = 0 }) => {
   const totalStars = 5;
   const fullStars = Math.floor(rating);
   const emptyStars = totalStars - Math.ceil(rating);
@@ -43,6 +43,10 @@ const StarRating = ({ rating }) => {
 const ItemDetailView = ({ item, ctaButton }) => {
   const handleViewComments = () =>
     console.log("Navigating to comments for item:", item.id);
+
+  if (!item) {
+    return null;
+  }
 
   return (
     <View style={styles.container}>
