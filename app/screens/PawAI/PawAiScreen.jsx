@@ -16,8 +16,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import EmergencyCallModal from "../../components/modals/EmergencyCallModal";
 import TopBar from "../../components/TopBar/TopBar";
+import { useAuth } from "../../context/AuthContext"; // [MODIFIED] Import useAuth
 
 const PawAiScreen = () => {
+  const { token } = useAuth(); // [MODIFIED] Get the auth token from context
   const [messages, setMessages] = useState([
     {
       id: "1",
@@ -30,11 +32,11 @@ const PawAiScreen = () => {
   const [isTyping, setIsTyping] = useState(false);
 
   const flatListRef = useRef(null);
-  const YOUR_BACKEND_API_URL =
-    "https://b42d-180-248-33-245.ngrok-free.app/api/ai/chat";
+
+  const YOUR_BACKEND_API_URL = process.env.EXPO_PUBLIC_API_URL + "/api/ai/chat";
 
   const handleSend = async () => {
-    if (input.trim().length === 0) return;
+    if (input.trim().length === 0 || !token) return; // [MODIFIED] Guard against no token
 
     const userMessageText = input;
     const userMessage = {
@@ -77,7 +79,10 @@ const PawAiScreen = () => {
     try {
       const response = await fetch(YOUR_BACKEND_API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`, // [MODIFIED] Add Authorization header
+        },
         body: JSON.stringify({ message: userMessageText }),
       });
 
@@ -88,8 +93,13 @@ const PawAiScreen = () => {
         );
       }
 
-      const data = await response.json();
-      const aiReply = data.reply || "I am not sure how to respond to that.";
+      const responseData = await response.json();
+
+      // [THE FIX] Access the reply directly from the response data, as per the documentation
+      // The AI endpoint does NOT use the CommonResponse wrapper.
+      const aiReply =
+        responseData.reply || "I am not sure how to respond to that.";
+
       const aiResponse = {
         id: `${Date.now()}-ai`,
         text: aiReply,
@@ -159,19 +169,18 @@ const PawAiScreen = () => {
     <SafeAreaView style={styles.safeArea}>
       <TopBar
         centerComponent={
-                    <View style={styles.headerLogoContainer}>
-                        <Image
-                            source={require('../../../assets/paw.png')}
-                            style={styles.pawLogo}
-                        />
-                        <Text style={styles.headerTitle}>AI</Text>
-                    </View>
-                }
+          <View style={styles.headerLogoContainer}>
+            <Image
+              source={require("../../../assets/paw.png")}
+              style={styles.pawLogo}
+            />
+            <Text style={styles.headerTitle}>AI</Text>
+          </View>
+        }
       />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        // keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
       >
         <FlatList
           ref={flatListRef}
@@ -303,8 +312,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 10,
-    // borderTopWidth: 1,
-    // borderColor: colors.inputBorder,
     backgroundColor: colors.appBackground,
   },
   input: {
