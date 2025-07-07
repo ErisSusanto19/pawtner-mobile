@@ -12,12 +12,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
 import TopBar from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
+import { formatRupiah } from "../../utils/formatters";
 
 const CartScreen = ({ navigation }) => {
   const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
     useCart();
   const [subtotal, setSubtotal] = useState(0);
-  const baseShipping = 0.75;
+  const baseShipping = 12000;
 
   const isCheckoutDisabled = subtotal === 0;
   const currentShipping = isCheckoutDisabled ? 0 : baseShipping;
@@ -45,8 +46,6 @@ const CartScreen = ({ navigation }) => {
     const isItemDisabled = !item.checked;
 
     const handleNavigateToDetail = () => {
-      // Use a direct navigation call. This works because the detail screens
-      // are now registered in the parent AppNavigator.
       if (item.type === "product") {
         navigation.navigate("ProductDetailScreen", { product: item });
       } else if (item.type === "service") {
@@ -89,10 +88,10 @@ const CartScreen = ({ navigation }) => {
             </Text>
             {item.checked && (
               <Text style={styles.itemTotalPrice}>
-                ${(item.price * item.quantity).toFixed(2)}
+                {formatRupiah(item.price * item.quantity)}
               </Text>
             )}
-            <Text style={styles.itemSinglePrice}>${item.price.toFixed(2)}</Text>
+            <Text style={styles.itemSinglePrice}>{formatRupiah(item.price)}</Text>
           </View>
         </TouchableOpacity>
 
@@ -170,18 +169,18 @@ const CartScreen = ({ navigation }) => {
           <View style={styles.summaryContainer}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>${subtotal.toFixed(2)}</Text>
+              <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Shipping</Text>
               <Text style={styles.summaryValue}>
-                ${currentShipping.toFixed(2)}
+                {formatRupiah(currentShipping)}
               </Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalValue}>
-                ${(subtotal + currentShipping).toFixed(2)}
+                {formatRupiah(subtotal + currentShipping)}
               </Text>
             </View>
           </View>

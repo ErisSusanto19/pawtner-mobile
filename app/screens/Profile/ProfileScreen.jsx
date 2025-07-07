@@ -20,6 +20,7 @@ import { useOrders } from "../../context/OrderContext";
 import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
+import { formatRupiah } from "../../utils/formatters";
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
@@ -48,7 +49,7 @@ const ProfileScreen = () => {
     return {
       orderCount,
       bookingCount,
-      totalSpent: `$${totalSpent.toFixed(0)}`,
+      totalSpent: formatRupiah(totalSpent),
     };
   }, [orders, bookings]);
 
@@ -262,7 +263,6 @@ const ProfileScreen = () => {
           </View>
         </View>
 
-        {/* [MODIFIED] Wire up all handlers to the modal */}
         <PetDetailsModal
           visible={isModalVisible}
           onClose={handleCloseModal}
@@ -282,8 +282,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   scrollContainer: {
-    padding: 30, // Match AccountSettingScreen
-    paddingTop: 20, // Keep the top space
+    padding: 30, 
+    paddingTop: 20, 
   },
   logo: {
     width: 127,
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   },
   activityNumber: {
     fontFamily: "Besley_700Bold",
-    fontSize: 22,
+    fontSize: 18,
     color: colors.textBrown,
     marginBottom: 2,
   },

@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
 import ItemDetailView from "../../components/ItemDetailView";
 import { colors } from "../../constants/colors";
+import { formatRupiah } from "../../utils/formatters";
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;

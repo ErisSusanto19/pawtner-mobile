@@ -8,6 +8,7 @@ import {
   Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { formatRupiah } from "../../utils/formatters";
 
 const colors = {
   background: "#F8F9FA",
@@ -64,7 +65,7 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         <InfoRow
           iconName="chatbox-ellipses-outline"
           title="Order Amount"
-          value={`Total: $${orderData.total.toFixed(2)}`}
+          value={formatRupiah(orderData.total)}
           valueColor={colors.accent}
         />
         <InfoRow

@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
+import { formatRupiah } from "../../utils/formatters";
 
 const OrderCard = ({ order, onPress }) => (
   <View style={styles.cardContainer}>
@@ -19,7 +20,7 @@ const OrderCard = ({ order, onPress }) => (
     <View style={styles.cardInfo}>
       <Text style={styles.cardTitle}>{order.orderNumber}</Text>
       <Text style={styles.cardDetail}>Status: {order.status}</Text>
-      <Text style={styles.cardDetail}>Total: ${order.total.toFixed(2)}</Text>
+      <Text style={styles.cardDetail}>Total: {formatRupiah(order.total)}</Text>
       <Text style={styles.cardDetail}>Date: {order.orderDate}</Text>
     </View>
     <TouchableOpacity style={styles.detailsButton} onPress={onPress}>
