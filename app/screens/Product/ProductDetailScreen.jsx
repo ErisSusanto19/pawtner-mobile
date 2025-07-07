@@ -5,7 +5,7 @@ import {
   Text,
   TouchableOpacity,
   SafeAreaView,
-  Alert
+  ActivityIndicator
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
@@ -13,6 +13,7 @@ import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import ItemDetailView from "../../components/ItemDetailView";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
+import ActionModal from "../../components/modals/ActionModal";
 
 const ProductDetailScreen = ({ route, navigation }) => {
   const { product } = route.params;
@@ -20,6 +21,12 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
+
+  const [modalState, setModalState] = useState({
+      isVisible: false,
+      title: "",
+      message: "",
+  });
 
   const handleBackPress = () => navigation.goBack();
   const handleCartPress = () => navigation.navigate("Cart");
@@ -32,13 +39,22 @@ const ProductDetailScreen = ({ route, navigation }) => {
     setIsAdding(true);
     try {
       await addToCart(product, quantity);
-      Alert.alert("Success", `${quantity} x ${product.name} has been added to your cart.`);
+      setModalState({
+          isVisible: true,
+          title: "Success! ✨",
+          message: `${quantity} x ${product.name} has been added to your cart.`
+      });
     } catch (error) {
-      Alert.alert("Error", error.message || "Could not add item to cart.");
+      setModalState({
+          isVisible: true,
+          title: "Oh No! 😕",
+          message: error.message || "Could not add item to cart. Please try again."
+      });
     } finally {
       setIsAdding(false);
     }
   };
+
 
   const QuantitySelector = () => (
     <View style={styles.quantitySelector}>
@@ -104,7 +120,25 @@ const ProductDetailScreen = ({ route, navigation }) => {
           />
         }
       />
-      <ItemDetailView item={product} ctaButton={ctaButton} beforeCtaComponent={<QuantitySelector/>}/>
+      <ItemDetailView 
+      item={product} 
+      ctaButton={ctaButton} 
+      beforeCtaComponent={<QuantitySelector/>}
+      />
+
+      <ActionModal
+          isVisible={modalState.isVisible}
+          title={modalState.title}
+          message={modalState.message}
+          onClose={() => setModalState({ ...modalState, isVisible: false })}
+          buttons={[
+              {
+                  text: 'OK',
+                  style: 'primary',
+                  onPress: () => setModalState({ ...modalState, isVisible: false }),
+              }
+          ]}
+      />
     </SafeAreaView>
   );
 };
