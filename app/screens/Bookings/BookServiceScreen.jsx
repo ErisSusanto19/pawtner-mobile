@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,47 +6,61 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-  Image,
   TextInput,
   Alert,
+  ActivityIndicator
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useBookings } from "../../context/BookingContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePets } from "../../context/PetContext";
 import { colors } from "../../constants/colors";
+import ActionModal from "../../components/modals/ActionModal";
+import { formatRupiah } from "../../utils/formatters"; 
 
 const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
   const { user } = useAuth();
-  const { pets } = usePets();
+  const { pets, isLoading: isLoadingPets, error: petsError } = usePets();
   const { addBooking } = useBookings();
 
-  const [selectedPet, setSelectedPet] = useState(
-    pets.length > 0 ? pets[0] : null
-  );
-  const total = service.price;
+  const [selectedPet, setSelectedPet] = useState(null);
+  const [isPetModalVisible, setPetModalVisible] = useState(false);
+  const [isBooking, setIsBooking] = useState(false);
+  const total = service.basePrice || 0;
 
-  const handleConfirmBooking = () => {
+  const [startTime, setStartTime] = useState(new Date());
+  const [endTime, setEndTime] = useState(new Date(new Date().getTime() + 60 * 60 * 1000));
+
+  useEffect(() => {
+    if (!selectedPet && pets && pets.length > 0) {
+      setSelectedPet(pets[0]);
+    }
+  }, [pets]);
+
+  const handleConfirmBooking = async () => {
     if (!selectedPet) {
       Alert.alert("No Pet Selected", "Please select a pet for this service.");
       return;
     }
-
-    const newBookingPayload = {
-      bookingNumber: `#${Math.floor(100000000 + Math.random() * 900000000)}`,
-      bookingDate: "August 1, 2024",
-      bookingTime: "2:00 PM",
-      status: "Confirmed",
-      pet: selectedPet.name,
-      clientAddress: user.address || "123 Main St, Anytown, USA",
-      paymentMethod: "Credit Card ending in 1234",
-      service: service,
-      total: total,
+    
+    setIsBooking(true);
+    
+    const bookingPayload = {
+        petId: selectedPet.id,
+        serviceId: service.id,
+        startTime: startTime.toISOString(),
+        endTime: endTime.toISOString()
     };
 
-    const newBooking = addBooking(newBookingPayload);
-    navigation.replace("BookingSuccess", { bookingData: newBooking });
+    try {
+      const newBooking = await addBooking(bookingPayload);
+      navigation.replace("BookingSuccess", { bookingData: newBooking });
+    } catch (error) {
+      Alert.alert("Booking Failed", error.message || "Something went wrong.");
+    } finally {
+      setIsBooking(false);
+    }
   };
 
   return (
@@ -65,9 +79,9 @@ const BookServiceScreen = ({ route, navigation }) => {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.summaryCard}>
           <View style={styles.summaryTextContainer}>
-            <Text style={styles.summaryShopName}>Joe&Co. Petshop</Text>
+            <Text style={styles.summaryShopName}>{service.businessName || "Pet Shop"}</Text>
             <Text style={styles.summaryServiceName}>{service.name}</Text>
-            <Text style={styles.summaryPrice}>${service.price.toFixed(2)}</Text>
+            <Text style={styles.summaryPrice}>{formatRupiah(service.basePrice)}</Text>
           </View>
           <View
             style={[
@@ -75,14 +89,14 @@ const BookServiceScreen = ({ route, navigation }) => {
               { backgroundColor: service.bgColor },
             ]}
           >
-            <Ionicons name={service.icon} size={40} color={colors.iconBrown} />
+            <Ionicons name={service.icon || 'star'} size={40} color={colors.iconBrown} />
           </View>
         </View>
 
         <Text style={styles.sectionTitle}>Select Pet</Text>
-        <TouchableOpacity style={styles.dropdown}>
+        <TouchableOpacity style={styles.dropdown} onPress={() => setPetModalVisible(true)} disabled={isLoadingPets || pets.length === 0}>
           <Text style={styles.dropdownText}>
-            {selectedPet ? selectedPet.name : "No pets available"}
+            {isLoadingPets ? "Loading pets..." : selectedPet ? selectedPet.name : "No pets found"}
           </Text>
           <Ionicons name="chevron-down" size={20} color={colors.textPrimary} />
         </TouchableOpacity>
@@ -149,14 +163,14 @@ const BookServiceScreen = ({ route, navigation }) => {
         <View style={styles.totalsContainer}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Subtotal</Text>
-            <Text style={styles.totalValue}>${total.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>{formatRupiah(total)}</Text>
           </View>
           <View style={[styles.totalRow, styles.finalTotalRow]}>
             <Text style={[styles.totalLabel, styles.finalTotalLabel]}>
               Total
             </Text>
             <Text style={[styles.totalValue, styles.finalTotalValue]}>
-              ${total.toFixed(2)}
+              {formatRupiah(total)}
             </Text>
           </View>
         </View>
@@ -164,12 +178,41 @@ const BookServiceScreen = ({ route, navigation }) => {
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.confirmButton}
+          style={[styles.confirmButton, isBooking && styles.disabledButton]}
           onPress={handleConfirmBooking}
+          disabled={isBooking}
         >
-          <Text style={styles.confirmButtonText}>Confirm booking</Text>
+          {isBooking ? (
+              <ActivityIndicator color="#fff"/>
+          ) : (
+            <Text style={styles.confirmButtonText}>Confirm booking</Text>
+          )}
         </TouchableOpacity>
       </View>
+
+      <ActionModal
+          isVisible={isPetModalVisible}
+          title="Select a Pet"
+          onClose={() => setPetModalVisible(false)}
+          buttons={[]}
+      >
+        {pets.map(pet => (
+              <TouchableOpacity 
+                  key={pet.id} 
+                  style={styles.petOption}
+                  onPress={() => {
+                      setSelectedPet(pet);
+                      setPetModalVisible(false);
+                  }}
+              >
+                  <Text style={styles.petOptionText}>{pet.name}</Text>
+                  {selectedPet?.id === pet.id && <Ionicons name="checkmark-circle" size={24} color={colors.accent}/>}
+              </TouchableOpacity>
+          ))}
+          {(!pets || pets.length === 0) && !isLoadingPets && (
+              <Text style={styles.noPetsText}>No pets found. Please add a pet in your profile.</Text>
+          )}
+      </ActionModal>
     </SafeAreaView>
   );
 };
@@ -379,6 +422,28 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "white",
   },
+  petOption: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: '#eee',
+  },
+  petOptionText: {
+      fontFamily: 'Nunito_600SemiBold',
+      fontSize: 18,
+  },
+  noPetsText: {
+      textAlign: 'center',
+      padding: 20,
+      fontFamily: 'Nunito_400Regular',
+      fontSize: 16,
+      color: colors.textMuted
+  },
+  disabledButton: {
+      backgroundColor: colors.buttonSecondaryBg,
+  }
 });
 
 export default BookServiceScreen;

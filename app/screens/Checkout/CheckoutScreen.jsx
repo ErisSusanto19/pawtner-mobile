@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import { formatRupiah } from "../../utils/formatters";
 
 const colors = {
   background: "#F8F9FA",
@@ -82,7 +83,7 @@ const CheckoutScreen = ({ route, navigation }) => {
                   </Text>
                 </View>
                 <Text style={styles.itemPrice}>
-                  ${(item.price * item.quantity).toFixed(2)}
+                  {formatRupiah(item.price * item.quantity)}
                 </Text>
               </View>
             ))}
@@ -122,18 +123,18 @@ const CheckoutScreen = ({ route, navigation }) => {
           <View style={styles.totalsContainer}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Subtotal</Text>
-              <Text style={styles.totalValue}>${subtotal.toFixed(2)}</Text>
+              <Text style={styles.totalValue}>{formatRupiah(subtotal)}</Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Shipping</Text>
-              <Text style={styles.totalValue}>${shipping.toFixed(2)}</Text>
+              <Text style={styles.totalValue}>{formatRupiah(shipping)}</Text>
             </View>
             <View style={[styles.totalRow, styles.finalTotalRow]}>
               <Text style={[styles.totalLabel, styles.finalTotalLabel]}>
                 Total
               </Text>
               <Text style={[styles.totalValue, styles.finalTotalValue]}>
-                ${total.toFixed(2)}
+                {formatRupiah(total)}
               </Text>
             </View>
           </View>

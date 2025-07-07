@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
+import { formatRupiah } from "../../utils/formatters";
 
 const InfoRow = ({ label, value, valueColor }) => (
   <View style={styles.infoRow}>
@@ -32,6 +33,12 @@ const DetailCard = ({ icon, title, children }) => (
 
 const OrderDetailsScreen = ({ route, navigation }) => {
   const { orderData } = route.params;
+
+  const subtotal = orderData.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+  const shipping = orderData.total - subtotal;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -73,12 +80,22 @@ const OrderDetailsScreen = ({ route, navigation }) => {
                 <Text style={styles.itemName}>{item.name}</Text>
                 <Text style={styles.itemDetail}>Quantity: {item.quantity}</Text>
               </View>
-              <Text style={styles.itemPrice}>${item.price.toFixed(2)}</Text>
+              <Text style={styles.itemPrice}>{formatRupiah(item.price)}</Text>
             </View>
           ))}
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>${orderData.total.toFixed(2)}</Text>
+          <View style={styles.summarySection}>
+            <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Subtotal</Text>
+                <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Shipping</Text>
+                <Text style={styles.summaryValue}>{formatRupiah(shipping)}</Text>
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={styles.totalValue}>{formatRupiah(orderData.total)}</Text>
+            </View>
           </View>
         </DetailCard>
       </ScrollView>
@@ -122,7 +139,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     padding: 20,
-    paddingBottom: 100,
+    paddingBottom: 120,
   },
   infoRow: {
     flexDirection: "row",
@@ -194,6 +211,27 @@ const styles = StyleSheet.create({
   },
   itemPrice: {
     fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  summarySection: {
+    marginTop: 15,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: colors.buttonSecondaryBg,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  summaryLabel: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
+  summaryValue: {
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
   },

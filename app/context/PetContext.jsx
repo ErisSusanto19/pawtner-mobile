@@ -11,7 +11,7 @@ import {
   apiAddPet,
   apiUpdatePet,
   apiDeletePet,
-} from "../services/api"; // [MODIFIED] Import new functions
+} from "../services/api";
 
 const PetContext = createContext();
 
@@ -20,24 +20,30 @@ export const PetProvider = ({ children }) => {
   const [pets, setPets] = useState({ content: [] });
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchPetsForUser = useCallback(async (userId, authToken) => {
-    if (!userId || !authToken) {
-      setPets({ content: [] });
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const userPets = await apiGetMyPets(authToken);
-      setPets(
-        userPets && Array.isArray(userPets.content) ? userPets : { content: [] }
-      );
-    } catch (error) {
-      console.error("Failed to fetch pets:", error);
-      setPets({ content: [] });
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const fetchPetsForUser = useCallback(
+    async (userId, authToken) => {
+      if (!userId || !authToken) {
+        setPets({ content: [] });
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const userPets = await apiGetMyPets(authToken);
+        setPets(
+          userPets && Array.isArray(userPets.content)
+            ? userPets
+            : { content: [] }
+        );
+      } catch (error) {
+        console.error("Failed to fetch pets:", error);
+        setPets({ content: [] });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (user?.id && token) {
@@ -56,8 +62,8 @@ export const PetProvider = ({ children }) => {
     if (!token) {
       return { success: false, error: "You must be logged in to add a pet." };
     }
+
     try {
-      // The API returns the full new pet object, including its new ID
       const addedPet = await apiAddPet(newPetData, token);
       setPets((prevState) => ({
         ...prevState,
@@ -70,7 +76,6 @@ export const PetProvider = ({ children }) => {
     }
   };
 
-  // [NEW] updatePet function
   const updatePet = async (petId, updatedPetData) => {
     if (!token) {
       return {
@@ -78,6 +83,7 @@ export const PetProvider = ({ children }) => {
         error: "You must be logged in to update a pet.",
       };
     }
+
     try {
       const updatedPet = await apiUpdatePet(petId, updatedPetData, token);
       setPets((prevState) => ({
@@ -93,7 +99,6 @@ export const PetProvider = ({ children }) => {
     }
   };
 
-  // [NEW] deletePet function
   const deletePet = async (petId) => {
     if (!token) {
       return {
@@ -101,6 +106,7 @@ export const PetProvider = ({ children }) => {
         error: "You must be logged in to delete a pet.",
       };
     }
+
     try {
       await apiDeletePet(petId, token);
       setPets((prevState) => ({

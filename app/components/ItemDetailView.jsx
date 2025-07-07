@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
+import { formatRupiah } from "../utils/formatters";
 
 const StarRating = ({ rating = 0 }) => {
   const totalStars = 5;
@@ -70,7 +71,7 @@ const ItemDetailView = ({ item, ctaButton }) => {
 
           <View style={styles.priceSection}>
             <Text style={styles.label}>Price</Text>
-            <Text style={styles.price}>${item.price.toFixed(2)}</Text>
+            <Text style={styles.price}>{formatRupiah(item.price)}</Text>
           </View>
 
           <View style={styles.reviewRow}>
