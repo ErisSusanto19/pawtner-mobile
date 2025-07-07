@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,8 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert, // [NEW] Import Alert
+  Alert,
+  RefreshControl,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -37,12 +38,19 @@ const PetItem = ({ pet, onPress }) => (
 
 const MyPetScreen = () => {
   const navigation = useNavigation();
-  // [MODIFIED] Destructure deletePet from usePets
-  const { pets, isLoading, deletePet } = usePets();
+  const { pets, isLoading, deletePet, refreshPets } = usePets();
   const petList = pets?.content || [];
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false); // [NEW]
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await refreshPets();
+    setIsRefreshing(false);
+  }, [refreshPets]);
 
   const handlePetPress = (pet) => {
     setSelectedPet(pet);
@@ -54,15 +62,13 @@ const MyPetScreen = () => {
     setSelectedPet(null);
   };
 
-  // [NEW] Handle Edit action
   const handleEdit = () => {
     if (!selectedPet) return;
     handleCloseModal();
-    // Navigate to the AddPetScreen, passing the pet data to enter 'edit' mode
     navigation.navigate("AddPet", { petToEdit: selectedPet });
   };
 
-  // [NEW] Handle Delete action
+  // [MODIFIED] Updated delete handler
   const handleDelete = () => {
     if (!selectedPet) return;
 
@@ -75,8 +81,10 @@ const MyPetScreen = () => {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            handleCloseModal();
+            setIsDeleting(true);
             await deletePet(selectedPet.id);
+            setIsDeleting(false);
+            handleCloseModal();
           },
         },
       ]
@@ -94,7 +102,7 @@ const MyPetScreen = () => {
   );
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading && !isRefreshing) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.accent} />
@@ -110,6 +118,14 @@ const MyPetScreen = () => {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
+        }
       />
     );
   };
@@ -134,13 +150,14 @@ const MyPetScreen = () => {
 
       {renderContent()}
 
-      {/* [MODIFIED] Pass action handlers to the modal */}
+      {/* [MODIFIED] Pass isDeleting state to the modal */}
       <PetDetailsModal
         visible={isModalVisible}
         onClose={handleCloseModal}
         pet={selectedPet}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        isDeleting={isDeleting}
       />
     </SafeAreaView>
   );

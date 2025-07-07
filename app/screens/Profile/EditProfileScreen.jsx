@@ -20,6 +20,7 @@ import { useAuth } from "../../context/AuthContext";
 import ProfileForm from "../../components/ProfileForm";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
+import ActionModal from "../../components/modals/ActionModal";
 
 const EditProfileScreen = () => {
   const navigation = useNavigation();
@@ -28,30 +29,41 @@ const EditProfileScreen = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
+  const [modalState, setModalState] = useState({
+    isVisible: false,
+    title: "",
+    message: "",
+  });
+
   const handleUpdateProfile = async (formData) => {
     setIsSubmitting(true);
     const result = await updateUserProfile({
       ...formData,
-      image_url: localImage, // Send local URI (or null if deleted)
+      image_url: localImage,
     });
     setIsSubmitting(false);
 
     if (result.success) {
-      Alert.alert("Success", "Your profile has been updated.");
-      navigation.goBack();
+      setModalState({
+        isVisible: true,
+        title: "Success",
+        message: "Your profile has been updated.",
+      });
     } else {
-      Alert.alert("Error", result.error || "Could not update profile.");
+      setModalState({
+        isVisible: true,
+        title: "Error",
+        message: result.error || "Could not update profile.",
+      });
     }
   };
 
-  // MODIFIED: Added "Delete Photo" option conditionally
   const handleChoosePhoto = () => {
     const options = [
       { text: "Take Photo", onPress: openCamera },
       { text: "Choose from Gallery", onPress: openGallery },
     ];
     if (localImage) {
-      // Only show delete option if an image exists
       options.push({
         text: "Delete Photo",
         onPress: handleDeletePhoto,
@@ -178,7 +190,6 @@ const EditProfileScreen = () => {
     }
   };
 
-  // NEW: Function to handle deleting the profile photo
   const handleDeletePhoto = () => {
     Alert.alert(
       "Delete Photo",
@@ -189,14 +200,13 @@ const EditProfileScreen = () => {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            setIsPickerLaunching(true); // Show loading state briefly
-            setLocalImage(null); // Clear image locally
+            setIsPickerLaunching(true);
+            setLocalImage(null);
             const success = await updateUserProfile({
-              // Send null to backend
-              name: user.name, // Keep existing data
+              name: user.name,
               address: user.address,
               phone: user.phone,
-              image_url: null, // Explicitly send null for deletion
+              image_url: null,
             });
             setIsPickerLaunching(false);
 
@@ -266,9 +276,33 @@ const EditProfileScreen = () => {
               isRegistering={false}
               isSubmitting={isSubmitting}
             />
+            {/* [NEW] Info text for non-editable email */}
+            <Text style={styles.infoText}>
+              Your email address cannot be changed. Please contact support if
+              you need to update your email.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ActionModal
+        isVisible={modalState.isVisible}
+        title={modalState.title}
+        message={modalState.message}
+        onClose={() => setModalState({ ...modalState, isVisible: false })}
+        buttons={[
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => {
+              setModalState({ ...modalState, isVisible: false });
+              if (modalState.title === "Success") {
+                navigation.goBack();
+              }
+            },
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 };
@@ -319,6 +353,16 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     justifyContent: "center",
     alignItems: "center",
+  },
+  // [NEW] Style for the info text
+  infoText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: "center",
+    marginTop: 20,
+    marginBottom: 20,
+    paddingHorizontal: 10,
   },
 });
 

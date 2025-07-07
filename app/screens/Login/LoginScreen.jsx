@@ -21,17 +21,29 @@ import { Ionicons } from "@expo/vector-icons";
 
 const LoginScreen = () => {
   const navigation = useNavigation();
-  const { login, forgotPassword, passwordResetState, loginWithGoogle, isGoogleRequestLoading } = useAuth();
+  const {
+    login,
+    forgotPassword,
+    passwordResetState,
+    loginWithGoogle,
+    isGoogleRequestLoading,
+  } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] = useState(false);
+  const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
+    useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
   const [loginError, setLoginError] = useState(null);
-  const [isResetSuccessModalVisible, setResetSuccessModalVisible] = useState(false);
+  const [isResetSuccessModalVisible, setResetSuccessModalVisible] =
+    useState(false);
   const [isSubmittingReset, setIsSubmittingReset] = useState(false);
   const [resetCooldown, setResetCooldown] = useState(0);
+
+  // [NEW] State for the error modal
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
 
   const passwordRef = useRef(null);
 
@@ -40,16 +52,15 @@ const LoginScreen = () => {
   useEffect(() => {
     const emailState = passwordResetState[email] || { cooldownUntil: 0 };
     const updateTimer = () => {
-        const now = Date.now();
-        const remaining = Math.round((emailState.cooldownUntil - now) / 1000);
-        setResetCooldown(Math.max(0, remaining));
+      const now = Date.now();
+      const remaining = Math.round((emailState.cooldownUntil - now) / 1000);
+      setResetCooldown(Math.max(0, remaining));
     };
 
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [passwordResetState, email]);
-
 
   const handleEmailChange = (text) => {
     setEmail(text);
@@ -79,13 +90,23 @@ const LoginScreen = () => {
     }
   };
 
+  // [NEW] Handler for Google Login with modal feedback
+  const handleGoogleLogin = async () => {
+    const result = await loginWithGoogle();
+    if (!result.success) {
+      setModalMessage(result.error);
+      setErrorModalVisible(true);
+    }
+    // Success is handled by RootNavigator
+  };
+
   const handleSendResetLink = async (modalEmail) => {
     setIsSubmittingReset(true);
     await forgotPassword(modalEmail);
     setIsSubmittingReset(false);
     setForgotPasswordModalVisible(false);
     setTimeout(() => {
-        setResetSuccessModalVisible(true);
+      setResetSuccessModalVisible(true);
     }, 300);
   };
 
@@ -176,9 +197,12 @@ const LoginScreen = () => {
             </TouchableOpacity>
           </View>
           {loginError && <Text style={styles.errorText}>{loginError}</Text>}
-          
+
           <TouchableOpacity
-            style={[styles.loginButton, (!isFormValid || isSubmitting) && styles.disabledButton]}
+            style={[
+              styles.loginButton,
+              (!isFormValid || isSubmitting) && styles.disabledButton,
+            ]}
             onPress={handleLogin}
             disabled={!isFormValid || isSubmitting}
           >
@@ -196,21 +220,31 @@ const LoginScreen = () => {
           </View>
 
           <TouchableOpacity
-            style={[styles.googleButton, isGoogleRequestLoading && styles.disabledButton]}
-            onPress={loginWithGoogle}
+            style={[
+              styles.googleButton,
+              isGoogleRequestLoading && styles.disabledButton,
+            ]}
+            onPress={handleGoogleLogin} // [MODIFIED] Use new handler
             disabled={isGoogleRequestLoading}
           >
-            <Ionicons name="logo-google" size={22} color={colors.buttonPrimaryText} style={styles.googleIcon} />
+            <Ionicons
+              name="logo-google"
+              size={22}
+              color={colors.buttonPrimaryText}
+              style={styles.googleIcon}
+            />
             <Text style={styles.googleButtonText}>Sign in with Google</Text>
           </TouchableOpacity>
-          
+
           {resetCooldown > 0 ? (
             <Text style={styles.cooldownText}>
               Forgot Password? Try again in {Math.floor(resetCooldown / 60)}:
-              {(resetCooldown % 60).toString().padStart(2, '0')}
+              {(resetCooldown % 60).toString().padStart(2, "0")}
             </Text>
           ) : (
-            <TouchableOpacity onPress={() => setForgotPasswordModalVisible(true)}>
+            <TouchableOpacity
+              onPress={() => setForgotPasswordModalVisible(true)}
+            >
               <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
             </TouchableOpacity>
           )}
@@ -227,6 +261,21 @@ const LoginScreen = () => {
             title="Check Your Email"
             message={`If an account with that email exists, a password reset link has been sent.`}
             buttons={resetSuccessModalButtons}
+          />
+          {/* [NEW] Error modal for Google Sign-in */}
+          <ActionModal
+            isVisible={isErrorModalVisible}
+            onClose={() => setErrorModalVisible(false)}
+            title="Sign-In Failed"
+            message={modalMessage}
+            buttons={[
+              {
+                text: "OK",
+                style: "primary",
+                onPress: () => setErrorModalVisible(false),
+                color: colors.alertNegative,
+              },
+            ]}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -303,9 +352,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 24,
     minHeight: 52,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
-  disabledButton: { 
+  disabledButton: {
     backgroundColor: colors.buttonSecondaryBg,
   },
   loginButtonText: {
@@ -338,8 +387,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginVertical: 20,
   },
   dividerLine: {
@@ -349,17 +398,17 @@ const styles = StyleSheet.create({
   },
   dividerText: {
     marginHorizontal: 10,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: "Nunito_600SemiBold",
     color: colors.textSecondary,
   },
   googleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.buttonPrimaryBg,
     borderRadius: 8,
     paddingVertical: 14,
-    width: '100%',
+    width: "100%",
   },
   googleIcon: {
     marginRight: 12,
@@ -367,7 +416,7 @@ const styles = StyleSheet.create({
   googleButtonText: {
     color: colors.buttonPrimaryText,
     fontSize: 16,
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: "Nunito_700Bold",
   },
 });
 

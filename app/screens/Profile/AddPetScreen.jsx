@@ -19,6 +19,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
 import { usePets } from "../../context/PetContext";
+import ActionModal from "../../components/modals/ActionModal"; // [NEW]
 
 const AddPetScreen = ({ navigation, route }) => {
   const { addPet, updatePet } = usePets();
@@ -38,6 +39,13 @@ const AddPetScreen = ({ navigation, route }) => {
   const [errors, setErrors] = useState({});
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
+
+  // [NEW] State for success/error modal
+  const [modalState, setModalState] = useState({
+    isVisible: false,
+    title: "",
+    message: "",
+  });
 
   const validate = () => {
     const newErrors = {};
@@ -60,7 +68,7 @@ const AddPetScreen = ({ navigation, route }) => {
       age: parseInt(age, 10) || 0,
       gender,
       notes,
-      imageUri: localImageUri, // Send local URI (or null if deleted)
+      imageUri: localImageUri,
     };
 
     const result = isEditing
@@ -70,23 +78,28 @@ const AddPetScreen = ({ navigation, route }) => {
     setIsLoading(false);
 
     if (result.success) {
-      navigation.goBack();
+      // [MODIFIED] Show success modal
+      setModalState({
+        isVisible: true,
+        title: "Success!",
+        message: `${name} has been ${isEditing ? "updated" : "added"}.`,
+      });
     } else {
-      Alert.alert(
-        isEditing ? "Failed to Update Pet" : "Failed to Add Pet",
-        result.error || "An unknown error occurred."
-      );
+      // [MODIFIED] Show error modal
+      setModalState({
+        isVisible: true,
+        title: isEditing ? "Update Failed" : "Add Failed",
+        message: result.error || "An unknown error occurred.",
+      });
     }
   };
 
-  // MODIFIED: Added "Delete Photo" option conditionally
   const handleChooseImage = () => {
     const options = [
       { text: "Take Photo", onPress: openCamera },
       { text: "Choose from Gallery", onPress: openGallery },
     ];
     if (localImageUri) {
-      // Only show delete option if an image exists
       options.push({
         text: "Delete Photo",
         onPress: handleDeleteImage,
@@ -101,23 +114,8 @@ const AddPetScreen = ({ navigation, route }) => {
   const openCamera = async () => {
     setIsPickerLaunching(true);
     try {
-      console.log("--- Initiating Camera Picker ---");
-      console.log("ImagePicker module (full object):", ImagePicker);
-      console.log(
-        "ImagePicker.MediaTypeOptions (property):",
-        ImagePicker.MediaTypeOptions
-      );
-      if (ImagePicker.MediaTypeOptions) {
-        console.log(
-          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
-          ImagePicker.MediaTypeOptions.Images
-        );
-      }
-
       const permissionResult =
         await ImagePicker.requestCameraPermissionsAsync();
-      console.log("Camera Permission Status:", permissionResult.status);
-
       if (permissionResult.status === "denied") {
         Alert.alert(
           "Permission Required",
@@ -136,44 +134,21 @@ const AddPetScreen = ({ navigation, route }) => {
         quality: 0.3,
       });
 
-      console.log("Camera Picker Result:", result);
-
       if (!result.canceled) {
         setLocalImageUri(result.assets[0].uri);
-      } else {
-        console.log("Camera picker was cancelled or no image selected.");
       }
     } catch (error) {
-      console.error("Error launching camera:", error);
-      Alert.alert(
-        "Error",
-        `Could not open camera: ${error.message}. Please try again.`
-      );
+      Alert.alert("Error", "Could not open camera. Please try again.");
     } finally {
       setIsPickerLaunching(false);
-      console.log("--- Camera Picker Finished ---");
     }
   };
 
   const openGallery = async () => {
     setIsPickerLaunching(true);
     try {
-      console.log("--- Initiating Gallery Picker ---");
-      console.log("ImagePicker module (full object):", ImagePicker);
-      console.log(
-        "ImagePicker.MediaTypeOptions (property):",
-        ImagePicker.MediaTypeOptions
-      );
-      if (ImagePicker.MediaTypeOptions) {
-        console.log(
-          "ImagePicker.MediaTypeOptions.Images (specific enum value):",
-          ImagePicker.MediaTypeOptions.Images
-        );
-      }
-
       const permissionResult =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
-      console.log("Gallery Permission Status:", permissionResult.status);
 
       if (permissionResult.status === "denied") {
         Alert.alert(
@@ -194,58 +169,18 @@ const AddPetScreen = ({ navigation, route }) => {
         quality: 0.3,
       });
 
-      console.log("Gallery Picker Result:", result);
-
       if (!result.canceled) {
         setLocalImageUri(result.assets[0].uri);
-      } else {
-        console.log("Gallery picker was cancelled or no image selected.");
       }
     } catch (error) {
-      console.error("Error launching image library:", error);
-      Alert.alert(
-        "Error",
-        `Could not open gallery: ${error.message}. Please try again.`
-      );
+      Alert.alert("Error", "Could not open gallery. Please try again.");
     } finally {
       setIsPickerLaunching(false);
-      console.log("--- Gallery Picker Finished ---");
     }
   };
 
-  // NEW: Function to handle deleting the pet photo
   const handleDeleteImage = () => {
-    Alert.alert(
-      "Delete Photo",
-      `Are you sure you want to remove ${name}'s photo?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setIsPickerLaunching(true); // Show loading state briefly
-            setLocalImageUri(null); // Clear image locally
-
-            // For existing pets, send update with null imageUri
-            if (isEditing) {
-              const success = await updatePet(petToEdit.id, {
-                ...petToEdit, // Keep other pet data
-                imageUri: null, // Explicitly send null for deletion
-              });
-              if (!success) {
-                Alert.alert(
-                  "Error",
-                  "Could not remove photo. Please try again."
-                );
-              }
-            }
-            // If it's a new pet being added, just clearing localImageUri is enough.
-            setIsPickerLaunching(false);
-          },
-        },
-      ]
-    );
+    setLocalImageUri(null);
   };
 
   return (
@@ -298,6 +233,7 @@ const AddPetScreen = ({ navigation, route }) => {
               </View>
             </TouchableOpacity>
 
+            {/* Form Inputs */}
             <View style={styles.inputGroup}>
               <TextInput
                 placeholder="Pet Name *"
@@ -432,6 +368,26 @@ const AddPetScreen = ({ navigation, route }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* [NEW] Success/Error Modal */}
+      <ActionModal
+        isVisible={modalState.isVisible}
+        title={modalState.title}
+        message={modalState.message}
+        onClose={() => setModalState({ ...modalState, isVisible: false })}
+        buttons={[
+          {
+            text: "OK",
+            style: "primary",
+            onPress: () => {
+              setModalState({ ...modalState, isVisible: false });
+              if (modalState.title === "Success!") {
+                navigation.goBack();
+              }
+            },
+          },
+        ]}
+      />
     </SafeAreaView>
   );
 };

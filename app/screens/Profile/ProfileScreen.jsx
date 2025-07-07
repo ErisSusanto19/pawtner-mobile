@@ -25,12 +25,20 @@ import { formatRupiah } from "../../utils/formatters";
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, refreshUserProfile } = useAuth();
-  const { pets, refreshPets } = usePets();
+  const { pets, refreshPets, deletePet } = usePets(); // [MODIFIED] Get deletePet
   const { orders } = useOrders();
   const { bookings } = useBookings();
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false); // [NEW] Add deleting state
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await Promise.all([refreshUserProfile(), refreshPets()]);
+    setIsRefreshing(false);
+  }, [refreshUserProfile, refreshPets]);
 
   const activityStats = useMemo(() => {
     const orderCount = orders.length;
@@ -55,11 +63,40 @@ const ProfileScreen = () => {
     setSelectedPet(null);
   };
 
+  // [NEW] Edit handler for the modal
+  const handleEditPet = () => {
+    if (!selectedPet) return;
+    handleCloseModal();
+    navigation.navigate("AddPet", { petToEdit: selectedPet });
+  };
+
+  // [NEW] Delete handler for the modal
+  const handleDeletePet = () => {
+    if (!selectedPet) return;
+    Alert.alert(
+      "Delete Pet",
+      `Are you sure you want to delete ${selectedPet.name}? This action cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setIsDeleting(true);
+            await deletePet(selectedPet.id);
+            setIsDeleting(false);
+            handleCloseModal();
+          },
+        },
+      ]
+    );
+  };
+
   const formatEmail = (email) => {
     if (!email) return "";
-    const atIndex = email.indexOf('@');
+    const atIndex = email.indexOf("@");
     if (atIndex <= 3) {
-      return email; 
+      return email;
     }
     const username = email.substring(0, atIndex);
     const domain = email.substring(atIndex);
@@ -95,7 +132,11 @@ const ProfileScreen = () => {
               onPress={() => navigation.navigate("AccountSetting")}
               style={styles.topBarIcon}
             >
-              <Icon name="settings-outline" size={26} color={colors.iconBrown} />
+              <Icon
+                name="settings-outline"
+                size={26}
+                color={colors.iconBrown}
+              />
             </TouchableOpacity>
           </View>
         }
@@ -103,6 +144,14 @@ const ProfileScreen = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
+        }
       >
         <View style={styles.profileCard}>
           <View style={styles.profileImageContainer}>
@@ -122,14 +171,26 @@ const ProfileScreen = () => {
           </View>
           {user?.phone && (
             <View style={styles.detailItem}>
-              <Icon name="call-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.detailText}>{formatPhoneNumber(user.phone)}</Text>
+              <Icon
+                name="call-outline"
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.detailText}>
+                {formatPhoneNumber(user.phone)}
+              </Text>
             </View>
           )}
           {user?.address && (
             <View style={styles.detailItem}>
-              <Icon name="location-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.detailText} numberOfLines={2}>{user.address}</Text>
+              <Icon
+                name="location-outline"
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.detailText} numberOfLines={2}>
+                {user.address}
+              </Text>
             </View>
           )}
         </View>
@@ -202,10 +263,14 @@ const ProfileScreen = () => {
           </View>
         </View>
 
+        {/* [MODIFIED] Wire up all handlers to the modal */}
         <PetDetailsModal
           visible={isModalVisible}
           onClose={handleCloseModal}
           pet={selectedPet}
+          onEdit={handleEditPet}
+          onDelete={handleDeletePet}
+          isDeleting={isDeleting}
         />
       </ScrollView>
     </SafeAreaView>

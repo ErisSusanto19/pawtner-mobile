@@ -64,11 +64,8 @@ export const PetProvider = ({ children }) => {
     }
 
     try {
-      const addedPet = await apiAddPet(newPetData, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: [...(prevState.content || []), addedPet],
-      }));
+      await apiAddPet(newPetData, token);
+      await fetchPetsForUser(user.id, token); // Refresh list after adding
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
@@ -85,13 +82,8 @@ export const PetProvider = ({ children }) => {
     }
 
     try {
-      const updatedPet = await apiUpdatePet(petId, updatedPetData, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: (prevState.content || []).map((pet) =>
-          pet.id === petId ? updatedPet : pet
-        ),
-      }));
+      await apiUpdatePet(petId, updatedPetData, token);
+      await fetchPetsForUser(user.id, token); // Refresh list after updating
       return { success: true };
     } catch (error) {
       console.error("Failed to update pet:", error);
@@ -109,10 +101,7 @@ export const PetProvider = ({ children }) => {
 
     try {
       await apiDeletePet(petId, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: (prevState.content || []).filter((pet) => pet.id !== petId),
-      }));
+      await fetchPetsForUser(user.id, token); // Refresh list after deleting
       return { success: true };
     } catch (error) {
       console.error("Failed to delete pet:", error);
