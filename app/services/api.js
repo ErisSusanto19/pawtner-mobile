@@ -118,11 +118,45 @@ export const apiChangePassword = async (
 };
 
 export const apiUpdateUserProfile = async (userId, updatedData, token) => {
-  console.warn(
-    "apiUpdateUserProfile is not implemented against a real backend endpoint yet."
-  );
-  await new Promise((res) => setTimeout(res, 500));
-  return { ...updatedData };
+  const formData = new FormData();
+
+  const userData = {
+    name: updatedData.name,
+    address: updatedData.address,
+    phone: updatedData.phone,
+  };
+
+  // This is the crucial part that fixes the error.
+  // We explicitly tell the form-data that this part is JSON.
+  formData.append("user", {
+    string: JSON.stringify(userData),
+    type: "application/json",
+    name: "user",
+  });
+
+  if (updatedData.image_url && updatedData.image_url.startsWith("file://")) {
+    const uri = updatedData.image_url;
+    const fileType = uri.split(".").pop();
+    const fileName = `profile-image.${fileType}`;
+
+    formData.append("profileImage", {
+      uri,
+      name: fileName,
+      type: `image/${fileType}`,
+    });
+  }
+
+  const response = await fetch(`${API_BASE_URL}/users`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // Don't set 'Content-Type': 'multipart/form-data' here.
+      // The browser/React Native will do it automatically for FormData.
+    },
+    body: formData,
+  });
+
+  return await handleApiResponse(response);
 };
 
 export const apiGetMyPets = async (token) => {
@@ -204,11 +238,11 @@ export const apiLoginWithGoogle = async (idToken) => {
 };
 
 export const apiGetAllProducts = async () => {
-    const response = await fetch(`${API_BASE_URL}/products`);
-    return handleApiResponse(response);
+  const response = await fetch(`${API_BASE_URL}/products`);
+  return handleApiResponse(response);
 };
 
 export const apiGetAllServices = async () => {
-    const response = await fetch(`${API_BASE_URL}/services`);
-    return handleApiResponse(response);
+  const response = await fetch(`${API_BASE_URL}/services`);
+  return handleApiResponse(response);
 };

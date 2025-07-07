@@ -8,6 +8,8 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -19,14 +21,14 @@ import { colors } from "../../constants/colors";
 const EditProfileScreen = () => {
   const navigation = useNavigation();
   const { user, updateUserProfile } = useAuth();
-  const [localImage, setLocalImage] = useState(user?.image_url);
+  const [localImage, setLocalImage] = useState(user?.imageUrl); // Correctly use imageUrl
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleUpdateProfile = async (formData) => {
     setIsSubmitting(true);
     const result = await updateUserProfile({
       ...formData,
-      image_url: localImage,
+      image_url: localImage, // Send local URI if changed
     });
     setIsSubmitting(false);
 
@@ -86,55 +88,66 @@ const EditProfileScreen = () => {
     }
   };
 
+  const initialFormValues = {
+    ...user,
+    phone_number: user?.phone,
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.container}>
-          <View style={styles.header}>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.container}>
+            <View style={styles.header}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+              >
+                <Icon name="arrow-back" size={24} color="#495057" />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Edit Profile</Text>
+              <View style={{ width: 40 }} />
+            </View>
+
             <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigation.goBack()}
+              style={styles.profilePicContainer}
+              onPress={handleChoosePhoto}
             >
-              <Icon name="arrow-back" size={24} color="#495057" />
+              <View style={styles.profilePic}>
+                {localImage ? (
+                  <Image
+                    source={{ uri: localImage }}
+                    style={styles.profileImage}
+                  />
+                ) : (
+                  <Icon name="person" size={60} color="#ADB5BD" />
+                )}
+              </View>
+              <View style={styles.cameraIconContainer}>
+                <Icon name="camera" size={18} color="#6F4E37" />
+              </View>
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Edit Profile</Text>
-            <View style={{ width: 40 }} />
+
+            <ProfileForm
+              initialValues={initialFormValues}
+              onSubmit={handleUpdateProfile}
+              submitButton="Save Changes"
+              isRegistering={false}
+              isSubmitting={isSubmitting}
+            />
           </View>
-
-          <TouchableOpacity
-            style={styles.profilePicContainer}
-            onPress={handleChoosePhoto}
-          >
-            <View style={styles.profilePic}>
-              {localImage ? (
-                <Image
-                  source={{ uri: localImage }}
-                  style={styles.profileImage}
-                />
-              ) : (
-                <Icon name="person" size={60} color="#ADB5BD" />
-              )}
-            </View>
-            <View style={styles.cameraIconContainer}>
-              <Icon name="camera" size={18} color="#6F4E37" />
-            </View>
-          </TouchableOpacity>
-
-          <ProfileForm
-            initialValues={user}
-            onSubmit={handleUpdateProfile}
-            submitButton="Save Changes"
-            isRegistering={false}
-            isSubmitting={isSubmitting}
-          />
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#F8F9FA" },
+  keyboardAvoidingContainer: { flex: 1 },
   container: { flex: 1, paddingHorizontal: 25, paddingTop: 30 },
   header: {
     flexDirection: "row",
@@ -161,8 +174,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    overflow: "hidden", // This prevents children from rendering outside the border radius
   },
-  profileImage: { width: "100%", height: "100%" },
+  profileImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 60, // This is the fix for the square image
+  },
   cameraIconContainer: {
     position: "absolute",
     bottom: 5,
