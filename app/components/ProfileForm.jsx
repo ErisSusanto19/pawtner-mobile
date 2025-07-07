@@ -57,7 +57,7 @@ const ProfileForm = ({
   };
 
   const handleSubmit = () => {
-    const formData = { name, email, address, phone: phone };
+    const formData = { name, email, address, phone_number: phone };
     if (isRegistering) {
       formData.password = password;
     }

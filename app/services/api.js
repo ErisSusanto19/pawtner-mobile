@@ -101,20 +101,16 @@ export const apiForgotPassword = async (email) => {
   return handleApiResponse(response);
 };
 
-export const apiChangePassword = async (
-  userId,
-  currentPassword,
-  newPassword,
-  token
-) => {
-  console.warn(
-    "apiChangePassword is not implemented against a real backend endpoint yet."
-  );
-  await new Promise((res) => setTimeout(res, 500));
-  if (currentPassword !== "password123") {
-    throw new Error("Your current password is not correct.");
-  }
-  return { success: true };
+export const apiChangePassword = async (newPassword, token) => {
+  const response = await fetch(`${API_BASE_URL}/users/password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ newPassword }),
+  });
+  return handleApiResponse(response);
 };
 
 export const apiUpdateUserProfile = async (userId, updatedData, token) => {
@@ -123,7 +119,7 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
   const userData = {
     name: updatedData.name,
     address: updatedData.address,
-    phone: updatedData.phone,
+    phone: updatedData.phone_number, // Corrected from updatedData.phone
   };
 
   // This is the crucial part that fixes the error.
@@ -233,6 +229,15 @@ export const apiLoginWithGoogle = async (idToken) => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken }),
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiGetUserProfile = async (userId, token) => {
+  const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
   });
   return await handleApiResponse(response);
 };

@@ -11,6 +11,7 @@ import {
   apiUpdateUserProfile,
   apiForgotPassword,
   apiLoginWithGoogle,
+  apiGetUserProfile,
 } from "../services/api";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -84,19 +85,29 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      const responseData = await apiLogin(email, password);
-      // FIX: Store the COMPLETE user object on login
+      const loginResponse = await apiLogin(email, password);
+
+      // After login, fetch the full user profile
+      const fullUserProfile = await apiGetUserProfile(
+        loginResponse.userId,
+        loginResponse.token
+      );
+
+      // Combine the login response with the full profile
       const userData = {
-        id: responseData.userId,
-        name: responseData.name,
-        email: responseData.email,
-        imageUrl: responseData.imageUrl,
-        phone: responseData.phone,
-        address: responseData.address,
+        id: loginResponse.userId,
+        token: loginResponse.token,
+        name: fullUserProfile.name,
+        email: fullUserProfile.email,
+        imageUrl: fullUserProfile.imageUrl,
+        phone: fullUserProfile.phone,
+        address: fullUserProfile.address,
       };
+
       setUser(userData);
-      setToken(responseData.token);
-      await SecureStore.setItemAsync("user_token", responseData.token);
+      setToken(loginResponse.token);
+
+      await SecureStore.setItemAsync("user_token", loginResponse.token);
       await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
       return { success: true };
     } catch (error) {
@@ -209,9 +220,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const changePassword = async (userId, currentPassword, newPassword) => {
+  const changePassword = async (newPassword) => {
     try {
-      await apiChangePassword(userId, currentPassword, newPassword, token);
+      await apiChangePassword(newPassword, token);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };

@@ -53,6 +53,25 @@ const ProfileScreen = () => {
     setSelectedPet(null);
   };
 
+  const formatEmail = (email) => {
+    if (!email) return "";
+    const atIndex = email.indexOf('@');
+    if (atIndex <= 3) {
+      return email; // Don't mask if username is too short
+    }
+    const username = email.substring(0, atIndex);
+    const domain = email.substring(atIndex);
+    const maskedUsername = `${username.substring(0, 3)}*****`;
+    return `${maskedUsername}${domain}`;
+  };
+
+  const formatPhoneNumber = (phone) => {
+    if (!phone || phone.length < 6) return phone;
+    const firstTwo = phone.substring(0, 2);
+    const lastFour = phone.substring(phone.length - 4);
+    return `${firstTwo}******${lastFour}`;
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <TopBar
@@ -63,20 +82,29 @@ const ProfileScreen = () => {
           />
         }
         rightComponent={
-          <TouchableOpacity
-            onPress={() => navigation.navigate("AccountSetting")}
-          >
-            <Icon name="settings-outline" size={26} color={colors.iconBrown} />
-          </TouchableOpacity>
+          <View style={styles.topBarRight}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("EditProfileScreen")}
+              style={styles.topBarIcon}
+            >
+              <Icon name="create-outline" size={28} color={colors.iconBrown} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("AccountSetting")}
+              style={styles.topBarIcon}
+            >
+              <Icon name="settings-outline" size={26} color={colors.iconBrown} />
+            </TouchableOpacity>
+          </View>
         }
       />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
       >
-        <View style={styles.profileInfoContainer}>
+        <View style={styles.profileCard}>
           <View style={styles.profileImageContainer}>
-            {user?.imageUrl ? ( // FIX: Use imageUrl, not image_url
+            {user?.imageUrl ? (
               <Image
                 source={{ uri: user.imageUrl }}
                 style={styles.profileImage}
@@ -86,81 +114,88 @@ const ProfileScreen = () => {
             )}
           </View>
           <Text style={styles.name}>{user?.name || "Pawtner User"}</Text>
-          <Text style={styles.email}>{user?.email || "user@email.com"}</Text>
-          <TouchableOpacity
-            style={styles.editButton}
-            onPress={() => navigation.navigate("EditProfileScreen")}
-          >
-            <Text style={styles.editButtonText}>Edit Profile</Text>
-          </TouchableOpacity>
+          <View style={styles.detailItem}>
+            <Icon name="mail-outline" size={18} color={colors.textSecondary} />
+            <Text style={styles.detailText}>{formatEmail(user?.email)}</Text>
+          </View>
+          {user?.phone && (
+            <View style={styles.detailItem}>
+              <Icon name="call-outline" size={18} color={colors.textSecondary} />
+              <Text style={styles.detailText}>{formatPhoneNumber(user.phone)}</Text>
+            </View>
+          )}
+          {user?.address && (
+            <View style={styles.detailItem}>
+              <Icon name="location-outline" size={18} color={colors.textSecondary} />
+              <Text style={styles.detailText} numberOfLines={2}>{user.address}</Text>
+            </View>
+          )}
         </View>
 
-        <View style={styles.contentContainer}>
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>My Pets</Text>
-              <TouchableOpacity onPress={() => navigation.navigate("MyPets")}>
-                <Text style={styles.viewAllText}>View all</Text>
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={pets?.content} // FIX: Safely access pets.content
-              renderItem={({ item }) => (
-                <TouchableOpacity onPress={() => handlePetPress(item)}>
-                  <View style={styles.petCard}>
-                    <View style={styles.petImagePlaceholder}>
-                      {item.imageUrl ? ( // FIX: Use imageUrl for pets
-                        <Image
-                          source={{ uri: item.imageUrl }}
-                          style={styles.petImage}
-                        />
-                      ) : (
-                        <Icon name="paw" size={30} color="#A9A9A9" />
-                      )}
-                    </View>
-                    <Text style={styles.petName}>{item.name}</Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-              keyExtractor={(item) => item.id}
-              horizontal={true}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.petsContainer}
-              ListEmptyComponent={
-                <Text style={styles.emptyListText}>No pets added yet.</Text>
-              }
-            />
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={styles.cardTitle}>My Pets</Text>
+            <TouchableOpacity onPress={() => navigation.navigate("MyPets")}>
+              <Text style={styles.viewAllText}>View all</Text>
+            </TouchableOpacity>
           </View>
+          <FlatList
+            data={pets?.content}
+            renderItem={({ item }) => (
+              <TouchableOpacity onPress={() => handlePetPress(item)}>
+                <View style={styles.petCard}>
+                  <View style={styles.petImagePlaceholder}>
+                    {item.imageUrl ? (
+                      <Image
+                        source={{ uri: item.imageUrl }}
+                        style={styles.petImage}
+                      />
+                    ) : (
+                      <Icon name="paw" size={30} color="#A9A9A9" />
+                    )}
+                  </View>
+                  <Text style={styles.petName}>{item.name}</Text>
+                </View>
+              </TouchableOpacity>
+            )}
+            keyExtractor={(item) => item.id}
+            horizontal={true}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.petsContainer}
+            ListEmptyComponent={
+              <Text style={styles.emptyListText}>No pets added yet.</Text>
+            }
+          />
+        </View>
 
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>Activities</Text>
-            </View>
-            <View style={styles.activitiesContainer}>
-              <TouchableOpacity
-                style={styles.activityCard}
-                onPress={() => navigation.navigate("MyOrders")}
-              >
-                <Text style={styles.activityNumber}>
-                  {activityStats.orderCount}
-                </Text>
-                <Text style={styles.activityLabel}>Orders</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.activityCard}
-                onPress={() => navigation.navigate("MyBookings")}
-              >
-                <Text style={styles.activityNumber}>
-                  {activityStats.bookingCount}
-                </Text>
-                <Text style={styles.activityLabel}>Bookings</Text>
-              </TouchableOpacity>
-              <View style={styles.activityCard}>
-                <Text style={styles.activityNumber}>
-                  {activityStats.totalSpent}
-                </Text>
-                <Text style={styles.activityLabel}>Spent</Text>
-              </View>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={styles.cardTitle}>Activities</Text>
+          </View>
+          <View style={styles.activitiesContainer}>
+            <TouchableOpacity
+              style={styles.activityCard}
+              onPress={() => navigation.navigate("MyOrders")}
+            >
+              <Text style={styles.activityNumber}>
+                {activityStats.orderCount}
+              </Text>
+              <Text style={styles.activityLabel}>Orders</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.activityCard}
+              onPress={() => navigation.navigate("MyBookings")}
+            >
+              <Text style={styles.activityNumber}>
+                {activityStats.bookingCount}
+              </Text>
+              <Text style={styles.activityLabel}>Bookings</Text>
+            </TouchableOpacity>
+            <View style={styles.activityCard}>
+              <Text style={styles.activityNumber}>
+                {activityStats.totalSpent}
+              </Text>
+              <Text style={styles.activityLabel}>Spent</Text>
             </View>
           </View>
         </View>
@@ -181,59 +216,63 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   scrollContainer: {
-    paddingBottom: 40,
-    marginHorizontal: 15,
+    padding: 30, // Match AccountSettingScreen
+    paddingTop: 20, // Keep the top space
   },
   logo: {
     width: 127,
     height: 36,
     resizeMode: "contain",
   },
-  profileInfoContainer: {
+  topBarRight: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 15,
-    marginBottom: 15,
+  },
+  topBarIcon: {
+    marginHorizontal: 8,
+  },
+  profileCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    alignItems: "center",
   },
   profileImageContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     backgroundColor: colors.buttonSecondaryBg,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    marginBottom: 12,
   },
   profileImage: {
     width: "100%",
     height: "100%",
-    borderRadius: 60,
+    borderRadius: 50,
   },
   name: {
     fontFamily: "Besley_600SemiBold",
-    fontSize: 26,
+    fontSize: 22,
     color: colors.textBrown,
-    marginTop: 15,
+    marginBottom: 10,
   },
-  email: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 18,
-    color: colors.textPrimary,
-    marginBottom: 15,
+  detailItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
   },
-  editButton: {
-    backgroundColor: colors.buttonPrimaryBg,
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-  },
-  editButtonText: {
-    fontFamily: "Nunito_700Bold",
-    color: colors.textBrown,
-    fontSize: 16,
-  },
-  contentContainer: {
-    paddingHorizontal: 15,
+  detailText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 15,
+    color: colors.textSecondary,
+    marginLeft: 8,
+    flexShrink: 1,
   },
   card: {
     backgroundColor: "#FFFFFF",

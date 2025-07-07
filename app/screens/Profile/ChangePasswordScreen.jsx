@@ -54,7 +54,7 @@ const ChangePasswordScreen = () => {
     if (!validate()) return;
 
     setIsSubmitting(true);
-    const result = await changePassword(user.id, currentPassword, newPassword);
+    const result = await changePassword(newPassword);
     setIsSubmitting(false);
 
     if (result.success) {
