@@ -202,3 +202,13 @@ export const apiLoginWithGoogle = async (idToken) => {
   });
   return await handleApiResponse(response);
 };
+
+export const apiGetAllProducts = async () => {
+    const response = await fetch(`${API_BASE_URL}/products`);
+    return handleApiResponse(response);
+};
+
+export const apiGetAllServices = async () => {
+    const response = await fetch(`${API_BASE_URL}/services`);
+    return handleApiResponse(response);
+};
