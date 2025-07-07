@@ -85,6 +85,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const responseData = await apiLogin(email, password);
+      // FIX: Store the COMPLETE user object on login
       const userData = {
         id: responseData.userId,
         name: responseData.name,
@@ -197,10 +198,9 @@ export const AuthProvider = ({ children }) => {
 
       const newUserData = { ...user, ...updatedUserFromApi };
 
-      // Update the state
       setUser(newUserData);
 
-      // THIS IS THE FIX: Update SecureStore with the new user data
+      // FIX: Update SecureStore with the new user data
       await SecureStore.setItemAsync("user_data", JSON.stringify(newUserData));
 
       return { success: true };

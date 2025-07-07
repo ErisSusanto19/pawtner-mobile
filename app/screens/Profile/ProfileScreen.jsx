@@ -76,9 +76,9 @@ const ProfileScreen = () => {
       >
         <View style={styles.profileInfoContainer}>
           <View style={styles.profileImageContainer}>
-            {user?.image_url ? (
+            {user?.imageUrl ? ( // FIX: Use imageUrl, not image_url
               <Image
-                source={{ uri: user.image_url }}
+                source={{ uri: user.imageUrl }}
                 style={styles.profileImage}
               />
             ) : (
@@ -104,14 +104,14 @@ const ProfileScreen = () => {
               </TouchableOpacity>
             </View>
             <FlatList
-              data={pets}
+              data={pets?.content} // FIX: Safely access pets.content
               renderItem={({ item }) => (
                 <TouchableOpacity onPress={() => handlePetPress(item)}>
                   <View style={styles.petCard}>
                     <View style={styles.petImagePlaceholder}>
-                      {item.image_url ? (
+                      {item.imageUrl ? ( // FIX: Use imageUrl for pets
                         <Image
-                          source={{ uri: item.image_url }}
+                          source={{ uri: item.imageUrl }}
                           style={styles.petImage}
                         />
                       ) : (
@@ -207,12 +207,13 @@ const styles = StyleSheet.create({
   profileImage: {
     width: "100%",
     height: "100%",
-    borderRadius: 55,
+    borderRadius: 60,
   },
   name: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 26,
     color: colors.textBrown,
+    marginTop: 15,
   },
   email: {
     fontFamily: "Nunito_600SemiBold",
@@ -278,6 +279,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.inputBorder,
+  },
+  petImage: {
+    width: "100%",
+    height: "100%",
   },
   petName: {
     fontFamily: "Nunito_600SemiBold",
