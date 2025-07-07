@@ -1,4 +1,10 @@
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, {
+  createContext,
+  useState,
+  useContext,
+  useEffect,
+  useCallback,
+} from "react";
 import * as SecureStore from "expo-secure-store";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
@@ -211,7 +217,6 @@ export const AuthProvider = ({ children }) => {
 
       setUser(newUserData);
 
-      // FIX: Update SecureStore with the new user data
       await SecureStore.setItemAsync("user_data", JSON.stringify(newUserData));
 
       return { success: true };
@@ -219,6 +224,30 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: error.message };
     }
   };
+
+  // NEW: Add a function to manually refresh the user profile
+  const refreshUserProfile = useCallback(async () => {
+    if (!user || !token) return;
+
+    try {
+      const fullUserProfile = await apiGetUserProfile(user.id, token);
+      const userData = {
+        ...user,
+        name: fullUserProfile.name,
+        email: fullUserProfile.email,
+        imageUrl: fullUserProfile.imageUrl,
+        phone: fullUserProfile.phone,
+        address: fullUserProfile.address,
+      };
+      setUser(userData);
+      await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
+    } catch (error) {
+      console.error("Failed to refresh user profile:", error);
+      if (error.status === 401 || error.status === 403) {
+        logout();
+      }
+    }
+  }, [user, token]);
 
   const changePassword = async (newPassword) => {
     try {
@@ -255,6 +284,7 @@ export const AuthProvider = ({ children }) => {
     resetPasswordResetState,
     loginWithGoogle,
     isGoogleRequestLoading: !request,
+    refreshUserProfile, // Expose the new function
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

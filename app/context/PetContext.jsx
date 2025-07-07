@@ -57,12 +57,8 @@ export const PetProvider = ({ children }) => {
       return { success: false, error: "You must be logged in to add a pet." };
     }
     try {
-      // The API returns the full new pet object, including its new ID
-      const addedPet = await apiAddPet(newPetData, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: [...(prevState.content || []), addedPet],
-      }));
+      await apiAddPet(newPetData, token);
+      await fetchPetsForUser(user.id, token); // Refresh list after adding
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
@@ -70,7 +66,6 @@ export const PetProvider = ({ children }) => {
     }
   };
 
-  // [NEW] updatePet function
   const updatePet = async (petId, updatedPetData) => {
     if (!token) {
       return {
@@ -79,13 +74,8 @@ export const PetProvider = ({ children }) => {
       };
     }
     try {
-      const updatedPet = await apiUpdatePet(petId, updatedPetData, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: (prevState.content || []).map((pet) =>
-          pet.id === petId ? updatedPet : pet
-        ),
-      }));
+      await apiUpdatePet(petId, updatedPetData, token);
+      await fetchPetsForUser(user.id, token); // Refresh list after updating
       return { success: true };
     } catch (error) {
       console.error("Failed to update pet:", error);
@@ -93,7 +83,6 @@ export const PetProvider = ({ children }) => {
     }
   };
 
-  // [NEW] deletePet function
   const deletePet = async (petId) => {
     if (!token) {
       return {
@@ -103,10 +92,7 @@ export const PetProvider = ({ children }) => {
     }
     try {
       await apiDeletePet(petId, token);
-      setPets((prevState) => ({
-        ...prevState,
-        content: (prevState.content || []).filter((pet) => pet.id !== petId),
-      }));
+      await fetchPetsForUser(user.id, token); // Refresh list after deleting
       return { success: true };
     } catch (error) {
       console.error("Failed to delete pet:", error);

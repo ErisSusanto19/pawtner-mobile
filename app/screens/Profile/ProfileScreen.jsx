@@ -30,6 +30,13 @@ const ProfileScreen = () => {
 
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await Promise.all([refreshUserProfile(), refreshPets()]);
+    setIsRefreshing(false);
+  }, [refreshUserProfile, refreshPets]);
 
   const activityStats = useMemo(() => {
     const orderCount = orders.length;
@@ -56,7 +63,7 @@ const ProfileScreen = () => {
 
   const formatEmail = (email) => {
     if (!email) return "";
-    const atIndex = email.indexOf('@');
+    const atIndex = email.indexOf("@");
     if (atIndex <= 3) {
       return email; // Don't mask if username is too short
     }
@@ -94,7 +101,11 @@ const ProfileScreen = () => {
               onPress={() => navigation.navigate("AccountSetting")}
               style={styles.topBarIcon}
             >
-              <Icon name="settings-outline" size={26} color={colors.iconBrown} />
+              <Icon
+                name="settings-outline"
+                size={26}
+                color={colors.iconBrown}
+              />
             </TouchableOpacity>
           </View>
         }
@@ -102,6 +113,14 @@ const ProfileScreen = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
+        }
       >
         <View style={styles.profileCard}>
           <View style={styles.profileImageContainer}>
@@ -121,14 +140,26 @@ const ProfileScreen = () => {
           </View>
           {user?.phone && (
             <View style={styles.detailItem}>
-              <Icon name="call-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.detailText}>{formatPhoneNumber(user.phone)}</Text>
+              <Icon
+                name="call-outline"
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.detailText}>
+                {formatPhoneNumber(user.phone)}
+              </Text>
             </View>
           )}
           {user?.address && (
             <View style={styles.detailItem}>
-              <Icon name="location-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.detailText} numberOfLines={2}>{user.address}</Text>
+              <Icon
+                name="location-outline"
+                size={18}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.detailText} numberOfLines={2}>
+                {user.address}
+              </Text>
             </View>
           )}
         </View>
