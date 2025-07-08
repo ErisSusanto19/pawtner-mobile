@@ -46,7 +46,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={styles.headerTitle}>Details</Text>}
+        title="Details"
         rightComponent={<View style={{ width: 40 }} />}
       />
 
@@ -128,11 +128,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textPrimary,
   },
   scrollContainer: {
     padding: 20,

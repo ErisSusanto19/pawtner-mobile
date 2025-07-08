@@ -16,6 +16,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
 import PetDetailsModal from "../../components/modals/PetDetailsModal";
 import { usePets } from "../../context/PetContext";
+import TopBar from "../../components/TopBar/TopBar";
 
 const PetItem = ({ pet, onPress }) => (
   <TouchableOpacity style={styles.petItemContainer} onPress={onPress}>
@@ -132,21 +133,25 @@ const MyPetScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.headerButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Icon name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Pets</Text>
-        <TouchableOpacity
-          style={styles.headerButton}
-          onPress={() => navigation.navigate("AddPet")}
-        >
-          <Icon name="add" size={28} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Icon name="arrow-back" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+        title="My Pets"
+        rightComponent={
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => navigation.navigate("AddPet")}
+          >
+            <Icon name="add" size={28} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+      />
 
       {renderContent()}
 
@@ -167,19 +172,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.appBackground,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    backgroundColor: colors.appBackground,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textPrimary,
   },
   headerButton: {
     width: 44,

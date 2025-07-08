@@ -141,7 +141,7 @@ const PawAiScreen = () => {
   };
 
   const handleDismissEmergency = (messageId) => {
-    Keyboard.dismiss(); // [THE FIX] Dismiss the keyboard
+    Keyboard.dismiss();
     setMessages((prevMessages) =>
       prevMessages.map((msg) =>
         msg.id === messageId ? { ...msg, isEmergency: false } : msg
@@ -150,7 +150,7 @@ const PawAiScreen = () => {
   };
 
   const handleOpenEmergencyModal = () => {
-    Keyboard.dismiss(); // [THE FIX] Dismiss the keyboard
+    Keyboard.dismiss();
     setEmergencyModalVisible(true);
   };
 
@@ -164,7 +164,7 @@ const PawAiScreen = () => {
               <View style={styles.buttonContainer}>
                 <TouchableOpacity
                   style={styles.actionButtonPrimary}
-                  onPress={handleOpenEmergencyModal} // Use the new handler
+                  onPress={handleOpenEmergencyModal}
                 >
                   <Text style={styles.actionButtonPrimaryText}>
                     Find Emergency Vets

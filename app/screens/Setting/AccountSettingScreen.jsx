@@ -102,7 +102,8 @@ const AccountSettingScreen = () => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={styles.headerTitle}>Settings</Text>}
+        title="Settings"
+        rightComponent={<View style={{ width: 40 }} />}
       />
       <View style={styles.container}>
         <View style={styles.card}>
@@ -195,18 +196,13 @@ const AccountSettingScreen = () => {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
   container: { flex: 1, padding: 30 },
-  // backButton: {
-  //   backgroundColor: colors.buttonSecondaryBg,
-  //   width: 40,
-  //   height: 40,
-  //   borderRadius: 20,
-  //   justifyContent: "center",
-  //   alignItems: "center",
-  // },
-  headerTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 24,
-    color: colors.textPrimary,
+  backButton: {
+    backgroundColor: colors.buttonSecondaryBg,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: "center",
+    alignItems: "center",
   },
   card: {
     backgroundColor: "#FFFFFF",

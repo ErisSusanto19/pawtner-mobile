@@ -9,15 +9,20 @@ export const headerTitleStyle = {
   color: colors.textPrimary,
 };
 
-// MODIFIED: The component now accepts a 'title' string instead of a generic component
-const TopBar = ({ leftComponent, title, rightComponent }) => {
+// MODIFIED: The component now accepts EITHER a 'title' string OR a 'centerComponent'
+const TopBar = ({ leftComponent, title, centerComponent, rightComponent }) => {
   return (
     <SafeAreaView style={{ backgroundColor: colors.appBackground }}>
       <View style={styles.container}>
         <View style={styles.left}>{leftComponent}</View>
         <View style={styles.center}>
-          {/* Use MarqueeText to render the title */}
-          <MarqueeText text={title} style={headerTitleStyle} />
+          {/* If a 'title' string is provided, use the MarqueeText component */}
+          {title ? (
+            <MarqueeText text={title} style={headerTitleStyle} />
+          ) : (
+            /* Otherwise, render the custom centerComponent if it exists */
+            centerComponent
+          )}
         </View>
         <View style={styles.right}>{rightComponent}</View>
       </View>

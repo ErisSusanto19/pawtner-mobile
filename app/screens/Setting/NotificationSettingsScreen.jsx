@@ -49,7 +49,8 @@ const NotificationSettingsScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={styles.headerTitle}>Notifications</Text>}
+        title="Notifications"
+        rightComponent={<View style={{ width: 40 }} />}
       />
       <View style={styles.container}>
         <Text style={styles.sectionHeader}>Push Notifications</Text>
@@ -79,11 +80,6 @@ const NotificationSettingsScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.appBackground },
   container: { flex: 1, padding: 20 },
-  headerTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 24,
-    color: colors.textPrimary,
-  },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
     width: 40,

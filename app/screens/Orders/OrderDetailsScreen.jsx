@@ -15,7 +15,9 @@ import { formatRupiah } from "../../utils/formatters";
 const InfoRow = ({ label, value, valueColor }) => (
   <View style={styles.infoRow}>
     <Text style={styles.infoLabel}>{label}</Text>
-    <Text style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}>
+    <Text
+      style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
+    >
       {value}
     </Text>
   </View>
@@ -51,17 +53,23 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={
-          <Text style={styles.headerTitle}>Details</Text>
-        }
+        title="Details"
         rightComponent={<View style={{ width: 40 }} />}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <InfoRow label="Order Number" value={orderData.orderNumber} valueColor={colors.textBrown} />
+        <InfoRow
+          label="Order Number"
+          value={orderData.orderNumber}
+          valueColor={colors.textBrown}
+        />
         <InfoRow label="Order Date" value={orderData.orderDate} />
-        <InfoRow label="Status" value={orderData.status} valueColor={colors.accent} />
-        
+        <InfoRow
+          label="Status"
+          value={orderData.status}
+          valueColor={colors.accent}
+        />
+
         <DetailCard icon="location-outline" title="Shipping Address">
           <Text style={styles.cardText}>{orderData.shippingAddress}</Text>
         </DetailCard>
@@ -74,7 +82,11 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           {orderData.items.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               <View style={styles.itemIcon}>
-                <Ionicons name={item.icon || 'cube-outline'} size={24} color={colors.iconBrown} />
+                <Ionicons
+                  name={item.icon || "cube-outline"}
+                  size={24}
+                  color={colors.iconBrown}
+                />
               </View>
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName}>{item.name}</Text>
@@ -85,16 +97,18 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           ))}
           <View style={styles.summarySection}>
             <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Subtotal</Text>
-                <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
             </View>
             <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Shipping</Text>
-                <Text style={styles.summaryValue}>{formatRupiah(shipping)}</Text>
+              <Text style={styles.summaryLabel}>Shipping</Text>
+              <Text style={styles.summaryValue}>{formatRupiah(shipping)}</Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{formatRupiah(orderData.total)}</Text>
+              <Text style={styles.totalValue}>
+                {formatRupiah(orderData.total)}
+              </Text>
             </View>
           </View>
         </DetailCard>
@@ -131,11 +145,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontFamily: "Besley_600SemiBold",
-    color: colors.textPrimary,
   },
   scrollContainer: {
     padding: 20,

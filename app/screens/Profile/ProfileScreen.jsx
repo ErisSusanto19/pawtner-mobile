@@ -332,12 +332,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   profileCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.appBackground,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
     alignItems: "center",
   },
   profileImageContainer: {
@@ -360,12 +358,12 @@ const styles = StyleSheet.create({
     fontFamily: "Besley_600SemiBold",
     fontSize: 22,
     color: colors.textBrown,
-    marginBottom: 10,
+    marginBottom: 5,
   },
   detailItem: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 5,
   },
   detailText: {
     fontFamily: "Nunito_400Regular",

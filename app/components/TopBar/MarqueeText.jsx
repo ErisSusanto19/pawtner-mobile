@@ -1,58 +1,83 @@
 import React, { useState, useRef, useEffect } from "react";
 import { View, Text, StyleSheet, Animated, Easing } from "react-native";
 
+
+const MARQUEE_SPEED_FACTOR = 25;
+const PAUSE_DURATION = 2000; 
+const SEPARATOR_WIDTH = 50;
+
 const MarqueeText = ({ text, style }) => {
-  const [textWidth, setTextWidth] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
   const animatedValue = useRef(new Animated.Value(0)).current;
+
   const shouldAnimate = textWidth > containerWidth;
 
   useEffect(() => {
-    if (shouldAnimate) {
-      const duration = (textWidth + containerWidth) * 15; // Adjust speed by changing 15
-
-      const animation = Animated.loop(
-        Animated.sequence([
-          // 1. Animate from right to left
-          Animated.timing(animatedValue, {
-            toValue: -textWidth,
-            duration: duration,
-            delay: 1000, // Initial delay before starting
-            easing: Easing.linear,
-            useNativeDriver: true,
-          }),
-          // 2. Reset to the start position instantly
-          Animated.timing(animatedValue, {
-            toValue: containerWidth,
-            duration: 0,
-            delay: 500, // Delay before looping again
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      animation.start();
-      return () => animation.stop();
+    if (!shouldAnimate) {
+      animatedValue.setValue(0);
+      return;
     }
-  }, [shouldAnimate, textWidth, containerWidth, animatedValue]);
+
+    const scrollDistance = textWidth + SEPARATOR_WIDTH;
+    const duration = (scrollDistance / MARQUEE_SPEED_FACTOR) * 1000;
+
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(animatedValue, {
+          toValue: 0,
+          duration: PAUSE_DURATION,
+          useNativeDriver: true,
+        }),
+        Animated.timing(animatedValue, {
+          toValue: -scrollDistance,
+          duration: duration,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [shouldAnimate, textWidth, containerWidth]);
 
   return (
     <View
       style={styles.container}
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      onLayout={(e) => {
+        if (containerWidth === 0) setContainerWidth(e.nativeEvent.layout.width);
+      }}
     >
-      <Animated.Text
-        style={[
-          style,
-          styles.text,
-          shouldAnimate && {
-            position: "absolute",
-            transform: [{ translateX: animatedValue }],
-          },
-        ]}
-        onLayout={(e) => setTextWidth(e.nativeEvent.layout.width)}
-      >
-        {text}
-      </Animated.Text>
+      {!shouldAnimate && (
+        <Text
+          numberOfLines={1}
+          style={[style, styles.staticText]}
+          onLayout={(e) => {
+            if (textWidth === 0) setTextWidth(e.nativeEvent.layout.width);
+          }}
+        >
+          {text}
+        </Text>
+      )}
+
+      {shouldAnimate && (
+        <Animated.View
+          style={[
+            styles.marqueeContainer,
+            { transform: [{ translateX: animatedValue }] },
+          ]}
+        >
+          {/* We render the text twice for a seamless loop */}
+          <Text numberOfLines={1} style={style}>
+            {text}
+          </Text>
+          <View style={{ width: SEPARATOR_WIDTH }} />
+          <Text numberOfLines={1} style={style}>
+            {text}
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 };
@@ -62,10 +87,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    overflow: "hidden", // This is crucial to hide the text when it scrolls off-screen
+    overflow: "hidden",
   },
-  text: {
-    width: "100%",
+  marqueeContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    position: "absolute",
+  },
+  staticText: {
     textAlign: "center",
   },
 });

@@ -44,7 +44,6 @@ const ProductDetailScreen = ({ route, navigation }) => {
         message: `${quantity} x ${product.name} has been added to your cart.`,
       });
     } catch (error) {
-      // User cancelled adding from a different shop, do nothing.
     } finally {
       setIsAdding(false);
     }
@@ -69,7 +68,6 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* THIS IS THE FIX: Pass the `businessName` state variable to the title prop */}
       <TopBar
         leftComponent={<TouchableOpacity onPress={() => navigation.goBack()} style={styles.topBarButton}><Ionicons name="arrow-back" size={24} color={colors.textPrimary} /></TouchableOpacity>}
         title={businessName}

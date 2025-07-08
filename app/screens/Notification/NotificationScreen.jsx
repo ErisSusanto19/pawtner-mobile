@@ -13,6 +13,7 @@ import { colors } from "../../constants/colors";
 import { useBookings } from "../../context/BookingContext";
 import { useOrders } from "../../context/OrderContext";
 import AddReviewModal from "../../components/modals/AddReviewModal";
+import TopBar from "../../components/TopBar/TopBar";
 
 const initialNotificationsData = [
   {
@@ -142,16 +143,18 @@ const NotificationsSetting = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Icon name="arrow-back" size={24} color="#495057" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <TopBar
+        leftComponent={
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Icon name="arrow-back" size={24} color="#495057" />
+          </TouchableOpacity>
+        }
+        title="Notifications"
+        rightComponent={<View style={{ width: 40 }} />}
+      />
 
       <View style={styles.markAllContainer}>
         <TouchableOpacity onPress={handleMarkAllAsRead}>
@@ -189,17 +192,10 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30
   },
   container: {
     paddingHorizontal: 20,
     paddingBottom: 20,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 20,
   },
   backButton: {
     width: 40,
@@ -209,17 +205,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 24,
-    color: colors.textPrimary,
-    textAlign: "center",
-    flex: 1,
-  },
   markAllContainer: {
     paddingHorizontal: 20,
     alignItems: "flex-end",
     marginBottom: 10,
+    marginTop: 10,
   },
   markAllText: {
     fontSize: 16,

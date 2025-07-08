@@ -79,7 +79,7 @@ const MyBookingsScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={headerTitleStyle}>My Bookings</Text>}
+        title="My Bookings"
         rightComponent={<View style={{ width: 40 }} />}
       />
       {renderContent()}
@@ -97,13 +97,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontSize: 24,
-    color: colors.textPrimary,
-    fontFamily: "Besley_600SemiBold",
-  },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  listContainer: { paddingHorizontal: 20, paddingTop: 10 },
+  listContainer: { paddingHorizontal: 20, paddingTop: 10, flexGrow: 1 },
   cardContainer: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -157,7 +152,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 50,
   },
   emptyText: {
     fontSize: 18,
