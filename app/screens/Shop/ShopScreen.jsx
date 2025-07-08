@@ -21,6 +21,7 @@ import SortModal from "../../components/modals/SortModal";
 import ActionModal from "../../components/modals/ActionModal";
 import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
+import { mapDataToView } from "../../utils/mappers";
 
 const sortOptions = {
   distance_asc: { label: "Recommended (Nearest)" },
@@ -33,10 +34,19 @@ const sortOptions = {
 
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
-    <View
-      style={[styles.cardIconPlaceholder, { backgroundColor: item.bgColor }]}
-    >
-      <Ionicons name={item.icon} size={60} color={colors.iconBrown} />
+    <View style={styles.cardImageContainer}>
+      {item.imageUrl ? (
+        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+      ) : (
+        <View
+          style={[
+            styles.cardIconPlaceholder,
+            { backgroundColor: item.bgColor },
+          ]}
+        >
+          <Ionicons name={item.icon} size={60} color={colors.iconBrown} />
+        </View>
+      )}
     </View>
     <View style={styles.cardInfoContainer}>
       <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">
@@ -54,18 +64,14 @@ const ShopScreen = ({ navigation }) => {
   const { cartItemCount } = useCart();
   const [isSortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState("distance_asc");
-
   const [products, setProducts] = useState([]);
   const [services, setServices] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const fetchData = useCallback(async () => {
-    if (!isRefreshing) {
-      setIsLoading(true);
-    }
+    if (!isRefreshing) setIsLoading(true);
     setError(null);
     setErrorModalVisible(false);
 
@@ -74,10 +80,17 @@ const ShopScreen = ({ navigation }) => {
         apiGetAllProducts(),
         apiGetAllServices(),
       ]);
-      setProducts(productsResponse.content || []);
-      setServices(servicesResponse.content || []);
+      const mappedProducts = (productsResponse.content || []).map(
+        mapDataToView
+      );
+      const mappedServices = (servicesResponse.content || []).map(
+        mapDataToView
+      );
+      setProducts(mappedProducts);
+      setServices(mappedServices);
     } catch (e) {
-      const errorMessage = e.message || "Failed to fetch data. Please try again.";
+      const errorMessage =
+        e.message || "Failed to fetch data. Please try again.";
       setError(errorMessage);
       setErrorModalVisible(true);
     } finally {
@@ -94,25 +107,19 @@ const ShopScreen = ({ navigation }) => {
     setIsRefreshing(true);
     fetchData();
   }, [fetchData]);
-    
-    const displayedData = useMemo(() => {
-    const normalizedServices = services.map(service => ({
-      ...service,
-      price: service.basePrice, 
-    }));
 
+  const displayedData = useMemo(() => {
     let data = [];
-    
     switch (activeFilter) {
       case "Products":
         data = products;
         break;
       case "Services":
-        data = normalizedServices; 
+        data = services;
         break;
       case "All":
       default:
-        data = [...products, ...normalizedServices]; 
+        data = [...products, ...services];
     }
 
     let filteredData = data;
@@ -121,70 +128,66 @@ const ShopScreen = ({ navigation }) => {
         item.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    
-    const sortedData = [...filteredData].sort((a, b) => {
-        switch (sortOption) {
-            case "name_asc": return a.name.localeCompare(b.name);
-            case "name_desc": return b.name.localeCompare(a.name);
-            case "price_asc": return (a.price || 0) - (b.price || 0);
-            case "price_desc": return (b.price || 0) - (a.price || 0);
-            case "rating_desc": return (b.rating || 0) - (a.rating || 0);
-            case "distance_asc":
-            default:
-                return (a.distance || 0) - (b.distance || 0);
-        }
-    });
 
-    return sortedData;
+    return [...filteredData].sort((a, b) => {
+      switch (sortOption) {
+        case "name_asc":
+          return a.name.localeCompare(b.name);
+        case "name_desc":
+          return b.name.localeCompare(a.name);
+        case "price_asc":
+          return (a.price || 0) - (b.price || 0);
+        case "price_desc":
+          return (b.price || 0) - (a.price || 0);
+        case "rating_desc":
+          return (b.rating || 0) - (a.rating || 0);
+        case "distance_asc":
+        default:
+          return (a.distance || 0) - (b.distance || 0);
+      }
+    });
   }, [activeFilter, searchQuery, sortOption, products, services]);
 
-  const handleNotificationPress = () => {
-    navigation.navigate("NotificationScreen");
-  };
-
-  const handleCartPress = () => {
-    navigation.navigate("Cart");
-  };
-
   const handleProductPress = (item) => {
-    if (item.stockQuantity !== undefined) {
+    if (item.type === "product") {
       navigation.navigate("ProductDetailScreen", { product: item });
     } else {
       navigation.navigate("ServiceDetailScreen", { service: item });
     }
   };
 
-  const handleSelectSort = (option) => {
-    setSortOption(option);
-    setSortModalVisible(false);
-  };
-
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
-        return <ActivityIndicator style={styles.loader} size="large" color={colors.accent}/>
+      return (
+        <ActivityIndicator
+          style={styles.loader}
+          size="large"
+          color={colors.accent}
+        />
+      );
     }
 
-      return (
-        <FlatList
-            data={displayedData}
-            renderItem={({ item }) => (
-            <ProductCard item={item} onPress={() => handleProductPress(item)} />
-            )}
-            keyExtractor={(item) => item.id.toString()}
-            numColumns={2}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContentContainer}
-            refreshControl={
-            <RefreshControl
-                refreshing={isRefreshing}
-                onRefresh={onRefresh}
-                colors={[colors.accent]}
-                tintColor={colors.accent}
-            />
-            }
-        />
+    return (
+      <FlatList
+        data={displayedData}
+        renderItem={({ item }) => (
+          <ProductCard item={item} onPress={() => handleProductPress(item)} />
+        )}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContentContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
+        }
+      />
     );
-  }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -197,7 +200,9 @@ const ShopScreen = ({ navigation }) => {
         }
         rightComponent={
           <View style={styles.navIcons}>
-            <TouchableOpacity onPress={handleNotificationPress}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate("NotificationScreen")}
+            >
               <Ionicons
                 name="notifications-outline"
                 size={26}
@@ -205,7 +210,7 @@ const ShopScreen = ({ navigation }) => {
               />
             </TouchableOpacity>
             <CartIconWithBadge
-              onPress={handleCartPress}
+              onPress={() => navigation.navigate("Cart")}
               itemCount={cartItemCount}
             />
           </View>
@@ -215,7 +220,6 @@ const ShopScreen = ({ navigation }) => {
         <View style={styles.greetingContainer}>
           <Text style={styles.greetingHeader}>Treats for your Buddy!</Text>
         </View>
-
         <View style={styles.searchBarContainer}>
           <Ionicons
             name="search-outline"
@@ -230,7 +234,6 @@ const ShopScreen = ({ navigation }) => {
             onChangeText={setSearchQuery}
           />
         </View>
-
         <View style={styles.filterRow}>
           <View style={styles.segmentedControlContainer}>
             <SegmentedControl
@@ -255,11 +258,13 @@ const ShopScreen = ({ navigation }) => {
       <SortModal
         isVisible={isSortModalVisible}
         onClose={() => setSortModalVisible(false)}
-        onSelectSort={handleSelectSort}
+        onSelectSort={(option) => {
+          setSortOption(option);
+          setSortModalVisible(false);
+        }}
         currentSortOption={sortOption}
         sortOptions={sortOptions}
       />
-
       <ActionModal
         isVisible={isErrorModalVisible}
         onClose={() => setErrorModalVisible(false)}
@@ -292,7 +297,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30,
+    paddingTop: 30,
   },
   headerContentContainer: {
     paddingHorizontal: 20,
@@ -369,27 +374,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 10,
   },
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   cardContainer: {
     flex: 1,
     margin: 8,
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
-    padding: 10,
-    justifyContent: "space-between",
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  cardIconPlaceholder: {
+  cardImageContainer: {
     width: "100%",
     height: 120,
-    borderRadius: 8,
-    marginBottom: 10,
+    borderTopLeftRadius: 11,
+    borderTopRightRadius: 11,
+    overflow: "hidden",
+    backgroundColor: colors.placeholder,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
+  },
+  cardIconPlaceholder: {
+    width: "100%",
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
   },
   cardInfoContainer: {
-    flex: 1,
-    justifyContent: "space-between",
+    padding: 10,
   },
   cardTitle: {
     fontFamily: "Nunito_700Bold",

@@ -5,6 +5,7 @@ import {
   Text,
   SafeAreaView,
   TouchableOpacity,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
@@ -42,9 +43,6 @@ const StarRating = ({ rating = 0 }) => {
 };
 
 const ItemDetailView = ({ item, ctaButton }) => {
-  const handleViewComments = () =>
-    console.log("Navigating to comments for item:", item.id);
-
   if (!item) {
     return null;
   }
@@ -54,26 +52,32 @@ const ItemDetailView = ({ item, ctaButton }) => {
       <View>
         <View
           style={[
-            styles.iconHeader,
+            styles.imageContainer,
             { backgroundColor: item.bgColor || colors.placeholder },
           ]}
         >
-          <Ionicons
-            name={item.icon || "storefront"}
-            size={120}
-            color={colors.iconBrown}
-          />
+          {item.imageUrl ? (
+            <Image
+              source={{ uri: item.imageUrl }}
+              style={styles.itemImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <Ionicons
+              name={item.icon || "storefront"}
+              size={120}
+              color={colors.iconBrown}
+            />
+          )}
         </View>
 
         <View style={styles.detailsContainer}>
           <Text style={styles.title}>{item.name}</Text>
           <Text style={styles.description}>{item.description}</Text>
-
           <View style={styles.priceSection}>
             <Text style={styles.label}>Price</Text>
             <Text style={styles.price}>{formatRupiah(item.price)}</Text>
           </View>
-
           <View style={styles.reviewRow}>
             <View>
               <Text style={styles.label}>
@@ -86,7 +90,7 @@ const ItemDetailView = ({ item, ctaButton }) => {
                 Comments{" "}
                 <Text style={styles.countText}>{item.ratingCount}</Text>
               </Text>
-              <TouchableOpacity onPress={handleViewComments}>
+              <TouchableOpacity>
                 <Text style={styles.viewAll}>View all</Text>
               </TouchableOpacity>
             </View>
@@ -104,13 +108,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
     justifyContent: "space-between",
   },
-  iconHeader: {
+  imageContainer: {
     height: 250,
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 20,
     marginHorizontal: 24,
     marginTop: 10,
+    overflow: 'hidden',
+  },
+  itemImage: {
+    width: '100%',
+    height: '100%',
   },
   detailsContainer: {
     paddingHorizontal: 24,

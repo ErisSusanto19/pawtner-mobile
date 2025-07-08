@@ -6,7 +6,7 @@ import React, {
   useContext,
 } from "react";
 import * as Location from "expo-location";
-import { useAuth } from "./AuthContext"; // We need this to know when to ask for permission
+import { useAuth } from "./AuthContext";
 
 const LocationContext = createContext(null);
 
@@ -37,22 +37,17 @@ export const LocationProvider = ({ children }) => {
       setLocation(userLocation);
       console.log("[LocationContext] Location fetched:", userLocation.coords);
     } catch (error) {
-      // THIS IS THE CORRECTED BLOCK
       console.error("[LocationContext] Error fetching location:", error);
-      setLocation(null); // Explicitly set to null on error
+      setLocation(null);
     }
   };
 
-  // The dependency is now user?.id, which is stable across profile refreshes.
   useEffect(() => {
     if (user?.id) {
-      // Only check permissions if we don't already have a status.
-      // This prevents re-checking on every hot-reload in development.
       if (!permissionStatus) {
         checkAndRequestPermission();
       }
     } else {
-      // Reset when user logs out
       setPermissionStatus(null);
       setLocation(null);
       setIsLoading(false);

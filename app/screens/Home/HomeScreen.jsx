@@ -19,53 +19,10 @@ import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
+import { mapDataToView } from "../../utils/mappers";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
-
-// Helper to map backend data to UI-specific properties like icons and colors
-const mapDataToView = (item) => {
-  const isService = "basePrice" in item;
-  const category = item.category?.toUpperCase() || "DEFAULT";
-  let uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
-
-  if (isService) {
-    switch (category) {
-      case "GROOMING":
-        uiProps = { icon: "cut-outline", bgColor: colors.alertNegative };
-        break;
-      case "VETERINARY":
-        uiProps = { icon: "medkit-outline", bgColor: colors.alertPositive };
-        break;
-      case "BATHING":
-        uiProps = { icon: "water-outline", bgColor: colors.buttonSecondaryBg };
-        break;
-      default:
-        uiProps = { icon: "star-outline", bgColor: colors.placeholder };
-        break;
-    }
-    return { ...item, ...uiProps, price: item.basePrice, type: "service" };
-  } else {
-    switch (category) {
-      case "FOOD":
-        uiProps = { icon: "fast-food-outline", bgColor: colors.alertPositive };
-        break;
-      case "TOYS":
-        uiProps = {
-          icon: "tennisball-outline",
-          bgColor: colors.emergencyBackground,
-        };
-        break;
-      case "ACCESSORIES":
-        uiProps = { icon: "walk-outline", bgColor: colors.buttonSecondaryBg };
-        break;
-      default:
-        uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
-        break;
-    }
-    return { ...item, ...uiProps, price: item.price, type: "product" };
-  }
-};
 
 const Carousel = ({ navigation, items }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -113,9 +70,23 @@ const Carousel = ({ navigation, items }) => {
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={() => handlePress(item)}
-            style={[styles.carouselImage, { backgroundColor: item.bgColor }]}
+            style={styles.carouselImage}
           >
-            <Ionicons name={item.icon} size={80} color={colors.iconBrown} />
+            {item.imageUrl ? (
+              <Image
+                source={{ uri: item.imageUrl }}
+                style={styles.carouselItemImage}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.carouselIconContainer,
+                  { backgroundColor: item.bgColor },
+                ]}
+              >
+                <Ionicons name={item.icon} size={80} color={colors.iconBrown} />
+              </View>
+            )}
           </TouchableOpacity>
         )}
         keyExtractor={(item) => item.id}
@@ -139,10 +110,19 @@ const Carousel = ({ navigation, items }) => {
 
 const ServiceCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.nearbyServiceCard} onPress={onPress}>
-    <View
-      style={[styles.serviceIconPlaceholder, { backgroundColor: item.bgColor }]}
-    >
-      <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
+    <View style={styles.serviceImageContainer}>
+      {item.imageUrl ? (
+        <Image source={{ uri: item.imageUrl }} style={styles.serviceImage} />
+      ) : (
+        <View
+          style={[
+            styles.serviceIconPlaceholder,
+            { backgroundColor: item.bgColor },
+          ]}
+        >
+          <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
+        </View>
+      )}
     </View>
     <Text style={styles.serviceName} numberOfLines={2}>
       {item.name}
@@ -152,10 +132,19 @@ const ServiceCard = ({ item, onPress }) => (
 
 const ProductCard = ({ item, onPress }) => (
   <TouchableOpacity style={styles.productCardContainer} onPress={onPress}>
-    <View
-      style={[styles.productIconPlaceholder, { backgroundColor: item.bgColor }]}
-    >
-      <Ionicons name={item.icon} size={50} color={colors.iconBrown} />
+    <View style={styles.cardImageContainer}>
+      {item.imageUrl ? (
+        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+      ) : (
+        <View
+          style={[
+            styles.productIconPlaceholder,
+            { backgroundColor: item.bgColor },
+          ]}
+        >
+          <Ionicons name={item.icon} size={50} color={colors.iconBrown} />
+        </View>
+      )}
     </View>
     <Text style={styles.productCardTitle} numberOfLines={1}>
       {item.name}
@@ -178,9 +167,7 @@ const HomeScreenHeader = ({
         Your pet's day just got better.
       </Text>
     </View>
-
     <Carousel navigation={navigation} items={carouselItems} />
-
     <View style={styles.emergencyContainer}>
       <View style={styles.emergencyTexts}>
         <Text style={styles.emergencyTitle}>🚨🚑🐾</Text>
@@ -193,7 +180,6 @@ const HomeScreenHeader = ({
         <Text style={styles.findNowButtonText}>Find now</Text>
       </TouchableOpacity>
     </View>
-
     <View style={styles.section}>
       <Text style={styles.sectionHeader}>Nearby Services</Text>
       <FlatList
@@ -210,10 +196,11 @@ const HomeScreenHeader = ({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 15 }}
-        ListEmptyComponent={<Text>No services found nearby.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.emptyListText}>No services found nearby.</Text>
+        }
       />
     </View>
-
     <Text style={styles.sectionHeader}>Featured Products</Text>
   </>
 );
@@ -224,7 +211,6 @@ export default function HomeScreen({ navigation }) {
   const [carouselItems, setCarouselItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
@@ -234,23 +220,18 @@ export default function HomeScreen({ navigation }) {
     try {
       setError(null);
       if (!isRefreshing) setIsLoading(true);
-
       const [productsResponse, servicesResponse] = await Promise.all([
         apiGetAllProducts(),
         apiGetAllServices(),
       ]);
-
       const mappedProducts = (productsResponse.content || []).map(
         mapDataToView
       );
       const mappedServices = (servicesResponse.content || []).map(
         mapDataToView
       );
-
       setProducts(mappedProducts);
       setServices(mappedServices);
-
-      // Create carousel items from fetched data (e.g., first 3 items)
       setCarouselItems([...mappedProducts, ...mappedServices].slice(0, 3));
     } catch (e) {
       setError(e.message || "Failed to load data.");
@@ -319,7 +300,6 @@ export default function HomeScreen({ navigation }) {
           </View>
         }
       />
-
       <FlatList
         data={products}
         renderItem={({ item }) => (
@@ -358,7 +338,6 @@ export default function HomeScreen({ navigation }) {
           />
         }
       />
-
       <EmergencyContactsModal
         isVisible={isEmergencyModalVisible}
         onClose={handleCloseEmergencyModal}
@@ -371,7 +350,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    marginTop: 30,
+    paddingTop: 30,
   },
   centered: {
     flex: 1,
@@ -437,7 +416,16 @@ const styles = StyleSheet.create({
   carouselImage: {
     width: CONTENT_WIDTH,
     height: 180,
-    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  carouselItemImage: {
+    width: "100%",
+    height: "100%",
+  },
+  carouselIconContainer: {
+    width: "100%",
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -511,9 +499,19 @@ const styles = StyleSheet.create({
     width: 140,
     backgroundColor: "white",
     borderRadius: 12,
-    overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.inputBorder,
+  },
+  serviceImageContainer: {
+    width: "100%",
+    height: 100,
+    borderTopLeftRadius: 11,
+    borderTopRightRadius: 11,
+    overflow: "hidden",
+  },
+  serviceImage: {
+    width: "100%",
+    height: "100%",
   },
   serviceIconPlaceholder: {
     width: "100%",
@@ -532,15 +530,26 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     backgroundColor: "white",
     borderRadius: 12,
-    padding: 10,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  productIconPlaceholder: {
+  cardImageContainer: {
     width: "100%",
     height: 120,
-    borderRadius: 8,
-    marginBottom: 10,
+    borderTopLeftRadius: 11,
+    borderTopRightRadius: 11,
+    overflow: "hidden",
+    backgroundColor: colors.placeholder,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
+  },
+  productIconPlaceholder: {
+    width: "100%",
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -548,12 +557,16 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
     color: colors.textPrimary,
+    paddingHorizontal: 10,
+    paddingTop: 8,
   },
   productCardPrice: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: 4,
+    paddingHorizontal: 10,
+    paddingBottom: 8,
   },
   columnWrapper: {
     justifyContent: "space-between",

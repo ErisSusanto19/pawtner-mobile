@@ -19,7 +19,6 @@ import ActionModal from "../../components/modals/ActionModal";
 const ProductDetailScreen = ({ route, navigation }) => {
   const { product } = route.params;
   const { addToCart, cartItemCount } = useCart();
-
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const [modalState, setModalState] = useState({
@@ -36,21 +35,18 @@ const ProductDetailScreen = ({ route, navigation }) => {
   };
 
   const handleAddToCart = async () => {
-    if (!product.business?.id) {
+    if (!product.businessId) {
       console.error(
-        "Product is missing a business.id. Cannot add to cart.",
+        "Product is missing a businessId. Cannot add to cart.",
         product
       );
-      Alert.alert(
-        "Error",
-        "This item's shop information is missing. Cannot add to cart."
-      );
+      Alert.alert("Error", "This item's shop information is missing.");
       return;
     }
 
     setIsAdding(true);
     try {
-      await addToCart(product, product.business.id);
+      await addToCart(product, product.businessId);
       setModalState({
         isVisible: true,
         title: "Success! ✨",
@@ -67,27 +63,6 @@ const ProductDetailScreen = ({ route, navigation }) => {
       setIsAdding(false);
     }
   };
-  const QuantitySelector = () => (
-    <View style={styles.quantitySelector}>
-      <Text style={styles.quantityLabel}>Quantity</Text>
-      <View style={styles.quantityContainer}>
-        <TouchableOpacity
-          style={styles.quantityButton}
-          onPress={() => handleQuantityChange(-1)}
-          disabled={quantity <= 1}
-        >
-          <Ionicons name="remove" size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.quantityText}>{quantity}</Text>
-        <TouchableOpacity
-          style={styles.quantityButton}
-          onPress={() => handleQuantityChange(1)}
-        >
-          <Ionicons name="add" size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
 
   const ctaButton = (
     <TouchableOpacity
@@ -122,7 +97,6 @@ const ProductDetailScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         }
         centerComponent={
-          // MODIFIED: Use dynamic business name
           <Text style={headerTitleStyle} numberOfLines={1}>
             {product.business?.name || "Shop"}
           </Text>
@@ -165,7 +139,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  // headerTitle style removed as it's now imported
   ctaButton: {
     flexDirection: "row",
     backgroundColor: colors.accent,

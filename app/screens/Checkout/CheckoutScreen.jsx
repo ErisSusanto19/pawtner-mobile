@@ -6,8 +6,8 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
@@ -32,7 +32,6 @@ const CheckoutScreen = ({ route, navigation }) => {
   const { user, token } = useAuth();
   const { removePurchasedItems } = useCart();
   const total = subtotal + shipping;
-
   const [isLoading, setIsLoading] = useState(false);
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
@@ -54,15 +53,8 @@ const CheckoutScreen = ({ route, navigation }) => {
     }
 
     setIsLoading(true);
-    console.log("handleInitiateCheckout: Starting checkout process...");
-
     try {
       const orderResponse = await apiCheckoutOrder(businessId, token);
-      console.log(
-        "handleInitiateCheckout: Received response from API:",
-        orderResponse
-      );
-
       if (orderResponse && orderResponse.snapToken) {
         setCurrentOrder(orderResponse);
         setPaymentUrl(
@@ -70,30 +62,23 @@ const CheckoutScreen = ({ route, navigation }) => {
         );
         setPaymentModalVisible(true);
       } else {
-        console.error(
-          "handleInitiateCheckout: Invalid response, snapToken is missing."
-        );
         Alert.alert(
           "Checkout Error",
           "Could not initiate payment. Please try again."
         );
       }
     } catch (error) {
-      console.error("handleInitiateCheckout: Error during checkout:", error);
       Alert.alert(
         "Checkout Error",
         error.message || "An unexpected error occurred."
       );
     } finally {
       setIsLoading(false);
-      console.log("handleInitiateCheckout: Process finished.");
     }
   };
 
   const handlePaymentResult = ({ status }) => {
-    console.log("handlePaymentResult: Received payment status:", status);
     setPaymentModalVisible(false);
-
     if (status === "settlement" || status === "capture") {
       const purchasedItemIds = items.map((item) => item.id);
       removePurchasedItems(purchasedItemIds);
@@ -101,7 +86,7 @@ const CheckoutScreen = ({ route, navigation }) => {
     } else if (status === "pending") {
       Alert.alert(
         "Payment Pending",
-        "Your payment is pending. You can check the status in 'My Orders'.",
+        "You can check the status in 'My Orders'.",
         [{ text: "OK", onPress: () => navigation.navigate("MyOrders") }]
       );
     } else {
@@ -128,17 +113,6 @@ const CheckoutScreen = ({ route, navigation }) => {
         rightComponent={<View style={{ width: 40 }} />}
       />
       <ScrollView>
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.iconGray} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
-          <View style={{ width: 40 }} />
-        </View>
-
         <View style={styles.content}>
           <Text style={styles.sectionTitle}>Order Summary</Text>
           <View style={styles.orderSummaryContainer}>
@@ -209,7 +183,7 @@ const CheckoutScreen = ({ route, navigation }) => {
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.checkoutButtonText}>Proceed to Payment</Text>
+            <Text style={styles.checkoutButtonText}>Checkout</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -233,12 +207,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 28,
-    color: colors.textPrimary,
-  },
-  content: { paddingHorizontal: 20 },
+  content: { paddingHorizontal: 20, paddingBottom: 20 },
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
@@ -333,8 +302,8 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 15,
     alignItems: "center",
-    justifyContent: "center",
     minHeight: 58,
+    justifyContent: "center",
   },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
