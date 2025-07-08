@@ -133,7 +133,7 @@ const LoginScreen = () => {
           <Image
             source={require("../../../assets/pawtner-logo.png")}
             style={styles.logo}
-            contentFit="contain"
+            resizeMode="contain"
           />
           <Text style={styles.title}>Welcome back!</Text>
           <Text style={styles.subtitle}>
