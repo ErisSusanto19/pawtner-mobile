@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
   StyleSheet,
   SafeAreaView,
-  ScrollView,
+  SectionList,
   TouchableOpacity,
-  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
@@ -14,107 +13,128 @@ import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 import DynamicImage from "../../components/DynamicImage";
+import { apiGetBusinessById } from "../../services/api";
+
+const ShopHeader = ({ businessId, defaultName }) => {
+  const [name, setName] = useState(defaultName || "Loading...");
+  useEffect(() => {
+    if (!defaultName && businessId) {
+      apiGetBusinessById(businessId).then((business) => {
+        if (business && business.businessName) {
+          setName(business.businessName);
+        } else {
+          setName("Unknown Shop");
+        }
+      });
+    }
+  }, [businessId, defaultName]);
+  return <Text style={styles.shopName}>{name}</Text>;
+};
 
 const CartScreen = ({ navigation }) => {
   const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
     useCart();
-  const [subtotal, setSubtotal] = useState(0);
-  const baseShipping = 12000;
-  const shopName =
-    cartItems.length > 0 ? cartItems[0].businessName : "Your Cart";
-  const isCheckoutDisabled = subtotal === 0;
-  const currentShipping = isCheckoutDisabled ? 0 : baseShipping;
 
-  useEffect(() => {
-    const newSubtotal = cartItems.reduce((acc, item) => {
-      if (item.checked) {
-        return acc + item.price * item.quantity;
+  const groupedCart = useMemo(() => {
+    if (!cartItems) return [];
+    const groups = cartItems.reduce((acc, item) => {
+      const { businessId, businessName } = item;
+      if (!acc[businessId]) {
+        acc[businessId] = {
+          title: businessName,
+          businessId: businessId,
+          data: [],
+        };
       }
+      acc[businessId].data.push(item);
       return acc;
-    }, 0);
-    setSubtotal(newSubtotal);
+    }, {});
+    return Object.values(groups);
   }, [cartItems]);
 
-  const handleCheckout = () => {
-    const checkedItems = cartItems.filter((item) => item.checked);
+  const handleCheckoutForShop = (section) => {
+    const checkedItems = section.data.filter((item) => item.checked);
+    if (checkedItems.length === 0) {
+      alert(
+        `Please select items from ${section.title || "this shop"} to checkout.`
+      );
+      return;
+    }
+    const subtotal = checkedItems.reduce(
+      (acc, item) => acc + item.price * item.quantity,
+      0
+    );
+    const baseShipping = 12000;
     navigation.navigate("Checkout", {
       items: checkedItems,
       subtotal: subtotal,
-      shipping: currentShipping,
+      shipping: baseShipping,
     });
   };
 
-  const CartItem = ({ item }) => {
-    const isItemDisabled = !item.checked;
-    const handleNavigateToDetail = () => {
+  const handleNavigateToDetail = useCallback(
+    (item) => {
       if (item.type === "product") {
         navigation.navigate("ProductDetailScreen", { product: item });
       } else if (item.type === "service") {
         navigation.navigate("ServiceDetailScreen", { service: item });
       }
-    };
+    },
+    [navigation]
+  );
 
-    return (
-      <View style={styles.itemContainer}>
-        <TouchableOpacity
-          style={[styles.checkbox, item.checked && styles.checkedCheckbox]}
-          onPress={() => toggleCheckbox(item.id)}
-        >
-          {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.clickableArea}
-          onPress={handleNavigateToDetail}
-        >
-          <DynamicImage
-            imageUrl={item.imageUrl}
-            fallbackIcon={item.icon}
-            style={styles.itemImageContainer}
-            placeholderColor={item.bgColor || colors.placeholder}
-            iconSize={40}
-          />
-          <View style={styles.itemInfo}>
-            <Text style={styles.itemName} numberOfLines={2}>
-              {item.name}
-              {item.size && ` - ${item.size}`}
+  const CartItem = ({ item }) => (
+    <View style={styles.itemContainer}>
+      <TouchableOpacity
+        style={[styles.checkbox, item.checked && styles.checkedCheckbox]}
+        onPress={() => toggleCheckbox(item.id)}
+      >
+        {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
+      </TouchableOpacity>
+
+      {/* THIS IS THE FIX: The TouchableOpacity now wraps the item content */}
+      <TouchableOpacity
+        style={styles.clickableArea}
+        onPress={() => handleNavigateToDetail(item)}
+      >
+        <DynamicImage
+          imageUrl={item.imageUrl}
+          fallbackIcon={item.icon}
+          style={styles.itemImageContainer}
+          placeholderColor={item.bgColor || colors.placeholder}
+          iconSize={40}
+        />
+        <View style={styles.itemInfo}>
+          <Text style={styles.itemName} numberOfLines={2}>
+            {item.name}
+            {item.size && ` - ${item.size}`}
+          </Text>
+          {item.checked && (
+            <Text style={styles.itemTotalPrice}>
+              {formatRupiah(item.price * item.quantity)}
             </Text>
-            {item.checked && (
-              <Text style={styles.itemTotalPrice}>
-                {formatRupiah(item.price * item.quantity)}
-              </Text>
-            )}
-            <Text style={styles.itemSinglePrice}>
-              {formatRupiah(item.price)}
-            </Text>
-          </View>
-        </TouchableOpacity>
-        <View style={styles.quantityContainer}>
-          <TouchableOpacity
-            style={[
-              styles.quantityButton,
-              isItemDisabled && styles.disabledButton,
-            ]}
-            onPress={() => handleQuantityChange(item.id, -1)}
-            disabled={isItemDisabled}
-          >
-            <Text style={styles.quantityButtonText}>-</Text>
-          </TouchableOpacity>
-          <Text style={styles.quantityText}>{item.quantity}</Text>
-          <TouchableOpacity
-            style={[
-              styles.quantityButton,
-              styles.plusButton,
-              isItemDisabled && styles.disabledButton,
-            ]}
-            onPress={() => handleQuantityChange(item.id, 1)}
-            disabled={isItemDisabled}
-          >
-            <Text style={styles.quantityButtonText}>+</Text>
-          </TouchableOpacity>
+          )}
+          <Text style={styles.itemSinglePrice}>{formatRupiah(item.price)}</Text>
         </View>
+      </TouchableOpacity>
+
+      <View style={styles.quantityContainer}>
+        <TouchableOpacity
+          style={styles.quantityButton}
+          onPress={() => handleQuantityChange(item.id, -1)}
+        >
+          <Text style={styles.quantityButtonText}>-</Text>
+        </TouchableOpacity>
+        <Text style={styles.quantityText}>{item.quantity}</Text>
+        <TouchableOpacity
+          style={[styles.quantityButton, styles.plusButton]}
+          onPress={() => handleQuantityChange(item.id, 1)}
+        >
+          <Text style={styles.quantityButtonText}>+</Text>
+        </TouchableOpacity>
       </View>
-    );
-  };
+    </View>
+  );
 
   const EmptyCartView = () => (
     <View style={styles.emptyContainer}>
@@ -145,48 +165,63 @@ const CartScreen = ({ navigation }) => {
         }
         centerComponent={<Text style={headerTitleStyle}>Cart</Text>}
         rightComponent={
-          <TouchableOpacity onPress={handleDeleteAll}>
-            <Ionicons name="trash-outline" size={24} color={colors.iconBrown} />
-          </TouchableOpacity>
+          cartItems.length > 0 ? (
+            <TouchableOpacity onPress={handleDeleteAll}>
+              <Ionicons
+                name="trash-outline"
+                size={24}
+                color={colors.iconBrown}
+              />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 40 }} />
+          )
         }
       />
       {cartItems.length > 0 ? (
-        <>
-          <Text style={styles.shopName}>{shopName}</Text>
-          <ScrollView contentContainerStyle={styles.scrollContainer}>
-            {cartItems.map((item) => (
-              <CartItem key={item.id} item={item} />
-            ))}
-          </ScrollView>
-          <View style={styles.summaryContainer}>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>{formatRupiah(subtotal)}</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Shipping</Text>
-              <Text style={styles.summaryValue}>
-                {formatRupiah(currentShipping)}
-              </Text>
-            </View>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>
-                {formatRupiah(subtotal + currentShipping)}
-              </Text>
-            </View>
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.checkoutButton,
-              isCheckoutDisabled && styles.disabledCheckoutButton,
-            ]}
-            disabled={isCheckoutDisabled}
-            onPress={handleCheckout}
-          >
-            <Text style={styles.checkoutButtonText}>Buy</Text>
-          </TouchableOpacity>
-        </>
+        <SectionList
+          sections={groupedCart}
+          keyExtractor={(item, index) => item.id + index}
+          renderItem={({ item }) => <CartItem item={item} />}
+          renderSectionHeader={({ section }) => (
+            <ShopHeader
+              businessId={section.businessId}
+              defaultName={section.title}
+            />
+          )}
+          renderSectionFooter={({ section }) => {
+            const sectionSubtotal = section.data
+              .filter((item) => item.checked)
+              .reduce((acc, item) => acc + item.price * item.quantity, 0);
+            const isSectionCheckoutDisabled = sectionSubtotal === 0;
+            return (
+              <View style={styles.sectionFooter}>
+                <View style={styles.subtotalRow}>
+                  <Text style={styles.subtotalLabel}>
+                    Subtotal for this shop
+                  </Text>
+                  <Text style={styles.subtotalValue}>
+                    {formatRupiah(sectionSubtotal)}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.checkoutButton,
+                    isSectionCheckoutDisabled && styles.disabledCheckoutButton,
+                  ]}
+                  disabled={isSectionCheckoutDisabled}
+                  onPress={() => handleCheckoutForShop(section)}
+                >
+                  <Text style={styles.checkoutButtonText}>
+                    Checkout This Shop
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          }}
+          contentContainerStyle={styles.scrollContainer}
+          ItemSeparatorComponent={() => <View style={{ height: 15 }} />}
+        />
       ) : (
         <EmptyCartView />
       )}
@@ -204,19 +239,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 40 },
   shopName: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 22,
+    fontFamily: "Besley_700Bold",
+    fontSize: 20,
     color: colors.textBrown,
-    paddingHorizontal: 20,
-    marginBottom: 20,
+    marginTop: 20,
+    marginBottom: 15,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.inputBorder,
   },
-  scrollContainer: { paddingHorizontal: 20 },
-  itemContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 20,
-  },
+  itemContainer: { flexDirection: "row", alignItems: "center" },
   checkbox: {
     width: 24,
     height: 24,
@@ -269,7 +303,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   plusButton: { backgroundColor: colors.alertPositive },
-  disabledButton: { backgroundColor: colors.placeholder },
   quantityButtonText: {
     color: colors.textBrown,
     fontSize: 20,
@@ -282,60 +315,39 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginHorizontal: 15,
   },
-  summaryContainer: {
-    backgroundColor: colors.emergencyBackground,
-    padding: 20,
-    paddingBottom: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    marginHorizontal: 10,
+  sectionFooter: {
+    backgroundColor: "#fdfdfd",
+    padding: 15,
+    marginVertical: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
-  summaryRow: {
+  subtotalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: 15,
   },
-  summaryLabel: {
+  subtotalLabel: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
   },
-  summaryValue: {
+  subtotalValue: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textPrimary,
   },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderColor: colors.textSecondary,
-  },
-  totalLabel: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 20,
-    color: colors.textBrown,
-  },
-  totalValue: {
-    fontFamily: "Besley_700Bold",
-    fontSize: 22,
-    color: colors.textBrown,
-  },
   checkoutButton: {
-    backgroundColor: colors.buttonPrimaryBg,
-    padding: 18,
-    marginHorizontal: 20,
-    marginBottom: 20,
-    marginTop: 10,
-    borderRadius: 15,
+    backgroundColor: colors.accent,
+    paddingVertical: 12,
+    borderRadius: 8,
     alignItems: "center",
   },
   disabledCheckoutButton: { backgroundColor: colors.buttonSecondaryBg },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
-    fontSize: 18,
+    fontSize: 16,
     color: colors.textBrown,
   },
   emptyContainer: {

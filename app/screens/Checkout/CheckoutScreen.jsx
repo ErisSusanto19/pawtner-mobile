@@ -38,24 +38,9 @@ const CheckoutScreen = ({ route, navigation }) => {
   const [currentOrder, setCurrentOrder] = useState(null);
 
   const handleInitiateCheckout = async () => {
-    if (!items || items.length === 0) {
-      Alert.alert("Error", "Your cart is empty.");
-      return;
-    }
-
-    const businessId = items[0].businessId;
-    if (!businessId) {
-      Alert.alert(
-        "Error",
-        "Cannot identify the shop for this order. Please try again."
-      );
-      return;
-    }
-
     setIsLoading(true);
     try {
-      // This call is correct. It sends the businessId and the user's token.
-      const orderResponse = await apiCheckoutOrder(businessId, token);
+      const orderResponse = await apiCheckoutOrder(token);
       if (orderResponse && orderResponse.snapToken) {
         setCurrentOrder(orderResponse);
         setPaymentUrl(
@@ -182,7 +167,7 @@ const CheckoutScreen = ({ route, navigation }) => {
           {isLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.checkoutButtonText}>Checkout</Text>
+            <Text style={styles.checkoutButtonText}>Proceed to Payment</Text>
           )}
         </TouchableOpacity>
       </View>

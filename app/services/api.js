@@ -242,25 +242,23 @@ export const apiGetUserProfile = async (userId, token) => {
   return await handleApiResponse(response);
 };
 
-export const apiCheckoutOrder = async (businessId, token) => {
+export const apiCheckoutOrder = async (token) => {
   try {
-    console.log(
-      `[API] Attempting to checkout order for business: ${businessId}`
-    );
+    console.log("[API] Attempting to checkout order...");
     const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ businessId }),
     });
 
     const data = await handleApiResponse(response);
     console.log("[API] Checkout successful. Received snapToken.");
     return data;
   } catch (error) {
-    console.error("[API] Checkout failed:", error);
+    // This will now correctly show the "Shopping cart not found" from the server
+    console.error("[API] Checkout failed:", error.message);
     throw error;
   }
 };
@@ -337,5 +335,16 @@ export const apiUpdatePushToken = async (pushToken, token) => {
     return await handleApiResponse(response);
   } catch (error) {
     console.error("[API] Failed to update push token:", error);
+  }
+};
+
+export const apiGetBusinessById = async (businessId) => {
+  try {
+    console.log(`[API] Fetching business details for ID: ${businessId}`);
+    const response = await fetch(`${API_BASE_URL}/business/${businessId}`);
+    return await handleApiResponse(response);
+  } catch (error) {
+    console.error(`[API] Failed to fetch business ${businessId}:`, error);
+    return { businessName: "Unknown Shop" };
   }
 };

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,14 +7,18 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useOrders } from "../../context/OrderContext";
 import { colors } from "../../constants/colors";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
+import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 
-const OrderCard = ({ order, onPress }) => (
+const OrderCard = (
+  { order, onContinuePayment, navigation } // Add navigation prop
+) => (
   <View style={styles.cardContainer}>
     <View
       style={[
@@ -25,28 +29,71 @@ const OrderCard = ({ order, onPress }) => (
     <View style={styles.cardInfo}>
       <Text style={styles.cardTitle}>{order.orderNumber}</Text>
       <Text style={styles.cardDetail}>Status: {order.status}</Text>
-      <Text style={styles.cardDetail}>Total: {formatRupiah(order.total)}</Text>
-      <Text style={styles.cardDetail}>Date: {order.orderDate}</Text>
+      <Text style={styles.cardDetail}>
+        Total: {formatRupiah(order.totalAmount)}
+      </Text>
+      <Text style={styles.cardDetail}>
+        Date: {new Date(order.createdAt).toLocaleDateString()}
+      </Text>
     </View>
-    <TouchableOpacity style={styles.detailsButton} onPress={onPress}>
-      <Text style={styles.detailsButtonText}>Details</Text>
-    </TouchableOpacity>
+    {order.status === "PENDING" ? (
+      <TouchableOpacity
+        style={styles.continueButton}
+        onPress={() => onContinuePayment(order)}
+      >
+        <Text style={styles.detailsButtonText}>Pay Now</Text>
+      </TouchableOpacity>
+    ) : (
+      <TouchableOpacity
+        style={styles.detailsButton}
+        onPress={() =>
+          navigation.navigate("OrderDetails", { orderData: order })
+        }
+      >
+        <Text style={styles.detailsButtonText}>Details</Text>
+      </TouchableOpacity>
+    )}
   </View>
 );
 
 const getStatusColor = (status) => {
-  switch (status.toLowerCase()) {
+  switch (status?.toLowerCase()) {
     case "completed":
       return colors.alertPositive;
     case "cancelled":
       return colors.alertNegative;
+    case "pending":
+      return colors.cream; // THIS IS THE FIX
     default:
       return colors.placeholder;
   }
 };
 
 const MyOrdersScreen = ({ navigation }) => {
-  const { orders, isLoading } = useOrders();
+  const { orders, isLoading, fetchOrdersForUser } = useOrders();
+  const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
+
+  const handleContinuePayment = (order) => {
+    if (order.snapToken) {
+      setPaymentUrl(
+        `https://app.sandbox.midtrans.com/snap/v1/pay?token=${order.snapToken}`
+      );
+      setPaymentModalVisible(true);
+    } else {
+      Alert.alert(
+        "Error",
+        "Payment information for this order is unavailable."
+      );
+    }
+  };
+
+  const handlePaymentResult = () => {
+    setPaymentModalVisible(false);
+    if (fetchOrdersForUser) {
+      fetchOrdersForUser();
+    }
+  };
 
   const renderContent = () => {
     if (isLoading) {
@@ -56,17 +103,16 @@ const MyOrdersScreen = ({ navigation }) => {
         </View>
       );
     }
-
     return (
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id}
+        // Pass navigation to OrderCard
         renderItem={({ item }) => (
           <OrderCard
             order={item}
-            onPress={() =>
-              navigation.navigate("OrderDetails", { orderData: item })
-            }
+            onContinuePayment={handleContinuePayment}
+            navigation={navigation}
           />
         )}
         contentContainerStyle={styles.listContainer}
@@ -79,7 +125,6 @@ const MyOrdersScreen = ({ navigation }) => {
     );
   };
 
-  // The main return for the component was misplaced. This is the correct structure.
   return (
     <SafeAreaView style={styles.container}>
       <TopBar
@@ -91,19 +136,22 @@ const MyOrdersScreen = ({ navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={headerTitleStyle}>My Orders</Text>}
+        title="My Orders"
         rightComponent={<View style={{ width: 40 }} />}
       />
       {renderContent()}
+      <PaymentWebViewModal
+        isVisible={isPaymentModalVisible}
+        paymentUrl={paymentUrl}
+        onClose={() => setPaymentModalVisible(false)}
+        onPaymentResult={handlePaymentResult}
+      />
     </SafeAreaView>
   );
-}; // <-- This closing brace was in the wrong place.
+};
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
     width: 40,
@@ -112,17 +160,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  // We no longer need the local headerTitle style as it's imported
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  listContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    flexGrow: 1, // Ensures empty state can center vertically
-  },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+  listContainer: { paddingHorizontal: 20, paddingTop: 10, flexGrow: 1 },
   cardContainer: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -133,15 +172,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  cardIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    marginRight: 15,
-  },
-  cardInfo: {
-    flex: 1,
-  },
+  cardIcon: { width: 60, height: 60, borderRadius: 8, marginRight: 15 },
+  cardInfo: { flex: 1 },
   cardTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
@@ -161,16 +193,21 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignSelf: "center",
   },
+  continueButton: {
+    backgroundColor: colors.cream,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignSelf: "center",
+    borderWidth: 1,
+    borderColor: colors.textBrown,
+  },
   detailsButtonText: {
-    color: colors.buttonPrimaryText,
+    color: colors.textBrown,
     fontFamily: "Nunito_700Bold",
     fontSize: 14,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyText: {
     fontSize: 18,
     color: colors.textBrown,

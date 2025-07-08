@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -7,15 +7,33 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar"; // Import headerTitleStyle
+import TopBar from "../../components/TopBar/TopBar";
 import ItemDetailView from "../../components/ItemDetailView";
 import { colors } from "../../constants/colors";
+import { apiGetBusinessById } from "../../services/api";
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;
-  const handleBackPress = () => navigation.goBack();
+  const [businessName, setBusinessName] = useState(
+    service.businessName || "Loading..."
+  );
+
+  useEffect(() => {
+    if (!service.businessName && service.businessId) {
+      apiGetBusinessById(service.businessId).then((business) => {
+        if (business && business.businessName) {
+          setBusinessName(business.businessName);
+        } else {
+          setBusinessName("Service Provider");
+        }
+      });
+    }
+  }, [service.businessId, service.businessName]);
+
   const handleBooking = () => {
-    navigation.navigate("BookService", { service });
+    navigation.navigate("BookService", {
+      service: { ...service, businessName },
+    });
   };
 
   const ctaButton = (
@@ -39,20 +57,17 @@ const ServiceDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* THIS IS THE FIX: Pass the `businessName` state variable to the title prop */}
       <TopBar
         leftComponent={
           <TouchableOpacity
-            onPress={handleBackPress}
+            onPress={() => navigation.goBack()}
             style={styles.topBarButton}
           >
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={
-          <Text style={headerTitleStyle} numberOfLines={1}>
-            {service.business?.name || "Service"}
-          </Text>
-        }
+        title={businessName}
         rightComponent={<View style={{ width: 40 }} />}
       />
       <ItemDetailView item={serviceItem} ctaButton={ctaButton} />

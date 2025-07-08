@@ -239,7 +239,7 @@ const EditProfileScreen = () => {
               <Icon name="arrow-back" size={24} color="#495057" />
             </TouchableOpacity>
           }
-          centerComponent={<Text style={headerTitleStyle}>Edit Profile</Text>}
+          title="Edit Profile"
           rightComponent={<View style={{ width: 40 }} />}
         />
         <ScrollView showsVerticalScrollIndicator={false}>

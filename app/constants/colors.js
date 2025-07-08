@@ -1,18 +1,4 @@
 export const colors = {
-  // Main Palette
-  // salmon: "#E98074",
-  // darkBrown: "#6F4E37",
-  // lightTeal: "#A7D7C5",
-  // lightSalmon: "#FFB7B2",
-  // cream: "#FFF2CC",
-  // lightBlue: "#C3D3E0",
-  // slateGray: "#5D6D7E",
-  // darkGray: "#495057",
-  // mediumGray: "#ADB5BD",
-  // lightGray: "#E9ECEF",
-  // offWhite: "#F8F9FA",
-
-  // Aliases for common use cases
   appBackground: "#F8F9FA",
   accent: "#E98074",
   textTitle: "#5D6D7E",
@@ -29,6 +15,7 @@ export const colors = {
   placeholder: "#E9ECEF",
   alertPositive: "#A7D7C5",
   alertNegative: "#FFB7B2",
+  cream: "#FFF2CC",
   emergencyBackground: "#C3D3E0",
   iconBrown: "#6F4E37",
 };
