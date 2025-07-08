@@ -5,6 +5,12 @@ export const mapDataToView = (item) => {
   const category = item.category?.toUpperCase() || "DEFAULT";
   let uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
 
+  // --- THIS IS THE CRITICAL FIX ---
+  // Extract business details from the nested `business` object.
+  // We use optional chaining (?.) to prevent crashes if `item.business` is null or missing.
+  const businessId = item.business?.businessId;
+  const businessName = item.business?.businessName;
+
   if (isService) {
     switch (category) {
       case "GROOMING":
@@ -26,6 +32,8 @@ export const mapDataToView = (item) => {
     return {
       ...item,
       ...uiProps,
+      businessId, // Add the flattened property
+      businessName, // Add the flattened property
       price: item.basePrice || item.price,
       type: "service",
     };
@@ -53,6 +61,12 @@ export const mapDataToView = (item) => {
         uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
         break;
     }
-    return { ...item, ...uiProps, type: "product" };
+    return {
+      ...item,
+      ...uiProps,
+      businessId, // Add the flattened property
+      businessName, // Add the flattened property
+      type: "product",
+    };
   }
 };

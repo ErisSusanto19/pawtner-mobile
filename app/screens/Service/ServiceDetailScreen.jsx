@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   StyleSheet,
   View,
@@ -10,29 +10,13 @@ import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
 import ItemDetailView from "../../components/ItemDetailView";
 import { colors } from "../../constants/colors";
-import { apiGetBusinessById } from "../../services/api";
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;
-  const [businessName, setBusinessName] = useState(
-    service.businessName || "Loading..."
-  );
-
-  useEffect(() => {
-    if (!service.businessName && service.businessId) {
-      apiGetBusinessById(service.businessId).then((business) => {
-        if (business && business.businessName) {
-          setBusinessName(business.businessName);
-        } else {
-          setBusinessName("Service Provider");
-        }
-      });
-    }
-  }, [service.businessId, service.businessName]);
 
   const handleBooking = () => {
     navigation.navigate("BookService", {
-      service: { ...service, businessName },
+      service: service,
     });
   };
 
@@ -57,7 +41,6 @@ const ServiceDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* THIS IS THE FIX: Pass the `businessName` state variable to the title prop */}
       <TopBar
         leftComponent={
           <TouchableOpacity
@@ -67,7 +50,8 @@ const ServiceDetailScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        title={businessName}
+        // --- CHANGE: Pass an empty title ---
+        title=""
         rightComponent={<View style={{ width: 40 }} />}
       />
       <ItemDetailView item={serviceItem} ctaButton={ctaButton} />

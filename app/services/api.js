@@ -102,8 +102,8 @@ export const apiForgotPassword = async (email) => {
 };
 
 export const apiChangePassword = async (oldPassword, newPassword, token) => {
-  const response = await fetch(`${API_BASE_URL}/users/password`, {
-    method: "PUT",
+  const response = await fetch(`${API_BASE_URL}/users/change-password`, {
+    method: "PATCH",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
@@ -119,11 +119,9 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
   const userData = {
     name: updatedData.name,
     address: updatedData.address,
-    phone: updatedData.phone_number, // Corrected from updatedData.phone
+    phone: updatedData.phone_number,
   };
 
-  // This is the crucial part that fixes the error.
-  // We explicitly tell the form-data that this part is JSON.
   formData.append("user", {
     string: JSON.stringify(userData),
     type: "application/json",
@@ -146,8 +144,6 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
     method: "PUT",
     headers: {
       Authorization: `Bearer ${token}`,
-      // Don't set 'Content-Type': 'multipart/form-data' here.
-      // The browser/React Native will do it automatically for FormData.
     },
     body: formData,
   });
@@ -257,7 +253,6 @@ export const apiCheckoutOrder = async (token) => {
     console.log("[API] Checkout successful. Received snapToken.");
     return data;
   } catch (error) {
-    // This will now correctly show the "Shopping cart not found" from the server
     console.error("[API] Checkout failed:", error.message);
     throw error;
   }
@@ -346,5 +341,65 @@ export const apiGetBusinessById = async (businessId) => {
   } catch (error) {
     console.error(`[API] Failed to fetch business ${businessId}:`, error);
     return { businessName: "Unknown Shop" };
+  }
+};
+
+export const apiGetCart = async (token) => {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (response.status === 204 || response.status === 404) {
+    return null;
+  }
+  return await handleApiResponse(response);
+};
+
+export const apiAddToCart = async (productId, quantity, businessId, token) => {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ productId, quantity, businessId }),
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiUpdateCartItem = async (cartItemId, quantity, token) => {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ cartItemId, quantity }),
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiDeleteCartItem = async (cartItemId, token) => {
+  const response = await fetch(`${API_BASE_URL}/cart/${cartItemId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!response.ok) {
+    throw new Error("Failed to delete item from cart");
+  }
+};
+
+export const apiClearCart = async (token) => {
+  const response = await fetch(`${API_BASE_URL}/cart`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!response.ok) {
+    throw new Error("Failed to clear cart");
   }
 };

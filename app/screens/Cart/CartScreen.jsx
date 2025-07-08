@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from "react";
+import React, { useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   SectionList,
   TouchableOpacity,
+  ActivityIndicator, // Added for loading state
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
@@ -13,44 +14,31 @@ import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 import DynamicImage from "../../components/DynamicImage";
-import { apiGetBusinessById } from "../../services/api";
 
-const ShopHeader = ({ businessId, defaultName }) => {
-  const [name, setName] = useState(defaultName || "Loading...");
-  useEffect(() => {
-    if (!defaultName && businessId) {
-      apiGetBusinessById(businessId).then((business) => {
-        if (business && business.businessName) {
-          setName(business.businessName);
-        } else {
-          setName("Unknown Shop");
-        }
-      });
-    }
-  }, [businessId, defaultName]);
-  return <Text style={styles.shopName}>{name}</Text>;
+// ShopHeader now gets businessName directly from the cart object
+const ShopHeader = ({ businessName }) => {
+  return <Text style={styles.shopName}>{businessName || "Unknown Shop"}</Text>;
 };
 
 const CartScreen = ({ navigation }) => {
-  const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
+  // Destructure the full cart object and the fixed toggleCheckbox function
+  const { cart, adjustQuantity, toggleCheckbox, handleDeleteAll, isLoading } =
     useCart();
 
+  // The cart items are now inside cart.items
+  const cartItems = cart?.items || [];
+
   const groupedCart = useMemo(() => {
-    if (!cartItems) return [];
-    const groups = cartItems.reduce((acc, item) => {
-      const { businessId, businessName } = item;
-      if (!acc[businessId]) {
-        acc[businessId] = {
-          title: businessName,
-          businessId: businessId,
-          data: [],
-        };
-      }
-      acc[businessId].data.push(item);
-      return acc;
-    }, {});
-    return Object.values(groups);
-  }, [cartItems]);
+    // This now groups by the top-level businessId from the cart object
+    if (!cart) return [];
+    return [
+      {
+        title: cart.businessName, // Use the cart's businessName
+        businessId: cart.businessId,
+        data: cart.items || [],
+      },
+    ];
+  }, [cart]);
 
   const handleCheckoutForShop = (section) => {
     const checkedItems = section.data.filter((item) => item.checked);
@@ -61,8 +49,8 @@ const CartScreen = ({ navigation }) => {
       return;
     }
     const subtotal = checkedItems.reduce(
-      (acc, item) => acc + item.price * item.quantity,
-      0
+      (acc, item) => acc + item.productPrice * item.quantity,
+      0 // Use productPrice
     );
     const baseShipping = 12000;
     navigation.navigate("Checkout", {
@@ -74,11 +62,11 @@ const CartScreen = ({ navigation }) => {
 
   const handleNavigateToDetail = useCallback(
     (item) => {
-      if (item.type === "product") {
-        navigation.navigate("ProductDetailScreen", { product: item });
-      } else if (item.type === "service") {
-        navigation.navigate("ServiceDetailScreen", { service: item });
-      }
+      // The API needs the full product object to navigate
+      // This part is tricky as the cart item is not the full product object.
+      // For now, we disable navigation from the cart to avoid another API call.
+      // A future improvement would be to fetch the full product details.
+      console.log("Navigation from cart item is disabled for now.", item);
     },
     [navigation]
   );
@@ -92,43 +80,43 @@ const CartScreen = ({ navigation }) => {
         {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
       </TouchableOpacity>
 
-      {/* THIS IS THE FIX: The TouchableOpacity now wraps the item content */}
       <TouchableOpacity
         style={styles.clickableArea}
-        onPress={() => handleNavigateToDetail(item)}
+        // onPress={() => handleNavigateToDetail(item)} // Temporarily disable navigation
       >
         <DynamicImage
-          imageUrl={item.imageUrl}
-          fallbackIcon={item.icon}
+          imageUrl={item.imageUrl} // The cart item may not have imageUrl, adjust if needed
+          fallbackIcon="cube-outline"
           style={styles.itemImageContainer}
-          placeholderColor={item.bgColor || colors.placeholder}
+          placeholderColor={colors.placeholder}
           iconSize={40}
         />
         <View style={styles.itemInfo}>
           <Text style={styles.itemName} numberOfLines={2}>
-            {item.name}
-            {item.size && ` - ${item.size}`}
+            {item.productName}
           </Text>
           {item.checked && (
             <Text style={styles.itemTotalPrice}>
-              {formatRupiah(item.price * item.quantity)}
+              {formatRupiah(item.subTotal)}
             </Text>
           )}
-          <Text style={styles.itemSinglePrice}>{formatRupiah(item.price)}</Text>
+          <Text style={styles.itemSinglePrice}>
+            {formatRupiah(item.productPrice)}
+          </Text>
         </View>
       </TouchableOpacity>
 
       <View style={styles.quantityContainer}>
         <TouchableOpacity
           style={styles.quantityButton}
-          onPress={() => handleQuantityChange(item.id, -1)}
+          onPress={() => adjustQuantity(item.id, -1)}
         >
           <Text style={styles.quantityButtonText}>-</Text>
         </TouchableOpacity>
         <Text style={styles.quantityText}>{item.quantity}</Text>
         <TouchableOpacity
           style={[styles.quantityButton, styles.plusButton]}
-          onPress={() => handleQuantityChange(item.id, 1)}
+          onPress={() => adjustQuantity(item.id, 1)}
         >
           <Text style={styles.quantityButtonText}>+</Text>
         </TouchableOpacity>
@@ -138,19 +126,47 @@ const CartScreen = ({ navigation }) => {
 
   const EmptyCartView = () => (
     <View style={styles.emptyContainer}>
+      <Ionicons name="cart-outline" size={80} color={colors.textSecondary} />
       <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
       <Text style={styles.emptySubtitle}>
-        Looks like you haven't added anything yet. Go ahead and explore our
-        products!
+        Looks like you haven't added anything yet.
       </Text>
       <TouchableOpacity
         style={styles.browseButton}
         onPress={() => navigation.navigate("Main", { screen: "Shop" })}
       >
-        <Text style={styles.browseButtonText}>Browse</Text>
+        <Text style={styles.browseButtonText}>Browse Products</Text>
       </TouchableOpacity>
     </View>
   );
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <TopBar
+          leftComponent={
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Ionicons
+                name="arrow-back"
+                size={24}
+                color={colors.textPrimary}
+              />
+            </TouchableOpacity>
+          }
+          centerComponent={<Text style={headerTitleStyle}>Cart</Text>}
+          rightComponent={<View style={{ width: 40 }} />}
+        />
+        <ActivityIndicator
+          style={{ flex: 1 }}
+          size="large"
+          color={colors.accent}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -184,15 +200,12 @@ const CartScreen = ({ navigation }) => {
           keyExtractor={(item, index) => item.id + index}
           renderItem={({ item }) => <CartItem item={item} />}
           renderSectionHeader={({ section }) => (
-            <ShopHeader
-              businessId={section.businessId}
-              defaultName={section.title}
-            />
+            <ShopHeader businessName={section.title} />
           )}
           renderSectionFooter={({ section }) => {
             const sectionSubtotal = section.data
               .filter((item) => item.checked)
-              .reduce((acc, item) => acc + item.price * item.quantity, 0);
+              .reduce((acc, item) => acc + item.subTotal, 0);
             const isSectionCheckoutDisabled = sectionSubtotal === 0;
             return (
               <View style={styles.sectionFooter}>
@@ -272,7 +285,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
   },
-  itemInfo: { flex: 1, marginLeft: 15 },
+  itemInfo: { flex: 1, marginLeft: 15, justifyContent: "center" },
   itemName: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
@@ -348,7 +361,7 @@ const styles = StyleSheet.create({
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
-    color: colors.textBrown,
+    color: colors.buttonPrimaryText,
   },
   emptyContainer: {
     flex: 1,
@@ -362,6 +375,7 @@ const styles = StyleSheet.create({
     color: colors.textBrown,
     textAlign: "center",
     marginBottom: 10,
+    marginTop: 16,
   },
   emptySubtitle: {
     fontFamily: "Nunito_400Regular",

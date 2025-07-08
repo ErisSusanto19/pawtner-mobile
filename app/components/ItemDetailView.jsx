@@ -3,8 +3,8 @@ import {
   StyleSheet,
   View,
   Text,
-  SafeAreaView,
   TouchableOpacity,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
@@ -30,49 +30,76 @@ const StarRating = ({ rating = 0 }) => (
   </View>
 );
 
-const ItemDetailView = ({ item, ctaButton }) => {
+const StockStatus = ({ quantity }) => {
+  let statusText = "In Stock";
+  let statusColor = colors.alertPositive;
+
+  if (quantity <= 0) {
+    statusText = "Out of Stock";
+    statusColor = colors.alertNegative;
+  } else if (quantity < 10) {
+    statusText = "Limited Stock";
+    statusColor = colors.cream;
+  }
+
+  return (
+    <View style={[styles.stockBadge, { backgroundColor: statusColor }]}>
+      <Text style={styles.stockText}>{statusText}</Text>
+    </View>
+  );
+};
+
+const ItemDetailView = ({ item }) => {
   if (!item) {
     return null;
   }
   return (
-    <View style={styles.container}>
-      <View>
-        <DynamicImage
-          imageUrl={item.imageUrl}
-          fallbackIcon={item.icon || "storefront"}
-          style={styles.imageContainer}
-          placeholderColor={item.bgColor || colors.placeholder}
-          iconSize={120}
-        />
-        <View style={styles.detailsContainer}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContentContainer}
+      showsVerticalScrollIndicator={false}
+    >
+      <DynamicImage
+        imageUrl={item.imageUrl}
+        fallbackIcon={item.icon || "storefront"}
+        style={styles.imageContainer}
+        placeholderColor={item.bgColor || colors.placeholder}
+        iconSize={120}
+      />
+      <View style={styles.detailsContainer}>
+        <View style={styles.titleRow}>
           <Text style={styles.title}>{item.name}</Text>
-          <Text style={styles.description}>{item.description}</Text>
-          <View style={styles.priceSection}>
-            <Text style={styles.label}>Price</Text>
-            <Text style={styles.price}>{formatRupiah(item.price)}</Text>
+          <StockStatus quantity={item.stockQuantity} />
+        </View>
+
+        {item.businessName && (
+          <Text style={styles.businessName}>by {item.businessName}</Text>
+        )}
+        <Text style={styles.description}>{item.description}</Text>
+        <View style={styles.priceSection}>
+          <Text style={styles.label}>Price</Text>
+          <Text style={styles.price}>{formatRupiah(item.price)}</Text>
+        </View>
+        <View style={styles.reviewRow}>
+          <View>
+            <Text style={styles.label}>
+              Rating
+              <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+            </Text>
+            <StarRating rating={item.averageRating || 0} />
           </View>
-          <View style={styles.reviewRow}>
-            <View>
-              <Text style={styles.label}>
-                Rating{" "}
-                <Text style={styles.countText}>({item.ratingCount})</Text>
-              </Text>
-              <StarRating rating={item.rating} />
-            </View>
-            <View style={styles.commentsColumn}>
-              <Text style={styles.label}>
-                Comments{" "}
-                <Text style={styles.countText}>({item.ratingCount})</Text>
-              </Text>
-              <TouchableOpacity>
-                <Text style={styles.viewAll}>View all</Text>
-              </TouchableOpacity>
-            </View>
+          <View style={styles.commentsColumn}>
+            <Text style={styles.label}>
+              Comments{" "}
+              <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+            </Text>
+            <TouchableOpacity>
+              <Text style={styles.viewAll}>View all</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </View>
-      <SafeAreaView style={styles.footer}>{ctaButton}</SafeAreaView>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -80,7 +107,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.appBackground,
-    justifyContent: "space-between",
+  },
+  scrollContentContainer: {
+    paddingBottom: 120,
   },
   imageContainer: {
     height: 250,
@@ -92,23 +121,42 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
   },
   detailsContainer: { paddingHorizontal: 24, paddingTop: 20 },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 4,
+  },
   title: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textBrown,
+    flex: 1,
+    marginRight: 10,
   },
-  description: {
+  businessName: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
+    marginBottom: 12,
   },
-  priceSection: { marginTop: 16 },
+  description: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+    color: colors.textPrimary,
+    lineHeight: 22,
+  },
+  priceSection: { marginTop: 20 },
   label: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
   },
-  countText: { color: colors.textSecondary, fontStyle: "italic" },
+  countText: {
+    color: colors.textSecondary,
+    fontFamily: "Nunito_400Regular",
+    fontStyle: "italic",
+  },
   price: {
     fontFamily: "Besley_500Medium",
     fontSize: 22,
@@ -118,17 +166,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginTop: 16,
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderColor: colors.buttonSecondaryBg,
   },
   commentsColumn: { alignItems: "flex-end" },
-  starContainer: { flexDirection: "row" },
+  starContainer: { flexDirection: "row", marginTop: 4 },
   viewAll: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textLink,
     textDecorationLine: "underline",
+    marginTop: 4,
   },
-  footer: { paddingHorizontal: 20, backgroundColor: colors.appBackground },
+  stockBadge: {
+    marginVertical: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  stockText: {
+    fontFamily: "Nunito_700Bold",
+    color: colors.textBrown,
+    fontSize: 12,
+  },
 });
 
 export default ItemDetailView;
