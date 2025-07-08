@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Animated,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
@@ -23,6 +24,36 @@ const ForgotPasswordModal = ({
 }) => {
   const [email, setEmail] = useState("");
   const [error, setError] = useState(null);
+
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 60,
+        friction: 7,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(scaleAnim, {
+        toValue: 0.9,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(opacityAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isVisible]);
 
   const handleEmailChange = (text) => {
     setEmail(text);
@@ -49,7 +80,7 @@ const ForgotPasswordModal = ({
 
   return (
     <Modal
-      animationType="fade"
+      animationType="none"
       transparent={true}
       visible={isVisible}
       onRequestClose={handleClose}
@@ -58,55 +89,63 @@ const ForgotPasswordModal = ({
         style={styles.keyboardAvoidingContainer}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <Pressable style={styles.overlay} onPress={handleClose}>
-          <Pressable style={styles.modalContainer}>
-            <Text style={styles.title}>Reset Password</Text>
-            <Text style={styles.message}>
-              Enter your email address below to receive a password reset link.
-            </Text>
-            <View style={styles.inputGroup}>
-              <TextInput
-                style={[styles.input, error && styles.inputError]}
-                placeholder="your.email@example.com"
-                placeholderTextColor={colors.textSecondary}
-                value={email}
-                onChangeText={handleEmailChange}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                onSubmitEditing={handleSubmit}
-              />
-              {error && <Text style={styles.errorText}>{error}</Text>}
-            </View>
-            <View style={styles.buttonContainer}>
-              <TouchableOpacity
-                style={[styles.button, styles.secondaryButton]}
-                onPress={handleClose}
-              >
-                <Text style={[styles.buttonText, styles.secondaryButtonText]}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.button,
-                  styles.primaryButton,
-                  isSubmitting && styles.disabledButton,
-                ]}
-                onPress={handleSubmit}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color={colors.textPrimary} />
-                ) : (
-                  <Text style={[styles.buttonText, styles.primaryButtonText]}>
-                    Send Link
+        <Animated.View style={[styles.overlay, { opacity: opacityAnim }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+          <Animated.View
+            style={[
+              styles.modalContainer,
+              { transform: [{ scale: scaleAnim }] },
+            ]}
+          >
+            <Pressable>
+              <Text style={styles.title}>Reset Password</Text>
+              <Text style={styles.message}>
+                Enter your email address below to receive a password reset link.
+              </Text>
+              <View style={styles.inputGroup}>
+                <TextInput
+                  style={[styles.input, error && styles.inputError]}
+                  placeholder="your.email@example.com"
+                  placeholderTextColor={colors.textSecondary}
+                  value={email}
+                  onChangeText={handleEmailChange}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  onSubmitEditing={handleSubmit}
+                />
+                {error && <Text style={styles.errorText}>{error}</Text>}
+              </View>
+              <View style={styles.buttonContainer}>
+                <TouchableOpacity
+                  style={[styles.button, styles.secondaryButton]}
+                  onPress={handleClose}
+                >
+                  <Text style={[styles.buttonText, styles.secondaryButtonText]}>
+                    Cancel
                   </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.button,
+                    styles.primaryButton,
+                    isSubmitting && styles.disabledButton,
+                  ]}
+                  onPress={handleSubmit}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color={colors.textPrimary} />
+                  ) : (
+                    <Text style={[styles.buttonText, styles.primaryButtonText]}>
+                      Send Link
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Animated.View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

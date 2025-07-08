@@ -50,7 +50,7 @@ const SelectionModal = ({
 
   return (
     <Modal
-      animationType="fade" // The overlay will now fade
+      animationType="fade"
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}

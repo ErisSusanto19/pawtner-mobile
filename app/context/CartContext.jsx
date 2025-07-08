@@ -52,20 +52,33 @@ export const CartProvider = ({ children }) => {
     fetchCart();
   }, [token, fetchCart]);
 
+  // --- MODIFICATION: Accept the full product object ---
   const addToCart = async (product) => {
     if (!token) return;
     try {
+      // The API call uses only the IDs it needs
       const updatedCart = await apiAddToCart(
         product.id,
         1,
         product.businessId,
         token
       );
-      const itemsWithChecked = updatedCart.items.map((item) => ({
-        ...item,
-        checked: true,
-      }));
-      setCart({ ...updatedCart, items: itemsWithChecked });
+
+      // Now, enrich the API response with the imageUrl for the UI
+      const itemsWithDetails = updatedCart.items.map((cartItem) => {
+        // Find the original product to get its image, or use a fallback
+        const originalProduct =
+          cartItem.productId === product.id ? product : {};
+        return {
+          ...cartItem,
+          checked: true,
+          // Add the imageUrl and icon for DynamicImage
+          imageUrl: originalProduct.imageUrl || null,
+          icon: originalProduct.icon || "cube-outline",
+        };
+      });
+
+      setCart({ ...updatedCart, items: itemsWithDetails });
     } catch (error) {
       console.error("Failed to add to cart:", error);
       throw error;
@@ -83,11 +96,18 @@ export const CartProvider = ({ children }) => {
         newQuantity,
         token
       );
-      const itemsWithChecked = updatedCart.items.map((i) => ({
-        ...i,
-        checked: item.id === i.id ? item.checked : true,
-      }));
-      setCart({ ...updatedCart, items: itemsWithChecked });
+      // We need to re-fetch to get all image URLs correctly, or just update the one item
+      // For performance, let's just update the local state
+      const newItems = cart.items.map((i) =>
+        i.id === cartItemId
+          ? {
+              ...i,
+              quantity: newQuantity,
+              subTotal: i.productPrice * newQuantity,
+            }
+          : i
+      );
+      setCart((prev) => ({ ...prev, items: newItems }));
     } else {
       await apiDeleteCartItem(cartItemId, token);
       setCart((prevCart) => ({
@@ -100,6 +120,7 @@ export const CartProvider = ({ children }) => {
   const handleDeleteAll = async () => {
     if (!token) return;
     try {
+      // The backend should handle clearing carts for multiple businesses
       await apiClearCart(token);
       setCart(null);
     } catch (error) {

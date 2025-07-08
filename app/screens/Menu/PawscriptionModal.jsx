@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   SafeAreaView,
   Pressable,
   ScrollView,
+  Animated,
+  Easing,
 } from "react-native";
 import { colors } from "../../constants/colors";
 
@@ -30,6 +32,26 @@ const MedicationItem = ({ item }) => (
 );
 
 const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
+  const slideAnim = useRef(new Animated.Value(800)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 800,
+        duration: 250,
+        easing: Easing.in(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isVisible]);
+
   if (!prescriptionData) {
     return null;
   }
@@ -38,47 +60,60 @@ const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
 
   return (
     <Modal
-      animationType="slide"
+      animationType="fade"
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer}>
-          <SafeAreaView>
-            <View style={styles.header}>
-              <Text style={styles.title}>Pawscription</Text>
-            </View>
-
-            <Text style={styles.issuedText}>
-              *issued at {prescriptionData.issue_date}
-            </Text>
-
-            <ScrollView style={styles.card}>
-              <Text style={styles.sectionTitle}>Pet Information</Text>
-              <View style={styles.infoGrid}>
-                <View style={styles.infoColumn}>
-                  <InfoRow label="Name" value={pet.name} />
-                  <InfoRow label="Species" value={pet.species} />
-                  <InfoRow label="Breed" value={pet.breed} />
-                  <InfoRow label="Gender" value={pet.gender} />
-                </View>
+        <Animated.View
+          style={[
+            styles.modalContainer,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
+        >
+          <Pressable>
+            <SafeAreaView>
+              <View style={styles.header}>
+                <Text style={styles.title}>Pawscription</Text>
               </View>
 
-              <Text style={styles.sectionTitle}>Medications</Text>
-              {prescriptionData.items.map((item) => (
-                <MedicationItem key={item.id} item={item} />
-              ))}
+              <Text style={styles.issuedText}>
+                *issued at{" "}
+                {new Date(prescriptionData.issue_date).toLocaleDateString()}
+              </Text>
 
-              {prescriptionData.notes && (
-                <>
-                  <Text style={styles.sectionTitle}>Notes from Vet</Text>
-                  <Text style={styles.notesText}>{prescriptionData.notes}</Text>
-                </>
-              )}
-            </ScrollView>
-          </SafeAreaView>
-        </Pressable>
+              <ScrollView
+                style={styles.card}
+                showsVerticalScrollIndicator={false}
+              >
+                <Text style={styles.sectionTitle}>Pet Information</Text>
+                <View style={styles.infoGrid}>
+                  <View style={styles.infoColumn}>
+                    <InfoRow label="Name" value={pet.name} />
+                    <InfoRow label="Species" value={pet.species} />
+                    <InfoRow label="Breed" value={pet.breed} />
+                    <InfoRow label="Gender" value={pet.gender} />
+                  </View>
+                </View>
+
+                <Text style={styles.sectionTitle}>Medications</Text>
+                {prescriptionData.items.map((item) => (
+                  <MedicationItem key={item.id} item={item} />
+                ))}
+
+                {prescriptionData.notes && (
+                  <>
+                    <Text style={styles.sectionTitle}>Notes from Vet</Text>
+                    <Text style={styles.notesText}>
+                      {prescriptionData.notes}
+                    </Text>
+                  </>
+                )}
+              </ScrollView>
+            </SafeAreaView>
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );
@@ -88,6 +123,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
   modalContainer: {
     backgroundColor: colors.appBackground,
@@ -113,11 +149,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   card: {
-    backgroundColor: colors.appBackground,
+    backgroundColor: "white",
     borderRadius: 12,
     padding: 20,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    maxHeight: "80%",
   },
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",

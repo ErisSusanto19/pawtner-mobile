@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Pressable,
+  Animated,
+  Easing,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome5";
 import { colors } from "../../constants/colors";
@@ -20,36 +22,62 @@ const MenuItem = ({ iconName, text, onPress }) => (
   </TouchableOpacity>
 );
 
-// MODIFIED: Simplified the props, removing pawscription handler
 const MenuScreen = ({
   isVisible,
   onClose,
   onPressMyOrders,
   onPressMyBookings,
 }) => {
+  const slideAnim = useRef(new Animated.Value(300)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 300,
+        duration: 250,
+        easing: Easing.in(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isVisible]);
+
   return (
     <Modal
-      animationType="slide"
+      animationType="fade"
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer}>
-          <SafeAreaView>
-            <Text style={styles.title}>Menu</Text>
-            <MenuItem
-              iconName="box"
-              text="My Orders"
-              onPress={onPressMyOrders}
-            />
-            <MenuItem
-              iconName="calendar-alt"
-              text="My Bookings"
-              onPress={onPressMyBookings}
-            />
-          </SafeAreaView>
-        </Pressable>
+        <Animated.View
+          style={[
+            styles.modalContainer,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
+        >
+          <Pressable>
+            <SafeAreaView>
+              <Text style={styles.title}>Menu</Text>
+              <MenuItem
+                iconName="box"
+                text="My Orders"
+                onPress={onPressMyOrders}
+              />
+              <MenuItem
+                iconName="calendar-alt"
+                text="My Bookings"
+                onPress={onPressMyBookings}
+              />
+            </SafeAreaView>
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );
@@ -59,13 +87,14 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
   modalContainer: {
     backgroundColor: "#F9F9F9",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 30,
-    paddingBottom: 30,
+    paddingBottom: 40,
     width: "100%",
     borderWidth: 1,
     borderColor: colors.inputBorder,
@@ -98,19 +127,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "#5A4239",
   },
-  closeButton: {
-    marginTop: 20,
-    backgroundColor: "#E98074",
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 25,
-    alignSelf: "center",
-  },
-  closeButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontFamily: "Besley_700Bold",
-    textAlign: "center",
-  },
 });
+
 export default MenuScreen;

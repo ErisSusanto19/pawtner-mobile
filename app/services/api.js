@@ -403,3 +403,8 @@ export const apiClearCart = async (token) => {
     throw new Error("Failed to clear cart");
   }
 };
+
+export const apiGetProductById = async (productId) => {
+  const response = await fetch(`${API_BASE_URL}/products/${productId}`);
+  return await handleApiResponse(response);
+};

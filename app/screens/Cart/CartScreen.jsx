@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from "react";
+import React, { useMemo, useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -6,7 +6,10 @@ import {
   SafeAreaView,
   SectionList,
   TouchableOpacity,
-  ActivityIndicator, // Added for loading state
+  ActivityIndicator,
+  RefreshControl,
+  Alert,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
@@ -14,43 +17,52 @@ import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 import DynamicImage from "../../components/DynamicImage";
+import { apiGetProductById } from "../../services/api"; // Import the new API function
+import { mapDataToView } from "../../utils/mappers"; // We need the mapper
 
-// ShopHeader now gets businessName directly from the cart object
 const ShopHeader = ({ businessName }) => {
   return <Text style={styles.shopName}>{businessName || "Unknown Shop"}</Text>;
 };
 
 const CartScreen = ({ navigation }) => {
-  // Destructure the full cart object and the fixed toggleCheckbox function
-  const { cart, adjustQuantity, toggleCheckbox, handleDeleteAll, isLoading } =
-    useCart();
+  const {
+    cart,
+    adjustQuantity,
+    toggleCheckbox,
+    handleDeleteAll,
+    isLoading,
+    fetchCart,
+  } = useCart();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // The cart items are now inside cart.items
   const cartItems = cart?.items || [];
 
   const groupedCart = useMemo(() => {
-    // This now groups by the top-level businessId from the cart object
-    if (!cart) return [];
+    if (!cart || !cart.items || cart.items.length === 0) return [];
     return [
       {
-        title: cart.businessName, // Use the cart's businessName
+        title: cart.businessName,
         businessId: cart.businessId,
-        data: cart.items || [],
+        data: cart.items,
       },
     ];
   }, [cart]);
 
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchCart();
+    setIsRefreshing(false);
+  }, [fetchCart]);
+
   const handleCheckoutForShop = (section) => {
     const checkedItems = section.data.filter((item) => item.checked);
     if (checkedItems.length === 0) {
-      alert(
-        `Please select items from ${section.title || "this shop"} to checkout.`
-      );
+      Alert.alert("Please select items to checkout.");
       return;
     }
     const subtotal = checkedItems.reduce(
       (acc, item) => acc + item.productPrice * item.quantity,
-      0 // Use productPrice
+      0
     );
     const baseShipping = 12000;
     navigation.navigate("Checkout", {
@@ -61,71 +73,90 @@ const CartScreen = ({ navigation }) => {
   };
 
   const handleNavigateToDetail = useCallback(
-    (item) => {
-      // The API needs the full product object to navigate
-      // This part is tricky as the cart item is not the full product object.
-      // For now, we disable navigation from the cart to avoid another API call.
-      // A future improvement would be to fetch the full product details.
-      console.log("Navigation from cart item is disabled for now.", item);
+    async (cartItem) => {
+      try {
+        // Fetch the full product details using its ID
+        const fullProductData = await apiGetProductById(cartItem.productId);
+        // Map the data to ensure it has UI props like icon, color, etc.
+        const productForNav = mapDataToView(fullProductData);
+        navigation.navigate("ProductDetailScreen", { product: productForNav });
+      } catch (error) {
+        Alert.alert(
+          "Error",
+          "Could not load product details. Please try again later."
+        );
+        console.error("Failed to fetch product details:", error);
+      }
     },
     [navigation]
   );
 
   const CartItem = ({ item }) => (
-    <View style={styles.itemContainer}>
+    <TouchableOpacity
+      style={styles.itemContainer}
+      onPress={() => handleNavigateToDetail(item)}
+      activeOpacity={0.7}
+    >
       <TouchableOpacity
         style={[styles.checkbox, item.checked && styles.checkedCheckbox]}
-        onPress={() => toggleCheckbox(item.id)}
+        onPress={(e) => {
+          e.stopPropagation(); // Prevent navigation when only tapping the checkbox
+          toggleCheckbox(item.id);
+        }}
       >
         {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.clickableArea}
-        // onPress={() => handleNavigateToDetail(item)} // Temporarily disable navigation
-      >
-        <DynamicImage
-          imageUrl={item.imageUrl} // The cart item may not have imageUrl, adjust if needed
-          fallbackIcon="cube-outline"
-          style={styles.itemImageContainer}
-          placeholderColor={colors.placeholder}
-          iconSize={40}
-        />
-        <View style={styles.itemInfo}>
-          <Text style={styles.itemName} numberOfLines={2}>
-            {item.productName}
-          </Text>
-          {item.checked && (
-            <Text style={styles.itemTotalPrice}>
-              {formatRupiah(item.subTotal)}
-            </Text>
-          )}
-          <Text style={styles.itemSinglePrice}>
-            {formatRupiah(item.productPrice)}
-          </Text>
-        </View>
-      </TouchableOpacity>
+      <DynamicImage
+        imageUrl={item.imageUrl}
+        fallbackIcon={item.icon || "cube-outline"}
+        style={styles.itemImage}
+        iconSize={40}
+      />
+      <View style={styles.itemInfo}>
+        <Text style={styles.itemName} numberOfLines={2}>
+          {item.productName}
+        </Text>
+        <Text style={styles.itemPrice}>{formatRupiah(item.productPrice)}</Text>
+      </View>
 
       <View style={styles.quantityContainer}>
         <TouchableOpacity
-          style={styles.quantityButton}
-          onPress={() => adjustQuantity(item.id, -1)}
+          style={[
+            styles.quantityButton,
+            { backgroundColor: colors.alertNegative },
+          ]}
+          onPress={(e) => {
+            e.stopPropagation();
+            adjustQuantity(item.id, -1);
+          }}
         >
-          <Text style={styles.quantityButtonText}>-</Text>
+          <Ionicons name="remove" size={16} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.quantityText}>{item.quantity}</Text>
         <TouchableOpacity
-          style={[styles.quantityButton, styles.plusButton]}
-          onPress={() => adjustQuantity(item.id, 1)}
+          style={[
+            styles.quantityButton,
+            { backgroundColor: colors.alertPositive },
+          ]}
+          onPress={(e) => {
+            e.stopPropagation();
+            adjustQuantity(item.id, 1);
+          }}
         >
-          <Text style={styles.quantityButtonText}>+</Text>
+          <Ionicons name="add" size={16} color={colors.textPrimary} />
         </TouchableOpacity>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   const EmptyCartView = () => (
-    <View style={styles.emptyContainer}>
+    <ScrollView
+      contentContainerStyle={styles.emptyContainer}
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
+      }
+    >
       <Ionicons name="cart-outline" size={80} color={colors.textSecondary} />
       <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
       <Text style={styles.emptySubtitle}>
@@ -137,10 +168,10 @@ const CartScreen = ({ navigation }) => {
       >
         <Text style={styles.browseButtonText}>Browse Products</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 
-  if (isLoading) {
+  if (isLoading && !isRefreshing) {
     return (
       <SafeAreaView style={styles.container}>
         <TopBar
@@ -210,9 +241,7 @@ const CartScreen = ({ navigation }) => {
             return (
               <View style={styles.sectionFooter}>
                 <View style={styles.subtotalRow}>
-                  <Text style={styles.subtotalLabel}>
-                    Subtotal for this shop
-                  </Text>
+                  <Text style={styles.subtotalLabel}>Subtotal</Text>
                   <Text style={styles.subtotalValue}>
                     {formatRupiah(sectionSubtotal)}
                   </Text>
@@ -225,15 +254,20 @@ const CartScreen = ({ navigation }) => {
                   disabled={isSectionCheckoutDisabled}
                   onPress={() => handleCheckoutForShop(section)}
                 >
-                  <Text style={styles.checkoutButtonText}>
-                    Checkout This Shop
-                  </Text>
+                  <Text style={styles.checkoutButtonText}>Checkout</Text>
                 </TouchableOpacity>
               </View>
             );
           }}
           contentContainerStyle={styles.scrollContainer}
-          ItemSeparatorComponent={() => <View style={{ height: 15 }} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+              colors={[colors.accent]}
+              tintColor={colors.accent}
+            />
+          }
         />
       ) : (
         <EmptyCartView />
@@ -252,18 +286,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 40 },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
   shopName: {
     fontFamily: "Besley_700Bold",
     fontSize: 20,
     color: colors.textBrown,
     marginTop: 20,
     marginBottom: 15,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.inputBorder,
   },
-  itemContainer: { flexDirection: "row", alignItems: "center" },
+  itemContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "white",
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
   checkbox: {
     width: 24,
     height: 24,
@@ -272,67 +315,55 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 15,
+    marginRight: 12,
   },
   checkedCheckbox: { backgroundColor: colors.accent },
-  clickableArea: { flex: 1, flexDirection: "row", alignItems: "center" },
-  itemImageContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 12,
-    backgroundColor: colors.placeholder,
+  itemImage: {
+    width: 70,
+    height: 70,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  itemInfo: {
+    flex: 1,
     justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
   },
-  itemInfo: { flex: 1, marginLeft: 15, justifyContent: "center" },
   itemName: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 18,
-    color: colors.textBrown,
-    marginBottom: 4,
-  },
-  itemTotalPrice: {
-    fontFamily: "Nunito_700Bold",
+    fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
+    marginBottom: 4,
   },
-  itemSinglePrice: {
-    fontFamily: "Nunito_400Regular",
+  itemPrice: {
+    fontFamily: "Nunito_700Bold",
     fontSize: 14,
-    color: colors.textSecondary,
+    color: colors.accent,
   },
   quantityContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: 15,
+    borderRadius: 20,
   },
   quantityButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.alertNegative,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
   },
-  plusButton: { backgroundColor: colors.alertPositive },
-  quantityButtonText: {
-    color: colors.textBrown,
-    fontSize: 20,
-    lineHeight: 22,
-    fontWeight: "bold",
-  },
   quantityText: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 18,
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
     color: colors.textPrimary,
-    marginHorizontal: 15,
+    marginHorizontal: 12,
+    minWidth: 20,
+    textAlign: "center",
   },
   sectionFooter: {
-    backgroundColor: "#fdfdfd",
-    padding: 15,
-    marginVertical: 20,
-    borderRadius: 12,
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 16,
+    marginTop: 20,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
@@ -348,20 +379,20 @@ const styles = StyleSheet.create({
   },
   subtotalValue: {
     fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: colors.textPrimary,
+    fontSize: 18,
+    color: colors.textBrown,
   },
   checkoutButton: {
     backgroundColor: colors.accent,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: "center",
   },
   disabledCheckoutButton: { backgroundColor: colors.buttonSecondaryBg },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
-    color: colors.buttonPrimaryText,
+    color: "white",
   },
   emptyContainer: {
     flex: 1,
@@ -385,14 +416,14 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   browseButton: {
-    backgroundColor: colors.buttonPrimaryBg,
+    backgroundColor: colors.accent,
     paddingVertical: 12,
     paddingHorizontal: 30,
     borderRadius: 25,
   },
   browseButtonText: {
     fontFamily: "Nunito_700Bold",
-    color: colors.textBrown,
+    color: "white",
     fontSize: 16,
   },
 });

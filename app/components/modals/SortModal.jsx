@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   StyleSheet,
   Pressable,
   SafeAreaView,
+  Animated,
+  Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -18,47 +20,74 @@ const SortModal = ({
   currentSortOption,
   sortOptions,
 }) => {
+  const slideAnim = useRef(new Animated.Value(300)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 300,
+        duration: 250,
+        easing: Easing.in(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isVisible]);
+
   return (
     <Modal
-      animationType="slide"
+      animationType="fade"
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.modalContainer}>
-          <SafeAreaView>
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>Sort By</Text>
-              <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-            {Object.entries(sortOptions).map(([key, { label }]) => (
-              <TouchableOpacity
-                key={key}
-                style={styles.optionButton}
-                onPress={() => onSelectSort(key)}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    currentSortOption === key && styles.optionTextSelected,
-                  ]}
+        <Animated.View
+          style={[
+            styles.modalContainer,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
+        >
+          <Pressable>
+            <SafeAreaView>
+              <View style={styles.header}>
+                <Text style={styles.headerTitle}>Sort By</Text>
+                <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+                  <Ionicons name="close" size={24} color={colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+              {Object.entries(sortOptions).map(([key, { label }]) => (
+                <TouchableOpacity
+                  key={key}
+                  style={styles.optionButton}
+                  onPress={() => onSelectSort(key)}
                 >
-                  {label}
-                </Text>
-                {currentSortOption === key && (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={22}
-                    color={colors.accent}
-                  />
-                )}
-              </TouchableOpacity>
-            ))}
-          </SafeAreaView>
-        </Pressable>
+                  <Text
+                    style={[
+                      styles.optionText,
+                      currentSortOption === key && styles.optionTextSelected,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                  {currentSortOption === key && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={22}
+                      color={colors.accent}
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </SafeAreaView>
+          </Pressable>
+        </Animated.View>
       </Pressable>
     </Modal>
   );
@@ -68,7 +97,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
-    // backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
   modalContainer: {
     backgroundColor: colors.appBackground,

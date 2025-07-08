@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: colors.textBrown,
     marginBottom: 12,
+    textAlign: "center",
   },
   message: {
     fontFamily: "Nunito_400Regular",

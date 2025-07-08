@@ -1,15 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   StyleSheet,
   View,
   Text,
   TouchableOpacity,
   ScrollView,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
 import { formatRupiah } from "../utils/formatters";
 import DynamicImage from "./DynamicImage";
+import ReviewsModal from "./modals/ReviewsModal";
 
 const StarRating = ({ rating = 0 }) => (
   <View style={styles.starContainer}>
@@ -49,57 +51,75 @@ const StockStatus = ({ quantity }) => {
   );
 };
 
-const ItemDetailView = ({ item }) => {
+const ItemDetailView = ({ item, onScroll }) => {
+  const [isReviewsModalVisible, setReviewsModalVisible] = useState(false);
+
   if (!item) {
     return null;
   }
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.scrollContentContainer}
-      showsVerticalScrollIndicator={false}
-    >
-      <DynamicImage
-        imageUrl={item.imageUrl}
-        fallbackIcon={item.icon || "storefront"}
-        style={styles.imageContainer}
-        placeholderColor={item.bgColor || colors.placeholder}
-        iconSize={120}
-      />
-      <View style={styles.detailsContainer}>
-        <View style={styles.titleRow}>
+    <>
+      <Animated.ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContentContainer}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        <DynamicImage
+          imageUrl={item.imageUrl}
+          fallbackIcon={item.icon || "storefront"}
+          style={styles.imageContainer}
+          placeholderColor={item.bgColor || colors.placeholder}
+          iconSize={120}
+        />
+        <View style={styles.detailsContainer}>
           <Text style={styles.title}>{item.name}</Text>
-          <StockStatus quantity={item.stockQuantity} />
-        </View>
+          {item.businessName && (
+            <Text style={styles.businessName}>by {item.businessName}</Text>
+          )}
+          <Text style={styles.description}>{item.description}</Text>
+          
+          {/* --- FINAL CORRECTED LAYOUT --- */}
+          <View style={styles.availabilitySection}>
+            <View>
+              <Text style={styles.label}>Availability</Text>
+              <StockStatus quantity={item.stockQuantity} />
+            </View>
+            <View style={styles.priceContainer}>
+              <Text style={styles.label}>Price</Text>
+              <Text style={styles.price}>{formatRupiah(item.price)}</Text>
+            </View>
+          </View>
 
-        {item.businessName && (
-          <Text style={styles.businessName}>by {item.businessName}</Text>
-        )}
-        <Text style={styles.description}>{item.description}</Text>
-        <View style={styles.priceSection}>
-          <Text style={styles.label}>Price</Text>
-          <Text style={styles.price}>{formatRupiah(item.price)}</Text>
-        </View>
-        <View style={styles.reviewRow}>
-          <View>
-            <Text style={styles.label}>
-              Rating
-              <Text style={styles.countText}>({item.reviewCount || 0})</Text>
-            </Text>
-            <StarRating rating={item.averageRating || 0} />
-          </View>
-          <View style={styles.commentsColumn}>
-            <Text style={styles.label}>
-              Comments{" "}
-              <Text style={styles.countText}>({item.reviewCount || 0})</Text>
-            </Text>
-            <TouchableOpacity>
-              <Text style={styles.viewAll}>View all</Text>
-            </TouchableOpacity>
+          <View style={styles.reviewSection}>
+            <View style={styles.reviewItem}>
+              <Text style={styles.label}>
+                Rating
+                <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+              </Text>
+              <StarRating rating={item.averageRating || 0} />
+            </View>
+            
+            <View style={[styles.reviewItem, { marginTop: 16 }]}>
+              <Text style={styles.label}>
+                Comments{' '}
+                <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+              </Text>
+              <TouchableOpacity onPress={() => setReviewsModalVisible(true)}>
+                <Text style={styles.viewAll}>View all</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </View>
-    </ScrollView>
+      </Animated.ScrollView>
+
+      <ReviewsModal 
+        isVisible={isReviewsModalVisible}
+        onClose={() => setReviewsModalVisible(false)}
+        reviews={item.reviews}
+      />
+    </>
   );
 };
 
@@ -121,18 +141,11 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
   },
   detailsContainer: { paddingHorizontal: 24, paddingTop: 20 },
-  titleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 4,
-  },
   title: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textBrown,
-    flex: 1,
-    marginRight: 10,
+    marginBottom: 4,
   },
   businessName: {
     fontFamily: "Nunito_600SemiBold",
@@ -146,11 +159,20 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     lineHeight: 22,
   },
-  priceSection: { marginTop: 20 },
+  availabilitySection: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderColor: colors.buttonSecondaryBg,
+  },
+  priceContainer: {
+      marginTop: 16,
+  },
   label: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
+    marginBottom: 4,
   },
   countText: {
     color: colors.textSecondary,
@@ -162,16 +184,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.textBrown,
   },
-  reviewRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
+  reviewSection: {
     marginTop: 20,
     paddingTop: 20,
     borderTopWidth: 1,
     borderColor: colors.buttonSecondaryBg,
   },
-  commentsColumn: { alignItems: "flex-end" },
+  reviewItem: {},
   starContainer: { flexDirection: "row", marginTop: 4 },
   viewAll: {
     fontFamily: "Nunito_600SemiBold",
@@ -181,7 +200,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   stockBadge: {
-    marginVertical: 10,
+    alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   StyleSheet,
   View,
@@ -7,7 +7,8 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Alert,
-  ScrollView,
+  Animated,
+  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import TopBar from "../../components/TopBar/TopBar";
@@ -16,6 +17,10 @@ import ItemDetailView from "../../components/ItemDetailView";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import ActionModal from "../../components/modals/ActionModal";
+
+const { width } = Dimensions.get("window");
+const FULL_BUTTON_WIDTH = width - 40;
+const ICON_BUTTON_WIDTH = 60;
 
 const ProductDetailScreen = ({ route, navigation }) => {
   const { product } = route.params;
@@ -27,7 +32,14 @@ const ProductDetailScreen = ({ route, navigation }) => {
     message: "",
   });
 
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const isOutOfStock = product.stockQuantity <= 0;
+
   const handleAddToCart = async () => {
+    if (isOutOfStock) {
+      Alert.alert("Out of Stock", "This item is currently unavailable.");
+      return;
+    }
     if (!product.businessId) {
       Alert.alert("Error", "This item's shop information is missing.");
       return;
@@ -52,6 +64,32 @@ const ProductDetailScreen = ({ route, navigation }) => {
     }
   };
 
+  const animationRange = [0, 150];
+
+  const buttonWidth = scrollY.interpolate({
+    inputRange: animationRange,
+    outputRange: [ICON_BUTTON_WIDTH, FULL_BUTTON_WIDTH],
+    extrapolate: "clamp",
+  });
+
+  const buttonBorderRadius = scrollY.interpolate({
+    inputRange: animationRange,
+    outputRange: [30, 12],
+    extrapolate: "clamp",
+  });
+
+  const textContainerWidth = scrollY.interpolate({
+    inputRange: [75, 150],
+    outputRange: [0, FULL_BUTTON_WIDTH - ICON_BUTTON_WIDTH - 20],
+    extrapolate: "clamp",
+  });
+
+  const textOpacity = scrollY.interpolate({
+    inputRange: [75, 150],
+    outputRange: [0, 1],
+    extrapolate: "clamp",
+  });
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <TopBar
@@ -71,29 +109,46 @@ const ProductDetailScreen = ({ route, navigation }) => {
           />
         }
       />
-      {/* ItemDetailView no longer needs the button passed as a prop */}
-      <ItemDetailView item={product} />
 
-      {/* This is the floating button container */}
+      <ItemDetailView
+        item={product}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+      />
+
       <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.ctaButton, isAdding && styles.ctaButtonDisabled]}
-          onPress={handleAddToCart}
-          disabled={isAdding}
+        <Animated.View
+          style={{ width: buttonWidth, borderRadius: buttonBorderRadius }}
         >
-          {isAdding ? (
-            <ActivityIndicator color={colors.buttonPrimaryText} />
-          ) : (
-            <>
+          <TouchableOpacity
+            style={[
+              styles.ctaButton,
+              (isAdding || isOutOfStock) && styles.ctaButtonDisabled,
+            ]}
+            onPress={handleAddToCart}
+            disabled={isAdding || isOutOfStock}
+            activeOpacity={0.8}
+          >
+            <View style={styles.buttonContentWrapper}>
               <Ionicons
                 name="cart-outline"
-                size={22}
-                color={colors.buttonPrimaryText}
+                size={24}
+                color={
+                  isOutOfStock ? colors.textSecondary : colors.buttonPrimaryText
+                }
               />
-              <Text style={styles.ctaButtonText}>Add to cart</Text>
-            </>
-          )}
-        </TouchableOpacity>
+              <Animated.View
+                style={{ width: textContainerWidth, opacity: textOpacity }}
+              >
+                <Text style={styles.ctaButtonText} numberOfLines={1}>
+                  {isOutOfStock ? "Out of Stock" : "Add to cart"}
+                </Text>
+              </Animated.View>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
 
       <ActionModal
@@ -126,33 +181,42 @@ const styles = StyleSheet.create({
   footer: {
     position: "absolute",
     bottom: 0,
-    left: 0,
     right: 0,
     padding: 20,
     paddingBottom: 30,
-    backgroundColor: "rgba(248, 249, 250, 0.01)",
-    // borderTopWidth: 1,
-    borderColor: colors.inputBorder,
+    alignItems: "flex-end",
+    pointerEvents: "box-none",
   },
   ctaButton: {
-    flexDirection: "row",
     backgroundColor: colors.accent,
-    paddingVertical: 18,
-    borderRadius: 12,
+    height: 60,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    pointerEvents: "auto",
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.iconBrown,
   },
-  ctaButtonDisabled: { backgroundColor: colors.textSecondary },
+  buttonContentWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ctaButtonDisabled: {
+    backgroundColor: colors.buttonSecondaryBg,
+  },
   ctaButtonText: {
     color: colors.buttonPrimaryText,
     fontSize: 18,
     fontFamily: "Nunito_700Bold",
-    marginLeft: 10,
+    marginLeft: 0,
+    textAlign: "center",
   },
 });
 
