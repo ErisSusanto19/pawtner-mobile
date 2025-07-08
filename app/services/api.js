@@ -244,21 +244,23 @@ export const apiGetUserProfile = async (userId, token) => {
 
 export const apiCheckoutOrder = async (businessId, token) => {
   try {
-    console.log(`[API] Attempting to checkout order for business: ${businessId}`);
+    console.log(
+      `[API] Attempting to checkout order for business: ${businessId}`
+    );
     const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ businessId }),
     });
-    
+
     const data = await handleApiResponse(response);
-    console.log('[API] Checkout successful. Received snapToken.');
+    console.log("[API] Checkout successful. Received snapToken.");
     return data;
   } catch (error) {
-    console.error('[API] Checkout failed:', error);
+    console.error("[API] Checkout failed:", error);
     throw error;
   }
 };

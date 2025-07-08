@@ -51,7 +51,7 @@ const BookingSuccessScreen = ({ route, navigation }) => {
         <Image
           source={require("../../../assets/pawtner-logo.png")}
           style={styles.logo}
-          resizeMode="contain"
+          contentFit="contain"
         />
 
         <Text style={styles.mainTitle}>Booking confirmed!</Text>

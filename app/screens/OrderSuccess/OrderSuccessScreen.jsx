@@ -19,7 +19,6 @@ const colors = {
   buttonSecondary: "#E0E6EB",
   iconBg: "#E9ECEF",
   detailsButton: "#C3D3E0",
-
 };
 
 const InfoRow = ({ iconName, title, value, valueColor }) => (
@@ -47,7 +46,7 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         <Image
           source={require("../../../assets/pawtner-logo.png")}
           style={styles.logo}
-          resizeMode="contain"
+          contentFit="contain"
         />
 
         <Text style={styles.mainTitle}>Thank you for your order!</Text>
@@ -110,7 +109,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 60,
     marginBottom: 40,
-    marginTop: 50
+    marginTop: 50,
   },
   mainTitle: {
     fontFamily: "Besley_700Bold",
@@ -154,13 +153,13 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     marginTop: 2,
-    color: colors.textPrimary
+    color: colors.textPrimary,
   },
   footer: {
     flexDirection: "row",
     padding: 20,
     justifyContent: "space-between",
-    marginBottom: 100
+    marginBottom: 100,
   },
   homeButton: {
     flex: 1,

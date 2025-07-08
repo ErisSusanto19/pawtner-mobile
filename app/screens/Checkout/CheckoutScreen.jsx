@@ -54,6 +54,7 @@ const CheckoutScreen = ({ route, navigation }) => {
 
     setIsLoading(true);
     try {
+      // This call is correct. It sends the businessId and the user's token.
       const orderResponse = await apiCheckoutOrder(businessId, token);
       if (orderResponse && orderResponse.snapToken) {
         setCurrentOrder(orderResponse);
@@ -133,7 +134,6 @@ const CheckoutScreen = ({ route, navigation }) => {
               </View>
             ))}
           </View>
-
           <Text style={styles.sectionTitle}>Shipping Address</Text>
           <View style={styles.card}>
             <View style={styles.addressDetails}>
@@ -153,7 +153,6 @@ const CheckoutScreen = ({ route, navigation }) => {
               <Ionicons name="pencil" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
-
           <View style={styles.totalsContainer}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Subtotal</Text>
@@ -310,9 +309,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "white",
   },
-  disabledButton: {
-    backgroundColor: "#C8CDD0",
-  },
+  disabledButton: { backgroundColor: "#C8CDD0" },
 });
 
 export default CheckoutScreen;

@@ -40,7 +40,10 @@ const ProductDetailScreen = ({ route, navigation }) => {
         "Product is missing a businessId. Cannot add to cart.",
         product
       );
-      Alert.alert("Error", "This item's shop information is missing.");
+      Alert.alert(
+        "Error",
+        "This item's shop information is missing. Cannot add to cart."
+      );
       return;
     }
 
@@ -53,12 +56,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
         message: `${quantity} x ${product.name} has been added to your cart.`,
       });
     } catch (error) {
-      setModalState({
-        isVisible: true,
-        title: "Oh No! 😕",
-        message:
-          error.message || "Could not add item to cart. Please try again.",
-      });
+      console.log("Add to cart cancelled by user or failed:", error.message);
     } finally {
       setIsAdding(false);
     }
@@ -98,7 +96,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
         }
         centerComponent={
           <Text style={headerTitleStyle} numberOfLines={1}>
-            {product.business?.name || "Shop"}
+            {product.businessName || "Shop"}
           </Text>
         }
         rightComponent={
@@ -127,10 +125,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.appBackground },
   topBarButton: {
     backgroundColor: colors.buttonSecondaryBg,
     borderRadius: 20,

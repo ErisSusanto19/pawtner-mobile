@@ -6,22 +6,22 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "../../context/CartContext";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
+import DynamicImage from "../../components/DynamicImage";
 
 const CartScreen = ({ navigation }) => {
   const { cartItems, handleQuantityChange, toggleCheckbox, handleDeleteAll } =
     useCart();
   const [subtotal, setSubtotal] = useState(0);
   const baseShipping = 12000;
-
   const shopName =
-    cartItems.length > 0 ? cartItems[0].business?.name : "Your Cart";
-
+    cartItems.length > 0 ? cartItems[0].businessName : "Your Cart";
   const isCheckoutDisabled = subtotal === 0;
   const currentShipping = isCheckoutDisabled ? 0 : baseShipping;
 
@@ -46,14 +46,11 @@ const CartScreen = ({ navigation }) => {
 
   const CartItem = ({ item }) => {
     const isItemDisabled = !item.checked;
-
     const handleNavigateToDetail = () => {
       if (item.type === "product") {
         navigation.navigate("ProductDetailScreen", { product: item });
       } else if (item.type === "service") {
         navigation.navigate("ServiceDetailScreen", { service: item });
-      } else {
-        console.warn("Cart item has no type, cannot navigate.", item);
       }
     };
 
@@ -65,24 +62,17 @@ const CartScreen = ({ navigation }) => {
         >
           {item.checked && <Ionicons name="checkmark" size={18} color="#fff" />}
         </TouchableOpacity>
-
         <TouchableOpacity
           style={styles.clickableArea}
           onPress={handleNavigateToDetail}
         >
-          {item.icon ? (
-            <View
-              style={[
-                styles.itemImagePlaceholder,
-                { backgroundColor: item.bgColor || colors.placeholder },
-              ]}
-            >
-              <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
-            </View>
-          ) : (
-            <View style={styles.itemImagePlaceholder} />
-          )}
-
+          <DynamicImage
+            imageUrl={item.imageUrl}
+            fallbackIcon={item.icon}
+            style={styles.itemImageContainer}
+            placeholderColor={item.bgColor || colors.placeholder}
+            iconSize={40}
+          />
           <View style={styles.itemInfo}>
             <Text style={styles.itemName} numberOfLines={2}>
               {item.name}
@@ -98,7 +88,6 @@ const CartScreen = ({ navigation }) => {
             </Text>
           </View>
         </TouchableOpacity>
-
         <View style={styles.quantityContainer}>
           <TouchableOpacity
             style={[
@@ -161,10 +150,8 @@ const CartScreen = ({ navigation }) => {
           </TouchableOpacity>
         }
       />
-
       {cartItems.length > 0 ? (
         <>
-          {/* MODIFIED: Use dynamic shop name */}
           <Text style={styles.shopName}>{shopName}</Text>
           <ScrollView contentContainerStyle={styles.scrollContainer}>
             {cartItems.map((item) => (
@@ -208,10 +195,7 @@ const CartScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   backButton: {
     backgroundColor: colors.inputBackground,
     width: 40,
@@ -220,12 +204,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  headerTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 24,
-    color: colors.textPrimary,
-    letterSpacing: 0,
-  },
   shopName: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 22,
@@ -233,9 +211,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 20,
   },
-  scrollContainer: {
-    paddingHorizontal: 20,
-  },
+  scrollContainer: { paddingHorizontal: 20 },
   itemContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -251,26 +227,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 15,
   },
-  checkedCheckbox: {
-    backgroundColor: colors.accent,
-  },
-  clickableArea: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  itemImagePlaceholder: {
+  checkedCheckbox: { backgroundColor: colors.accent },
+  clickableArea: { flex: 1, flexDirection: "row", alignItems: "center" },
+  itemImageContainer: {
     width: 80,
     height: 80,
     borderRadius: 12,
     backgroundColor: colors.placeholder,
     justifyContent: "center",
     alignItems: "center",
+    overflow: "hidden",
   },
-  itemInfo: {
-    flex: 1,
-    marginLeft: 15,
-  },
+  itemInfo: { flex: 1, marginLeft: 15 },
   itemName: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
@@ -300,12 +268,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  plusButton: {
-    backgroundColor: colors.alertPositive,
-  },
-  disabledButton: {
-    backgroundColor: colors.placeholder,
-  },
+  plusButton: { backgroundColor: colors.alertPositive },
+  disabledButton: { backgroundColor: colors.placeholder },
   quantityButtonText: {
     color: colors.textBrown,
     fontSize: 20,
@@ -368,9 +332,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: "center",
   },
-  disabledCheckoutButton: {
-    backgroundColor: colors.buttonSecondaryBg,
-  },
+  disabledCheckoutButton: { backgroundColor: colors.buttonSecondaryBg },
   checkoutButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 18,

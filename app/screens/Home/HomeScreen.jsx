@@ -7,7 +7,7 @@ import {
   Dimensions,
   FlatList,
   RefreshControl,
-  Image,
+  Image as RNImage,
   ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,19 +20,22 @@ import { useAuth } from "../../context/AuthContext";
 import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
 import { mapDataToView } from "../../utils/mappers";
+import DynamicImage from "../../components/DynamicImage";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
 
-const Carousel = ({ navigation, items }) => {
+const Carousel = React.memo(({ navigation, items }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
 
   useEffect(() => {
     if (items.length === 0) return;
     const interval = setInterval(() => {
-      const nextIndex = (activeIndex + 1) % items.length;
-      flatListRef.current?.scrollToIndex({ animated: true, index: nextIndex });
+      if (flatListRef.current) {
+        const nextIndex = (activeIndex + 1) % items.length;
+        flatListRef.current.scrollToIndex({ animated: true, index: nextIndex });
+      }
     }, 4000);
     return () => clearInterval(interval);
   }, [activeIndex, items.length]);
@@ -43,18 +46,24 @@ const Carousel = ({ navigation, items }) => {
     }
   }).current;
 
-  const handlePress = (item) => {
-    if (item.type === "product") {
-      navigation.navigate("ProductDetailScreen", { product: item });
-    } else if (item.type === "service") {
-      navigation.navigate("ServiceDetailScreen", { service: item });
-    }
-  };
+  const handlePress = useCallback(
+    (item) => {
+      if (item.type === "product") {
+        navigation.navigate("ProductDetailScreen", { product: item });
+      } else if (item.type === "service") {
+        navigation.navigate("ServiceDetailScreen", { service: item });
+      }
+    },
+    [navigation]
+  );
 
   if (items.length === 0) {
     return (
       <View
-        style={[styles.carouselImage, { backgroundColor: colors.placeholder }]}
+        style={[
+          styles.carouselContainer,
+          { justifyContent: "center", alignItems: "center" },
+        ]}
       >
         <ActivityIndicator color={colors.iconBrown} />
       </View>
@@ -72,21 +81,13 @@ const Carousel = ({ navigation, items }) => {
             onPress={() => handlePress(item)}
             style={styles.carouselImage}
           >
-            {item.imageUrl ? (
-              <Image
-                source={{ uri: item.imageUrl }}
-                style={styles.carouselItemImage}
-              />
-            ) : (
-              <View
-                style={[
-                  styles.carouselIconContainer,
-                  { backgroundColor: item.bgColor },
-                ]}
-              >
-                <Ionicons name={item.icon} size={80} color={colors.iconBrown} />
-              </View>
-            )}
+            <DynamicImage
+              imageUrl={item.imageUrl}
+              fallbackIcon={item.icon}
+              style={styles.carouselItemImage}
+              placeholderColor={item.bgColor}
+              iconSize={80}
+            />
           </TouchableOpacity>
         )}
         keyExtractor={(item) => item.id}
@@ -106,52 +107,46 @@ const Carousel = ({ navigation, items }) => {
       </View>
     </View>
   );
-};
+});
 
-const ServiceCard = ({ item, onPress }) => (
-  <TouchableOpacity style={styles.nearbyServiceCard} onPress={onPress}>
-    <View style={styles.serviceImageContainer}>
-      {item.imageUrl ? (
-        <Image source={{ uri: item.imageUrl }} style={styles.serviceImage} />
-      ) : (
-        <View
-          style={[
-            styles.serviceIconPlaceholder,
-            { backgroundColor: item.bgColor },
-          ]}
-        >
-          <Ionicons name={item.icon} size={40} color={colors.iconBrown} />
-        </View>
-      )}
-    </View>
+const ServiceCard = React.memo(({ item, onPress }) => (
+  <TouchableOpacity
+    style={styles.nearbyServiceCard}
+    onPress={() => onPress(item)}
+  >
+    <DynamicImage
+      imageUrl={item.imageUrl}
+      fallbackIcon={item.icon}
+      style={styles.serviceImageContainer}
+      placeholderColor={item.bgColor}
+      iconSize={40}
+    />
     <Text style={styles.serviceName} numberOfLines={2}>
       {item.name}
     </Text>
   </TouchableOpacity>
-);
+));
 
-const ProductCard = ({ item, onPress }) => (
-  <TouchableOpacity style={styles.productCardContainer} onPress={onPress}>
-    <View style={styles.cardImageContainer}>
-      {item.imageUrl ? (
-        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
-      ) : (
-        <View
-          style={[
-            styles.productIconPlaceholder,
-            { backgroundColor: item.bgColor },
-          ]}
-        >
-          <Ionicons name={item.icon} size={50} color={colors.iconBrown} />
-        </View>
-      )}
+const ProductCard = React.memo(({ item, onPress }) => (
+  <TouchableOpacity
+    style={styles.productCardContainer}
+    onPress={() => onPress(item)}
+  >
+    <DynamicImage
+      imageUrl={item.imageUrl}
+      fallbackIcon={item.icon}
+      style={styles.cardImageContainer}
+      placeholderColor={item.bgColor}
+      iconSize={50}
+    />
+    <View style={styles.productCardInfo}>
+      <Text style={styles.productCardTitle} numberOfLines={1}>
+        {item.name}
+      </Text>
+      <Text style={styles.productCardPrice}>{formatRupiah(item.price)}</Text>
     </View>
-    <Text style={styles.productCardTitle} numberOfLines={1}>
-      {item.name}
-    </Text>
-    <Text style={styles.productCardPrice}>{formatRupiah(item.price)}</Text>
   </TouchableOpacity>
-);
+));
 
 const HomeScreenHeader = ({
   onFindNowPress,
@@ -159,51 +154,57 @@ const HomeScreenHeader = ({
   userName,
   services,
   carouselItems,
-}) => (
-  <>
-    <View style={styles.greetingContainer}>
-      <Text style={styles.greetingHeader}>Hello, {userName || "Guest"}</Text>
-      <Text style={styles.greetingSubheader}>
-        Your pet's day just got better.
-      </Text>
-    </View>
-    <Carousel navigation={navigation} items={carouselItems} />
-    <View style={styles.emergencyContainer}>
-      <View style={styles.emergencyTexts}>
-        <Text style={styles.emergencyTitle}>🚨🚑🐾</Text>
-        <Text style={styles.emergencyTitle}>Emergency Help</Text>
-        <Text style={styles.emergencySubtitle}>
-          Find nearby 24/7 available pet care
+}) => {
+  const handleServicePress = useCallback(
+    (item) => {
+      navigation.navigate("ServiceDetailScreen", { service: item });
+    },
+    [navigation]
+  );
+  const renderServiceItem = useCallback(
+    ({ item }) => <ServiceCard item={item} onPress={handleServicePress} />,
+    [handleServicePress]
+  );
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
+  return (
+    <>
+      <View style={styles.greetingContainer}>
+        <Text style={styles.greetingHeader}>Hello, {userName || "Guest"}</Text>
+        <Text style={styles.greetingSubheader}>
+          Your pet's day just got better.
         </Text>
       </View>
-      <TouchableOpacity style={styles.findNowButton} onPress={onFindNowPress}>
-        <Text style={styles.findNowButtonText}>Find now</Text>
-      </TouchableOpacity>
-    </View>
-    <View style={styles.section}>
-      <Text style={styles.sectionHeader}>Nearby Services</Text>
-      <FlatList
-        data={services}
-        renderItem={({ item }) => (
-          <ServiceCard
-            item={item}
-            onPress={() =>
-              navigation.navigate("ServiceDetailScreen", { service: item })
-            }
-          />
-        )}
-        keyExtractor={(item) => item.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 15 }}
-        ListEmptyComponent={
-          <Text style={styles.emptyListText}>No services found nearby.</Text>
-        }
-      />
-    </View>
-    <Text style={styles.sectionHeader}>Featured Products</Text>
-  </>
-);
+      <Carousel navigation={navigation} items={carouselItems} />
+      <View style={styles.emergencyContainer}>
+        <View style={styles.emergencyTexts}>
+          <Text style={styles.emergencyTitle}>🚨🚑🐾</Text>
+          <Text style={styles.emergencyTitle}>Emergency Help</Text>
+          <Text style={styles.emergencySubtitle}>
+            Find nearby 24/7 available pet care
+          </Text>
+        </View>
+        <TouchableOpacity style={styles.findNowButton} onPress={onFindNowPress}>
+          <Text style={styles.findNowButtonText}>Find now</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.section}>
+        <Text style={styles.sectionHeader}>Nearby Services</Text>
+        <FlatList
+          data={services}
+          renderItem={renderServiceItem}
+          keyExtractor={keyExtractor}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 15 }}
+          ListEmptyComponent={
+            <Text style={styles.emptyListText}>No services found nearby.</Text>
+          }
+        />
+      </View>
+      <Text style={styles.sectionHeader}>Featured Products</Text>
+    </>
+  );
+};
 
 export default function HomeScreen({ navigation }) {
   const [services, setServices] = useState([]);
@@ -215,7 +216,6 @@ export default function HomeScreen({ navigation }) {
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
   const { user } = useAuth();
-
   const fetchHomeData = useCallback(async () => {
     try {
       setError(null);
@@ -240,21 +240,29 @@ export default function HomeScreen({ navigation }) {
       setIsRefreshing(false);
     }
   }, [isRefreshing]);
-
   useEffect(() => {
     fetchHomeData();
-  }, []);
-
-  const onRefresh = () => {
+  }, [fetchHomeData]);
+  const onRefresh = useCallback(() => {
     setIsRefreshing(true);
     fetchHomeData();
-  };
-
+  }, [fetchHomeData]);
   const handleNotificationPress = () =>
     navigation.navigate("NotificationScreen");
   const handleCartPress = () => navigation.navigate("Cart");
   const handleOpenEmergencyModal = () => setEmergencyModalVisible(true);
   const handleCloseEmergencyModal = () => setEmergencyModalVisible(false);
+  const handleProductPress = useCallback(
+    (item) => {
+      navigation.navigate("ProductDetailScreen", { product: item });
+    },
+    [navigation]
+  );
+  const renderProductItem = useCallback(
+    ({ item }) => <ProductCard item={item} onPress={handleProductPress} />,
+    [handleProductPress]
+  );
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   if (isLoading && !isRefreshing) {
     return (
@@ -263,7 +271,6 @@ export default function HomeScreen({ navigation }) {
       </View>
     );
   }
-
   if (error) {
     return (
       <View style={styles.centered}>
@@ -279,7 +286,7 @@ export default function HomeScreen({ navigation }) {
     <View style={styles.container}>
       <TopBar
         leftComponent={
-          <Image
+          <RNImage
             source={require("../../../assets/pawtner-logo.png")}
             style={styles.logo}
           />
@@ -302,15 +309,8 @@ export default function HomeScreen({ navigation }) {
       />
       <FlatList
         data={products}
-        renderItem={({ item }) => (
-          <ProductCard
-            item={item}
-            onPress={() =>
-              navigation.navigate("ProductDetailScreen", { product: item })
-            }
-          />
-        )}
-        keyExtractor={(item) => item.id}
+        renderItem={renderProductItem}
+        keyExtractor={keyExtractor}
         numColumns={2}
         ListHeaderComponent={
           <HomeScreenHeader
@@ -337,6 +337,9 @@ export default function HomeScreen({ navigation }) {
             tintColor={colors.accent}
           />
         }
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={11}
       />
       <EmergencyContactsModal
         isVisible={isEmergencyModalVisible}
@@ -347,11 +350,7 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-    paddingTop: 30,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground, paddingTop: 30 },
   centered: {
     flex: 1,
     justifyContent: "center",
@@ -376,24 +375,10 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
   },
-  logo: {
-    width: 127,
-    height: 36,
-    resizeMode: "contain",
-  },
-  navIcons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
-  },
-  listContentContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 30,
-  },
-  greetingContainer: {
-    marginTop: 10,
-    marginBottom: 20,
-  },
+  logo: { width: 127, height: 36, resizeMode: "contain" },
+  navIcons: { flexDirection: "row", alignItems: "center", gap: 15 },
+  listContentContainer: { paddingHorizontal: 20, paddingBottom: 30 },
+  greetingContainer: { marginTop: 10, marginBottom: 20 },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
@@ -407,28 +392,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   carouselContainer: {
+    height: 180,
     marginBottom: 20,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     overflow: "hidden",
+    backgroundColor: colors.placeholder,
   },
-  carouselImage: {
-    width: CONTENT_WIDTH,
-    height: 180,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  carouselItemImage: {
-    width: "100%",
-    height: "100%",
-  },
-  carouselIconContainer: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  carouselImage: { width: CONTENT_WIDTH, height: "100%" },
+  carouselItemImage: { width: "100%", height: "100%" },
   pagination: {
     flexDirection: "row",
     position: "absolute",
@@ -442,9 +415,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.2)",
     marginHorizontal: 4,
   },
-  dotActive: {
-    backgroundColor: colors.textBrown,
-  },
+  dotActive: { backgroundColor: colors.textBrown },
   emergencyContainer: {
     flexDirection: "row",
     justifyContent: "space-evenly",
@@ -485,9 +456,7 @@ const styles = StyleSheet.create({
     color: colors.buttonPrimaryText,
     fontSize: 14,
   },
-  section: {
-    marginBottom: 24,
-  },
+  section: { marginBottom: 24 },
   sectionHeader: {
     fontSize: 22,
     fontFamily: "Besley_500Medium",
@@ -501,23 +470,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    overflow: "hidden",
   },
   serviceImageContainer: {
     width: "100%",
     height: 100,
-    borderTopLeftRadius: 11,
-    borderTopRightRadius: 11,
-    overflow: "hidden",
-  },
-  serviceImage: {
-    width: "100%",
-    height: "100%",
-  },
-  serviceIconPlaceholder: {
-    width: "100%",
-    height: 100,
-    justifyContent: "center",
-    alignItems: "center",
+    backgroundColor: colors.placeholder,
   },
   serviceName: {
     fontFamily: "Nunito_700Bold",
@@ -526,51 +484,34 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   productCardContainer: {
-    width: (CONTENT_WIDTH - 15) / 2,
-    marginBottom: 15,
-    backgroundColor: "white",
+    flex: 1,
+    margin: 8,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    overflow: "hidden",
   },
   cardImageContainer: {
     width: "100%",
     height: 120,
-    borderTopLeftRadius: 11,
-    borderTopRightRadius: 11,
-    overflow: "hidden",
     backgroundColor: colors.placeholder,
-    justifyContent: "center",
-    alignItems: "center",
   },
-  cardImage: {
-    width: "100%",
-    height: "100%",
-  },
-  productIconPlaceholder: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  productCardInfo: { padding: 10, flex: 1, justifyContent: "space-between" },
   productCardTitle: {
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
     color: colors.textPrimary,
-    paddingHorizontal: 10,
-    paddingTop: 8,
+    lineHeight: 20,
+    minHeight: 40,
   },
   productCardPrice: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: 4,
-    paddingHorizontal: 10,
-    paddingBottom: 8,
   },
-  columnWrapper: {
-    justifyContent: "space-between",
-  },
+  columnWrapper: { justifyContent: "space-between" },
   emptyListText: {
     textAlign: "center",
     fontFamily: "Nunito_400Regular",
@@ -578,4 +519,5 @@ const styles = StyleSheet.create({
     marginTop: 20,
     fontStyle: "italic",
   },
+  fallbackContainer: { justifyContent: "center", alignItems: "center" },
 });

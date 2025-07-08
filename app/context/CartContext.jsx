@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useMemo } from "react";
+import { Alert } from "react-native";
 
 const CartContext = createContext();
 
@@ -6,40 +7,69 @@ export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
 
   const addToCart = (product, businessId) => {
-    const firstItemBusinessId =
-      cartItems.length > 0 ? cartItems[0].businessId : null;
-    if (firstItemBusinessId && firstItemBusinessId !== businessId) {
-      throw new Error(
-        "You can only order from one shop at a time. Please clear your cart to add items from this shop."
-      );
-    }
+    return new Promise((resolve, reject) => {
+      const firstItemBusinessId =
+        cartItems.length > 0 ? cartItems[0].businessId : null;
 
-    setCartItems((prevItems) => {
-      const itemInCart = prevItems.find((item) => item.id === product.id);
-      if (itemInCart) {
-        return prevItems.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
+      if (firstItemBusinessId && firstItemBusinessId !== businessId) {
+        Alert.alert(
+          "Start New Cart?",
+          `Your cart contains items from another shop. Do you want to clear your current cart and add this item?`,
+          [
+            {
+              text: "Cancel",
+              style: "cancel",
+              onPress: () =>
+                reject(new Error("User cancelled adding item from new shop.")),
+            },
+            {
+              text: "Clear Cart & Add",
+              style: "destructive",
+              onPress: () => {
+                setCartItems([
+                  { ...product, quantity: 1, checked: true, businessId },
+                ]);
+                resolve();
+              },
+            },
+          ]
         );
-      } else {
-        return [
-          ...prevItems,
-          { ...product, quantity: 1, checked: true, businessId: businessId },
-        ];
+        return;
       }
+
+      setCartItems((prevItems) => {
+        const itemInCart = prevItems.find((item) => item.id === product.id);
+        if (itemInCart) {
+          return prevItems.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          );
+        } else {
+          return [
+            ...prevItems,
+            { ...product, quantity: 1, checked: true, businessId },
+          ];
+        }
+      });
+      resolve();
     });
   };
 
   const handleQuantityChange = (id, amount) => {
     setCartItems((prevItems) =>
-      prevItems.map((item) => {
-        if (item.id === id) {
-          const newQuantity = item.quantity + amount;
-          return { ...item, quantity: newQuantity >= 1 ? newQuantity : 1 };
-        }
-        return item;
-      })
+      prevItems
+        .map((item) => {
+          if (item.id === id) {
+            const newQuantity = item.quantity + amount;
+            if (newQuantity === 0) {
+              return null;
+            }
+            return { ...item, quantity: newQuantity };
+          }
+          return item;
+        })
+        .filter(Boolean)
     );
   };
 

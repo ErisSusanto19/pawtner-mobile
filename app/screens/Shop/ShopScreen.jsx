@@ -6,10 +6,10 @@ import {
   TextInput,
   FlatList,
   TouchableOpacity,
-  Image,
   RefreshControl,
   SafeAreaView,
   ActivityIndicator,
+  Image as RNImage,
 } from "react-native";
 import TopBar from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
@@ -22,6 +22,7 @@ import ActionModal from "../../components/modals/ActionModal";
 import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
 import { mapDataToView } from "../../utils/mappers";
+import DynamicImage from "../../components/DynamicImage";
 
 const sortOptions = {
   distance_asc: { label: "Recommended (Nearest)" },
@@ -32,22 +33,15 @@ const sortOptions = {
   price_desc: { label: "Price (High to Low)" },
 };
 
-const ProductCard = ({ item, onPress }) => (
-  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
-    <View style={styles.cardImageContainer}>
-      {item.imageUrl ? (
-        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
-      ) : (
-        <View
-          style={[
-            styles.cardIconPlaceholder,
-            { backgroundColor: item.bgColor },
-          ]}
-        >
-          <Ionicons name={item.icon} size={60} color={colors.iconBrown} />
-        </View>
-      )}
-    </View>
+const ProductCard = React.memo(({ item, onPress }) => (
+  <TouchableOpacity style={styles.cardContainer} onPress={() => onPress(item)}>
+    <DynamicImage
+      imageUrl={item.imageUrl}
+      fallbackIcon={item.icon}
+      style={styles.cardImageContainer}
+      placeholderColor={item.bgColor}
+      iconSize={60}
+    />
     <View style={styles.cardInfoContainer}>
       <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">
         {item.name}
@@ -55,7 +49,7 @@ const ProductCard = ({ item, onPress }) => (
       <Text style={styles.cardPrice}>{formatRupiah(item.price)}</Text>
     </View>
   </TouchableOpacity>
-);
+));
 
 const ShopScreen = ({ navigation }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -66,6 +60,7 @@ const ShopScreen = ({ navigation }) => {
   const [sortOption, setSortOption] = useState("distance_asc");
   const [products, setProducts] = useState([]);
   const [services, setServices] = useState([]);
+  const [displayedData, setDisplayedData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
@@ -74,24 +69,15 @@ const ShopScreen = ({ navigation }) => {
     if (!isRefreshing) setIsLoading(true);
     setError(null);
     setErrorModalVisible(false);
-
     try {
       const [productsResponse, servicesResponse] = await Promise.all([
         apiGetAllProducts(),
         apiGetAllServices(),
       ]);
-      const mappedProducts = (productsResponse.content || []).map(
-        mapDataToView
-      );
-      const mappedServices = (servicesResponse.content || []).map(
-        mapDataToView
-      );
-      setProducts(mappedProducts);
-      setServices(mappedServices);
+      setProducts((productsResponse.content || []).map(mapDataToView));
+      setServices((servicesResponse.content || []).map(mapDataToView));
     } catch (e) {
-      const errorMessage =
-        e.message || "Failed to fetch data. Please try again.";
-      setError(errorMessage);
+      setError(e.message || "Failed to fetch data. Please try again.");
       setErrorModalVisible(true);
     } finally {
       setIsLoading(false);
@@ -103,33 +89,17 @@ const ShopScreen = ({ navigation }) => {
     fetchData();
   }, [fetchData]);
 
-  const onRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    fetchData();
-  }, [fetchData]);
-
-  const displayedData = useMemo(() => {
+  useEffect(() => {
     let data = [];
-    switch (activeFilter) {
-      case "Products":
-        data = products;
-        break;
-      case "Services":
-        data = services;
-        break;
-      case "All":
-      default:
-        data = [...products, ...services];
-    }
-
-    let filteredData = data;
+    if (activeFilter === "Products") data = products;
+    else if (activeFilter === "Services") data = services;
+    else data = [...products, ...services];
     if (searchQuery) {
-      filteredData = data.filter((item) =>
+      data = data.filter((item) =>
         item.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-
-    return [...filteredData].sort((a, b) => {
+    const sortedData = [...data].sort((a, b) => {
       switch (sortOption) {
         case "name_asc":
           return a.name.localeCompare(b.name);
@@ -146,15 +116,31 @@ const ShopScreen = ({ navigation }) => {
           return (a.distance || 0) - (b.distance || 0);
       }
     });
+    setDisplayedData(sortedData);
   }, [activeFilter, searchQuery, sortOption, products, services]);
 
-  const handleProductPress = (item) => {
-    if (item.type === "product") {
-      navigation.navigate("ProductDetailScreen", { product: item });
-    } else {
-      navigation.navigate("ServiceDetailScreen", { service: item });
-    }
-  };
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    fetchData();
+  }, [fetchData]);
+
+  const handleProductPress = useCallback(
+    (item) => {
+      if (item.type === "product") {
+        navigation.navigate("ProductDetailScreen", { product: item });
+      } else {
+        navigation.navigate("ServiceDetailScreen", { service: item });
+      }
+    },
+    [navigation]
+  );
+
+  const renderItem = useCallback(
+    ({ item }) => <ProductCard item={item} onPress={handleProductPress} />,
+    [handleProductPress]
+  );
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
@@ -166,17 +152,19 @@ const ShopScreen = ({ navigation }) => {
         />
       );
     }
-
     return (
       <FlatList
         data={displayedData}
-        renderItem={({ item }) => (
-          <ProductCard item={item} onPress={() => handleProductPress(item)} />
-        )}
-        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderItem}
+        keyExtractor={keyExtractor}
         numColumns={2}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContentContainer}
+        ListEmptyComponent={
+          <Text style={styles.emptyListText}>
+            No items found for this filter.
+          </Text>
+        }
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -185,6 +173,9 @@ const ShopScreen = ({ navigation }) => {
             tintColor={colors.accent}
           />
         }
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={11}
       />
     );
   };
@@ -193,7 +184,7 @@ const ShopScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <TopBar
         leftComponent={
-          <Image
+          <RNImage
             source={require("../../../assets/pawtner-logo.png")}
             style={styles.logo}
           />
@@ -291,33 +282,16 @@ const ShopScreen = ({ navigation }) => {
   );
 };
 
-export default ShopScreen;
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-    paddingTop: 30,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground, paddingTop: 30 },
   headerContentContainer: {
     paddingHorizontal: 20,
     backgroundColor: colors.appBackground,
     paddingBottom: 10,
   },
-  logo: {
-    width: 127,
-    height: 36,
-    resizeMode: "contain",
-  },
-  navIcons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
-  },
-  greetingContainer: {
-    marginTop: 10,
-    marginBottom: 5,
-  },
+  logo: { width: 127, height: 36, resizeMode: "contain" },
+  navIcons: { flexDirection: "row", alignItems: "center", gap: 15 },
+  greetingContainer: { marginTop: 10, marginBottom: 5 },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
@@ -327,14 +301,13 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.appBackground,
+    backgroundColor: "white",
     borderColor: colors.inputBorder,
     borderRadius: 12,
     height: 48,
     paddingHorizontal: 15,
     marginBottom: 5,
     borderWidth: 1,
-    elevation: 2,
   },
   searchInput: {
     flex: 1,
@@ -350,9 +323,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 5,
   },
-  segmentedControlContainer: {
-    flex: 1,
-  },
+  segmentedControlContainer: { flex: 1 },
   sortButton: {
     flexDirection: "row",
     backgroundColor: colors.buttonSecondaryBg,
@@ -370,15 +341,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textSecondary,
   },
-  listContentContainer: {
-    paddingHorizontal: 12,
-    paddingTop: 10,
-  },
-  loader: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  listContentContainer: { paddingHorizontal: 12, paddingTop: 10, flexGrow: 1 },
+  loader: { flex: 1, justifyContent: "center", alignItems: "center" },
   cardContainer: {
     flex: 1,
     margin: 8,
@@ -386,30 +350,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.inputBorder,
+    overflow: "hidden",
   },
   cardImageContainer: {
     width: "100%",
     height: 120,
-    borderTopLeftRadius: 11,
-    borderTopRightRadius: 11,
-    overflow: "hidden",
     backgroundColor: colors.placeholder,
-    justifyContent: "center",
-    alignItems: "center",
   },
-  cardImage: {
-    width: "100%",
-    height: "100%",
-  },
-  cardIconPlaceholder: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cardInfoContainer: {
-    padding: 10,
-  },
+  cardInfoContainer: { padding: 10, flex: 1, justifyContent: "space-between" },
   cardTitle: {
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
@@ -423,4 +371,14 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 4,
   },
+  emptyListText: {
+    textAlign: "center",
+    fontFamily: "Nunito_400Regular",
+    color: colors.textSecondary,
+    marginTop: 20,
+    fontStyle: "italic",
+  },
+  fallbackContainer: { justifyContent: "center", alignItems: "center" },
 });
+
+export default ShopScreen;

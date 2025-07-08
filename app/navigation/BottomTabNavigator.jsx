@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
-import { TouchableOpacity, View, Alert } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import HomeScreen from "../screens/Home/HomeScreen";
@@ -58,7 +58,6 @@ const ShopStack = () => {
 
 const BottomTabNavigator = () => {
   const [isMenuVisible, setMenuVisible] = useState(false);
-
   const navigation = useNavigation();
 
   const handleOpenMenu = () => setMenuVisible(true);
@@ -78,31 +77,32 @@ const BottomTabNavigator = () => {
     <View style={{ flex: 1, position: "relative" }}>
       <Tab.Navigator
         screenOptions={({ route }) => ({
+          unmountOnBlur: false,
+
           tabBarIcon: ({ focused, color, size }) => {
-            if (route.name === "Home") {
+            if (route.name === "Home")
               return <HomeIcon color={color} size={size} />;
-            } else if (route.name === "Shop") {
+            if (route.name === "Shop")
               return <ShopIcon color={color} size={size} />;
-            } else if (route.name === "Menu") {
+            if (route.name === "Menu")
               return <MenuIcon color={color} size={size} />;
-            } else if (route.name === "PawAI") {
+            if (route.name === "PawAI")
               return <PawAiIcon color={color} size={size} />;
-            } else if (route.name === "Profile") {
+            if (route.name === "Profile")
               return <ProfileIcon color={color} size={size} />;
-            }
             return null;
           },
           tabBarActiveTintColor: colors.accent,
           tabBarInactiveTintColor: colors.iconBrown,
           headerShown: false,
           tabBarStyle: {
-            paddingBottom: 0,
             height: 75,
-            borderTopWidth: 0,
+            paddingBottom: 5,
           },
           tabBarLabelStyle: {
             fontFamily: "Nunito_700Bold",
             fontSize: 14,
+            paddingTop: 0,
           },
         })}
       >
