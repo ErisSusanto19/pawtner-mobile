@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   logo: {
     width: 127,
     height: 36,
-    contentFit: "contain",
+    resizeMode: "contain",
   },
   topBarRight: {
     flexDirection: "row",

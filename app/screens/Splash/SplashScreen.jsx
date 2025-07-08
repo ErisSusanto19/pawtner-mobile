@@ -11,7 +11,7 @@ const SplashScreen = () => {
             <Image
                 source={require('../../../assets/pawtner-logo.png')}
                 style={styles.pawtnerLogoIcon}
-                contentFit="contain"
+                resizeMode="contain"
             />
         </View>
     );

@@ -46,7 +46,7 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         <Image
           source={require("../../../assets/pawtner-logo.png")}
           style={styles.logo}
-          contentFit="contain"
+          resizeMode="contain"
         />
 
         <Text style={styles.mainTitle}>Thank you for your order!</Text>

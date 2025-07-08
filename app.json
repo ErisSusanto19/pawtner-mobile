@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/pawtner-logo.png",
-      "contentFit": "contain",
+      "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
