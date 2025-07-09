@@ -26,9 +26,8 @@ import DynamicImage from "../../components/DynamicImage";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
-const NEARBY_RADIUS_KM = 20; // Define a radius for "nearby"
+const NEARBY_RADIUS_KM = 20;
 
-// Haversine formula to calculate distance between two lat/lon points
 const getDistance = (lat1, lon1, lat2, lon2) => {
   const R = 6371; // Radius of the Earth in km
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -40,7 +39,7 @@ const getDistance = (lat1, lon1, lat2, lon2) => {
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // Distance in km
+  return R * c;
 };
 
 const Carousel = React.memo(({ navigation, items, isLoading }) => {
