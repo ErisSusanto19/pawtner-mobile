@@ -6,47 +6,45 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-
-const initialBookingsDB = [
-  {
-    id: "1",
-    userId: "d9b7a428-9d48-4e8c-a128-2c49a1d417a5",
-    bookingNumber: "#987654321",
-    bookingDate: "July 20, 2024",
-    bookingTime: "10:00 AM",
-    status: "Confirmed",
-    pet: "Buddy",
-    clientAddress: "123 Maple Street, Anytown, CA 91234",
-    paymentMethod: "Credit Card ending in 1234",
-    service: {
-      name: "Full Grooming",
-      duration: "120 minutes",
-      price: 75.0,
-      icon: "cut-outline",
-    },
-    total: 75.0,
-  },
-];
+import { apiGetMyBookings } from "../services/api"; // Import the real API function
+import { mapDataToView } from "../utils/mappers";
 
 const BookingContext = createContext();
 
 export const BookingProvider = ({ children }) => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchBookingsForUser = useCallback((userId) => {
+  const fetchBookingsForUser = useCallback(async () => {
+    if (!user || !token) {
+      setBookings([]);
+      return;
+    }
     setIsLoading(true);
-    setTimeout(() => {
-      const userBookings = initialBookingsDB.filter((b) => b.userId === userId);
-      setBookings(userBookings);
+    try {
+      const fetchedBookingsPage = await apiGetMyBookings(token);
+      const enrichedBookings = (fetchedBookingsPage.content || []).map(
+        (booking) => ({
+          ...booking,
+          service: {
+            ...booking.service,
+            ...mapDataToView(booking.service),
+          },
+        })
+      );
+      setBookings(enrichedBookings);
+    } catch (error) {
+      console.error("Failed to fetch bookings:", error);
+      setBookings([]);
+    } finally {
       setIsLoading(false);
-    }, 500);
-  }, []);
+    }
+  }, [user, token]);
 
   useEffect(() => {
     if (user?.id) {
-      fetchBookingsForUser(user.id);
+      fetchBookingsForUser();
     } else {
       setBookings([]);
     }
@@ -54,20 +52,15 @@ export const BookingProvider = ({ children }) => {
 
   const addBooking = (bookingPayload) => {
     if (!user) return null;
-
-    const newBooking = {
-      ...bookingPayload,
-      id: Date.now().toString(),
-      userId: user.id,
-    };
-
-    initialBookingsDB.unshift(newBooking);
-    setBookings((currentBookings) => [newBooking, ...currentBookings]);
-    return newBooking;
+    // Optimistically add the new booking to the UI before a full refetch
+    setBookings((currentBookings) => [bookingPayload, ...currentBookings]);
+    return bookingPayload;
   };
 
   return (
-    <BookingContext.Provider value={{ bookings, addBooking, isLoading }}>
+    <BookingContext.Provider
+      value={{ bookings, addBooking, isLoading, fetchBookingsForUser }}
+    >
       {children}
     </BookingContext.Provider>
   );

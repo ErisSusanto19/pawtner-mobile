@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/components/modals/EmergencyCallModal.jsx
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   View,
@@ -20,116 +21,30 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { colors } from "../../constants/colors";
 import ActionModal from "./ActionModal";
+import { apiGetNearbyEmergencyBusinesses } from "../../services/api"; // Import the new API function
 
-const dummyContacts = [
-  {
-    id: "1",
-    type: "clinic",
-    name: "Klinik Hewan Anjelo",
-    detail: "Jl. Candi Panggung No.2",
-    phoneNumber: "081234567890",
-    isAvailable: true,
-    latitude: -7.9391,
-    longitude: 112.6108,
-  },
-  {
-    id: "2",
-    type: "vet",
-    name: "Dr. Anom, DVM",
-    detail: "Jl. Vinolia",
-    phoneNumber: "081234567891",
-    isAvailable: true,
-    latitude: -7.9425,
-    longitude: 112.6055,
-  },
-  {
-    id: "3",
-    type: "clinic",
-    name: "Satwa Sehat Pet Care",
-    detail: "Jl. Danau Bratan",
-    phoneNumber: "081234567892",
-    isAvailable: false,
-    latitude: -7.962,
-    longitude: 112.641,
-  },
-  {
-    id: "4",
-    type: "vet",
-    name: "Dr. Budi Santoso, DVM",
-    detail: "Jl. Soekarno Hatta",
-    phoneNumber: "081234567893",
-    isAvailable: true,
-    latitude: -7.9468,
-    longitude: 112.6152,
-  },
-  {
-    id: "5",
-    type: "helpline",
-    name: "24/7 Pet Helpline",
-    detail: "Call Center",
-    phoneNumber: "081234567894",
-    isAvailable: true,
-    latitude: -7.9348,
-    longitude: 112.6026,
-  },
-  {
-    id: "6",
-    type: "vet",
-    name: "Dr. Siti Aminah, DVM",
-    detail: "Jl. Bunga Coklat",
-    phoneNumber: "081234567895",
-    isAvailable: true,
-    latitude: -7.9485,
-    longitude: 112.618,
-  },
-  {
-    id: "7",
-    type: "clinic",
-    name: "Malang Pet Clinic",
-    detail: "Jl. Raya Tidar",
-    phoneNumber: "081234567896",
-    isAvailable: true,
-    latitude: -7.9811,
-    longitude: 112.6042,
-  },
-];
-
-const getDistance = (lat1, lon1, lat2, lon2) => {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
+// DUMMY CONTACTS REMOVED
 
 const getIconForType = (type) => {
   switch (type) {
-    case "clinic":
+    case "VETERINARY_CLINIC":
       return "storefront-outline";
-    case "vet":
+    case "HYBRID":
       return "medkit-outline";
-    case "helpline":
-      return "headset-outline";
     default:
       return "location-outline";
   }
 };
 
-const ContactItem = ({ name, detail, type, phoneNumber }) => {
+const ContactItem = ({ item }) => {
   const handleCallPress = () => {
-    Alert.alert(name, phoneNumber, [
+    Alert.alert(item.name, item.phoneNumber, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Call Now",
         onPress: async () => {
           try {
-            await Linking.openURL(`tel:${phoneNumber}`);
+            await Linking.openURL(`tel:${item.phoneNumber}`);
           } catch (error) {
             Alert.alert("Failed to make call.");
           }
@@ -142,14 +57,14 @@ const ContactItem = ({ name, detail, type, phoneNumber }) => {
     <View style={styles.itemContainer}>
       <View style={styles.itemIconContainer}>
         <Ionicons
-          name={getIconForType(type)}
+          name={getIconForType(item.type)}
           size={22}
           color={colors.textBrown}
         />
       </View>
       <View style={styles.infoContainer}>
-        <Text style={styles.itemName}>{name}</Text>
-        <Text style={styles.itemDetail}>{detail}</Text>
+        <Text style={styles.itemName}>{item.name}</Text>
+        <Text style={styles.itemDetail}>{item.detail}</Text>
       </View>
       <TouchableOpacity style={styles.callButton} onPress={handleCallPress}>
         <Text style={styles.callButtonText}>Call</Text>
@@ -160,7 +75,7 @@ const ContactItem = ({ name, detail, type, phoneNumber }) => {
 
 const EmergencyCallModal = ({ isVisible, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [location, setLocation] = useState(null);
+  const [contacts, setContacts] = useState([]); // State to hold API data
   const [isLoading, setIsLoading] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState(null);
   const [isPermissionModalVisible, setPermissionModalVisible] = useState(false);
@@ -185,20 +100,45 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     }
   }, [isVisible]);
 
-  const fetchLocation = async () => {
+  const fetchEmergencyContacts = async () => {
     setIsLoading(true);
     let { status } = await Location.requestForegroundPermissionsAsync();
     setPermissionStatus(status);
+
     if (status !== "granted") {
       setIsLoading(false);
       setPermissionModalVisible(true);
       return;
     }
-    const mockedLocation = {
-      coords: { latitude: -7.9348117, longitude: 112.6026875 },
-    };
-    setLocation(mockedLocation);
-    setIsLoading(false);
+
+    try {
+      const location = await Location.getCurrentPositionAsync({});
+      const { latitude, longitude } = location.coords;
+
+      const fetchedBusinesses = await apiGetNearbyEmergencyBusinesses(
+        latitude,
+        longitude
+      );
+
+      // Map API response to the format expected by ContactItem
+      const mappedContacts = fetchedBusinesses.map((biz) => ({
+        id: biz.businessId,
+        type: biz.businessType,
+        name: biz.businessName,
+        detail: biz.businessAddress,
+        phoneNumber: biz.emergencyPhone || biz.businessPhone,
+      }));
+      setContacts(mappedContacts);
+    } catch (error) {
+      console.error("Failed to fetch emergency contacts:", error);
+      Alert.alert(
+        "Error",
+        "Could not fetch nearby emergency contacts. Please try again later."
+      );
+      setContacts([]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCloseAllModals = () => {
@@ -206,27 +146,12 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     onClose();
   };
 
-  const nearbyContacts = useMemo(() => {
-    if (!location) return [];
-    return dummyContacts
-      .filter((c) => c.isAvailable)
-      .filter(
-        (c) =>
-          getDistance(
-            location.coords.latitude,
-            location.coords.longitude,
-            c.latitude,
-            c.longitude
-          ) <= 15
-      );
-  }, [location]);
-
   const filteredContacts = useMemo(() => {
-    if (!searchQuery) return nearbyContacts;
-    return nearbyContacts.filter((contact) =>
+    if (!searchQuery) return contacts;
+    return contacts.filter((contact) =>
       contact.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [searchQuery, nearbyContacts]);
+  }, [searchQuery, contacts]);
 
   const overlayStyle = { opacity: animation };
   const modalStyle = {
@@ -246,7 +171,7 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       <Modal
         transparent={true}
         visible={isVisible && !isPermissionModalVisible}
-        onShow={fetchLocation}
+        onShow={fetchEmergencyContacts}
         onRequestClose={onClose}
       >
         <KeyboardAvoidingView
@@ -290,7 +215,7 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
                   ) : (
                     <FlatList
                       data={filteredContacts}
-                      renderItem={({ item }) => <ContactItem {...item} />}
+                      renderItem={({ item }) => <ContactItem item={item} />}
                       keyExtractor={(item) => item.id}
                       showsVerticalScrollIndicator={false}
                       ListEmptyComponent={() => (

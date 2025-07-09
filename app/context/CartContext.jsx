@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/context/CartContext.jsx
 import React, {
   createContext,
   useState,
@@ -52,33 +53,22 @@ export const CartProvider = ({ children }) => {
     fetchCart();
   }, [token, fetchCart]);
 
-  // --- MODIFICATION: Accept the full product object ---
   const addToCart = async (product) => {
     if (!token) return;
     try {
-      // The API call uses only the IDs it needs
+      // The API returns the entire updated cart, which becomes our new state.
       const updatedCart = await apiAddToCart(
         product.id,
-        1,
+        1, // Default quantity to add
         product.businessId,
         token
       );
-
-      // Now, enrich the API response with the imageUrl for the UI
-      const itemsWithDetails = updatedCart.items.map((cartItem) => {
-        // Find the original product to get its image, or use a fallback
-        const originalProduct =
-          cartItem.productId === product.id ? product : {};
-        return {
-          ...cartItem,
-          checked: true,
-          // Add the imageUrl and icon for DynamicImage
-          imageUrl: originalProduct.imageUrl || null,
-          icon: originalProduct.icon || "cube-outline",
-        };
-      });
-
-      setCart({ ...updatedCart, items: itemsWithDetails });
+      // Ensure new items are also checked by default
+      const itemsWithChecked = updatedCart.items.map((item) => ({
+        ...item,
+        checked: true,
+      }));
+      setCart({ ...updatedCart, items: itemsWithChecked });
     } catch (error) {
       console.error("Failed to add to cart:", error);
       throw error;
@@ -91,41 +81,50 @@ export const CartProvider = ({ children }) => {
     const newQuantity = item.quantity + amount;
 
     if (newQuantity > 0) {
+      // API returns the updated cart, ensuring consistency
       const updatedCart = await apiUpdateCartItem(
         cartItemId,
         newQuantity,
         token
       );
-      // We need to re-fetch to get all image URLs correctly, or just update the one item
-      // For performance, let's just update the local state
-      const newItems = cart.items.map((i) =>
-        i.id === cartItemId
-          ? {
-              ...i,
-              quantity: newQuantity,
-              subTotal: i.productPrice * newQuantity,
-            }
-          : i
-      );
-      setCart((prev) => ({ ...prev, items: newItems }));
+      const itemsWithChecked = updatedCart.items.map((item) => ({
+        ...item,
+        checked: cart.items.find((i) => i.id === item.id)?.checked || true, // Preserve checked state
+      }));
+      setCart({ ...updatedCart, items: itemsWithChecked });
     } else {
+      // If quantity is 0 or less, delete the item
       await apiDeleteCartItem(cartItemId, token);
+      // Optimistically remove from local state before a full refetch
       setCart((prevCart) => ({
         ...prevCart,
         items: prevCart.items.filter((item) => item.id !== cartItemId),
       }));
+      // Optionally, you can call fetchCart() here for perfect consistency
     }
   };
 
   const handleDeleteAll = async () => {
     if (!token) return;
     try {
-      // The backend should handle clearing carts for multiple businesses
       await apiClearCart(token);
-      setCart(null);
+      setCart(null); // Clear local state
     } catch (error) {
       console.error("Failed to clear cart:", error);
     }
+  };
+
+  const removePurchasedItems = (purchasedItemIds) => {
+    setCart((prevCart) => {
+      if (!prevCart) return null;
+      const remainingItems = prevCart.items.filter(
+        (item) => !purchasedItemIds.includes(item.id)
+      );
+      if (remainingItems.length === 0) {
+        return null;
+      }
+      return { ...prevCart, items: remainingItems };
+    });
   };
 
   const toggleCheckbox = (itemId) => {
@@ -148,6 +147,7 @@ export const CartProvider = ({ children }) => {
     addToCart,
     adjustQuantity,
     handleDeleteAll,
+    removePurchasedItems, // Expose this function
     cartItemCount,
     isLoading,
     fetchCart,

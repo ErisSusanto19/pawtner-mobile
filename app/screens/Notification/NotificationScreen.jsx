@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/screens/Notification/NotificationScreen.jsx
 import React, { useState } from "react";
 import {
   SafeAreaView,
@@ -6,114 +7,106 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Alert,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import Icon from "react-native-vector-icons/Ionicons";
+import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
-import { useBookings } from "../../context/BookingContext";
-import { useOrders } from "../../context/OrderContext";
+import { useNotifications } from "../../context/NotificationContext";
 import AddReviewModal from "../../components/modals/AddReviewModal";
 import TopBar from "../../components/TopBar/TopBar";
+import { apiGetOrderById, apiGetBookingById } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
-const initialNotificationsData = [
-  {
-    id: 1,
-    type: "booking",
-    title: "Buddy's grooming session has been confirmed!",
-    links: ["See booking details"],
-    isRead: false,
-    targetId: "1",
-  },
-  {
-    id: 2,
-    type: "booking",
-    title: "Max's training session has been completed!",
-    links: ["See booking details", "Add review"],
-    isRead: false,
-    targetId: "1",
-  },
-  {
-    id: 3,
-    type: "order",
-    title: "Your order #123456789 from Joe&Co. Petshop is completed!",
-    links: ["See order details", "Add review"],
-    isRead: true,
-    targetId: "2",
-  },
-];
+const NotificationItem = ({ item, onMarkRead, onAddReview }) => {
+  const { title, body, data, isRead } = item;
+  const navigation = useNavigation();
 
-const NotificationItem = ({
-  item,
-  onPressItem,
-  onAddReview,
-  navigation,
-}) => {
-  const { title, links, isRead, targetId } = item;
-  const { bookings } = useBookings();
-  const { orders } = useOrders();
-
-  const handleLinkPress = (link) => {
-    onPressItem();
-    if (link.includes("booking details")) {
-      const booking = bookings.find((b) => b.id === targetId);
-      if (booking) {
-        navigation.navigate("BookingDetails", { bookingData: booking });
+  const handleItemPress = () => {
+    onMarkRead(item.id);
+    if (data && data.type && data.id) {
+      if (data.type === "ORDER_UPDATE" || data.type === "NEW_ORDER") {
+        navigation.navigate("OrderDetails", { orderData: { id: data.id } });
+      } else if (data.type === "BOOKING_UPDATE") {
+        navigation.navigate("BookingDetails", { bookingData: { id: data.id } });
       }
-    } else if (link.includes("order details")) {
-      const order = orders.find((o) => o.id === targetId);
-      if (order) {
-        navigation.navigate("OrderDetails", { orderData: order });
-      }
-    } else if (link.includes("review")) {
-      onAddReview(item);
     }
   };
 
   return (
     <TouchableOpacity
-      onPress={onPressItem}
+      onPress={handleItemPress}
       style={[styles.notificationCard, !isRead && styles.unreadCard]}
     >
       {!isRead && <View style={styles.unreadDot} />}
       <Text style={styles.notificationTitle}>{title}</Text>
+      <Text style={styles.notificationBody}>{body}</Text>
       <View style={styles.linkContainer}>
-        {links.map((link, index) => (
-          <TouchableOpacity key={index} onPress={() => handleLinkPress(link)}>
-            <Text style={styles.linkText}>{link}</Text>
-          </TouchableOpacity>
-        ))}
+        <TouchableOpacity onPress={handleItemPress}>
+          <Text style={styles.linkText}>View Details</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onAddReview(item)}>
+          <Text style={styles.linkText}>Add review</Text>
+        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
 };
 
-const NotificationsSetting = () => {
+const NotificationScreen = () => {
   const navigation = useNavigation();
-  const [notifications, setNotifications] = useState(initialNotificationsData);
-
+  const { token } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } =
+    useNotifications();
   const [isReviewModalVisible, setReviewModalVisible] = useState(false);
   const [selectedItemForReview, setSelectedItemForReview] = useState(null);
 
-  const { bookings } = useBookings();
-  const { orders } = useOrders();
-
-  const handleOpenReviewModal = (notificationItem) => {
-    let itemDetails;
-    if (notificationItem.type === "booking") {
-      itemDetails = bookings.find((b) => b.id === notificationItem.targetId);
-    } else {
-      itemDetails = orders.find((o) => o.id === notificationItem.targetId);
+  const handleOpenReviewModal = async (notificationItem) => {
+    if (!notificationItem.data || !notificationItem.data.id) {
+      Alert.alert("Error", "No details available for this notification.");
+      return;
     }
 
-    if (itemDetails) {
-        const modalData = {
-            id: itemDetails.id,
-            serviceName: itemDetails.service?.name || `Order #${itemDetails.orderNumber}`,
-            date: itemDetails.date || itemDetails.orderDate,
-            image: itemDetails.service?.image || null
+    try {
+      let itemDetails;
+      if (
+        notificationItem.data.type === "ORDER_UPDATE" ||
+        notificationItem.data.type === "NEW_ORDER"
+      ) {
+        const order = await apiGetOrderById(notificationItem.data.id, token);
+        itemDetails = {
+          id: order.id,
+          serviceName: `Order #${order.orderNumber}`,
+          date: new Date(order.createdAt).toLocaleDateString(),
+          image: null,
         };
-        setSelectedItemForReview(modalData);
+      } else if (notificationItem.data.type === "BOOKING_UPDATE") {
+        const booking = await apiGetBookingById(
+          notificationItem.data.id,
+          token
+        );
+        itemDetails = {
+          id: booking.id,
+          serviceName: booking.service.name,
+          date: new Date(booking.startTime).toLocaleDateString(),
+          image: booking.service.imageUrl
+            ? { uri: booking.service.imageUrl }
+            : null,
+        };
+      }
+
+      if (itemDetails) {
+        setSelectedItemForReview(itemDetails);
         setReviewModalVisible(true);
+      } else {
+        throw new Error("Could not find details for the selected item.");
+      }
+    } catch (error) {
+      console.error("Failed to fetch details for review:", error);
+      Alert.alert(
+        "Error",
+        "Could not load details for review. The item may have been removed."
+      );
     }
   };
 
@@ -127,20 +120,6 @@ const NotificationsSetting = () => {
     handleCloseReviewModal();
   };
 
-  const handleMarkAsRead = (id) => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notif) =>
-        notif.id === id ? { ...notif, isRead: true } : notif
-      )
-    );
-  };
-
-  const handleMarkAllAsRead = () => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notif) => ({ ...notif, isRead: true }))
-    );
-  };
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <TopBar
@@ -149,7 +128,7 @@ const NotificationsSetting = () => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Icon name="arrow-back" size={24} color="#495057" />
+            <Ionicons name="arrow-back" size={24} color="#495057" />
           </TouchableOpacity>
         }
         title="Notifications"
@@ -157,8 +136,15 @@ const NotificationsSetting = () => {
       />
 
       <View style={styles.markAllContainer}>
-        <TouchableOpacity onPress={handleMarkAllAsRead}>
-          <Text style={styles.markAllText}>Mark all as read</Text>
+        <TouchableOpacity onPress={markAllAsRead} disabled={unreadCount === 0}>
+          <Text
+            style={[
+              styles.markAllText,
+              unreadCount === 0 && styles.markAllTextDisabled,
+            ]}
+          >
+            Mark all as read
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -167,36 +153,42 @@ const NotificationsSetting = () => {
         renderItem={({ item }) => (
           <NotificationItem
             item={item}
-            onPressItem={() => handleMarkAsRead(item.id)}
+            onMarkRead={markAsRead}
             onAddReview={handleOpenReviewModal}
-            navigation={navigation}
           />
         )}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item, index) => item.id + index.toString()}
         contentContainerStyle={styles.container}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons
+              name="notifications-off-outline"
+              size={60}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.emptyText}>No notifications yet.</Text>
+            <Text style={styles.emptySubText}>
+              We'll let you know when something important happens.
+            </Text>
+          </View>
+        }
       />
 
       {selectedItemForReview && (
-          <AddReviewModal
-            visible={isReviewModalVisible}
-            onClose={handleCloseReviewModal}
-            onSubmit={handleSubmitReview}
-            orderDetails={selectedItemForReview}
-          />
+        <AddReviewModal
+          visible={isReviewModalVisible}
+          onClose={handleCloseReviewModal}
+          onSubmit={handleSubmitReview}
+          orderDetails={selectedItemForReview}
+        />
       )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
-  container: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.appBackground },
+  container: { paddingHorizontal: 20, paddingBottom: 20, flexGrow: 1 },
   backButton: {
     width: 40,
     height: 40,
@@ -217,16 +209,16 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     textDecorationLine: "underline",
   },
+  markAllTextDisabled: {
+    color: colors.textSecondary,
+    textDecorationLine: "none",
+    opacity: 0.6,
+  },
   notificationCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 20,
     marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
     borderWidth: 1,
     borderColor: "transparent",
   },
@@ -247,15 +239,24 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.textPrimary,
     fontFamily: "Besley_600SemiBold",
-    marginBottom: 10,
-    lineHeight: 26,
+    marginBottom: 4,
+  },
+  notificationBody: {
+    fontSize: 15,
+    color: colors.textPrimary,
+    fontFamily: "Nunito_400Regular",
+    lineHeight: 22,
     paddingRight: 15,
+    marginBottom: 10,
   },
   linkContainer: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
     marginTop: 5,
+    borderTopWidth: 1,
+    borderTopColor: colors.buttonSecondaryBg,
+    paddingTop: 10,
   },
   linkText: {
     fontSize: 16,
@@ -265,6 +266,26 @@ const styles = StyleSheet.create({
     marginRight: 20,
     lineHeight: 24,
   },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 80,
+    paddingHorizontal: 20,
+  },
+  emptyText: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 20,
+    color: colors.textPrimary,
+    marginTop: 16,
+  },
+  emptySubText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+    color: colors.textSecondary,
+    marginTop: 4,
+    textAlign: "center",
+  },
 });
 
-export default NotificationsSetting;
+export default NotificationScreen;

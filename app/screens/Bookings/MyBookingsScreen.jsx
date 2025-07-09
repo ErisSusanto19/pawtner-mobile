@@ -1,4 +1,5 @@
-import React from "react";
+// pawtner-mobile-develop/app/screens/Bookings/MyBookingsScreen.jsx
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -7,39 +8,107 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
-import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
+import TopBar from "../../components/TopBar/TopBar";
+import DynamicImage from "../../components/DynamicImage"; // Import DynamicImage
+
+const formatBookingStatus = (status) => {
+  switch (status?.toUpperCase()) {
+    case "REQUESTED":
+      return "Requested";
+    case "AWAITING_PAYMENT":
+      return "Awaiting Payment";
+    case "CONFIRMED":
+      return "Confirmed";
+    case "COMPLETED":
+      return "Completed";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return status || "Unknown";
+  }
+};
+
+const getStatusColor = (status) => {
+  switch (status?.toUpperCase()) {
+    case "COMPLETED":
+      return colors.alertPositive;
+    case "CANCELLED":
+      return colors.alertNegative;
+    case "CONFIRMED":
+      return colors.accent;
+    case "AWAITING_PAYMENT":
+    case "REQUESTED":
+      return colors.cream;
+    default:
+      return colors.placeholder;
+  }
+};
 
 const BookingCard = ({ booking, onPress }) => (
-  <View style={styles.cardContainer}>
-    <View style={styles.cardIconContainer}>
-      <Ionicons
-        name={booking.service.icon || "calendar-outline"}
-        size={32}
-        color={colors.iconBrown}
+  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
+    <View style={styles.cardHeader}>
+      <DynamicImage
+        imageUrl={booking.service.imageUrl}
+        fallbackIcon={booking.service.icon}
+        style={styles.serviceImage}
+        placeholderColor={booking.service.bgColor}
+        iconSize={32}
       />
+      <View style={styles.headerTextContainer}>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {booking.service.name}
+        </Text>
+        <Text style={styles.cardSubtitle}>For {booking.pet}</Text>
+      </View>
     </View>
-    <View style={styles.cardInfo}>
-      <Text style={styles.cardTitle}>{booking.pet}</Text>
-      <Text style={styles.cardSubtitle}>{booking.service.name}</Text>
-      <Text style={styles.cardDetail}>Status: {booking.status}</Text>
-      <Text style={styles.cardDetail}>Total: ${booking.total.toFixed(2)}</Text>
-      <Text style={styles.cardDetail}>Service date: {booking.bookingDate}</Text>
+    <View style={styles.divider} />
+    <View style={styles.cardBody}>
+      <Text style={styles.cardDetailText}>
+        Date: {booking.bookingDate} at {booking.bookingTime}
+      </Text>
+      <View style={styles.statusRow}>
+        <Text style={styles.cardDetailText}>Status:</Text>
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: getStatusColor(booking.status) },
+          ]}
+        >
+          <Text style={styles.statusText}>
+            {formatBookingStatus(booking.status)}
+          </Text>
+        </View>
+      </View>
     </View>
-    <TouchableOpacity style={styles.detailsButton} onPress={onPress}>
-      <Text style={styles.detailsButtonText}>Details</Text>
-    </TouchableOpacity>
-  </View>
+  </TouchableOpacity>
 );
 
 const MyBookingsScreen = ({ navigation }) => {
-  const { bookings, isLoading } = useBookings();
+  const { bookings, isLoading, fetchBookingsForUser } = useBookings();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (fetchBookingsForUser) {
+        fetchBookingsForUser();
+      }
+    }, [fetchBookingsForUser])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchBookingsForUser();
+    setIsRefreshing(false);
+  }, [fetchBookingsForUser]);
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading && !isRefreshing) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.accent} />
@@ -49,7 +118,7 @@ const MyBookingsScreen = ({ navigation }) => {
     return (
       <FlatList
         data={bookings}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <BookingCard
             booking={item}
@@ -61,8 +130,24 @@ const MyBookingsScreen = ({ navigation }) => {
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
+            <Ionicons
+              name="calendar-outline"
+              size={80}
+              color={colors.placeholder}
+            />
             <Text style={styles.emptyText}>You have no bookings yet.</Text>
+            <Text style={styles.emptySubText}>
+              Book a service for your pet to see it here.
+            </Text>
           </View>
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
         }
       />
     );
@@ -98,27 +183,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  listContainer: { paddingHorizontal: 20, paddingTop: 10, flexGrow: 1 },
+  listContainer: { padding: 20, paddingTop: 10, flexGrow: 1 },
   cardContainer: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 15,
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 16,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  cardIconContainer: {
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+  },
+  serviceImage: {
     width: 60,
     height: 60,
-    borderRadius: 8,
-    backgroundColor: colors.emergencyBackground,
-    marginRight: 15,
-    justifyContent: "center",
-    alignItems: "center",
+    borderRadius: 12,
+    marginRight: 16,
+    backgroundColor: colors.placeholder,
   },
-  cardInfo: { flex: 1 },
+  headerTextContainer: {
+    flex: 1,
+  },
   cardTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 18,
@@ -128,35 +215,56 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
     color: colors.textSecondary,
-    marginBottom: 4,
+    marginTop: 2,
   },
-  cardDetail: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
+  divider: {
+    height: 1,
+    backgroundColor: colors.buttonSecondaryBg,
+    marginHorizontal: 16,
   },
-  detailsButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    alignSelf: "center",
+  cardBody: {
+    padding: 16,
   },
-  detailsButtonText: {
-    color: colors.buttonPrimaryText,
+  cardDetailText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 15,
+    color: colors.textPrimary,
+    marginBottom: 8,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  statusText: {
     fontFamily: "Nunito_700Bold",
-    fontSize: 14,
+    fontSize: 12,
+    color: colors.textBrown,
   },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 30,
   },
   emptyText: {
-    fontSize: 18,
-    color: colors.textBrown,
-    fontFamily: "Nunito_600SemiBold",
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 22,
+    color: colors.textPrimary,
+    marginTop: 16,
+    textAlign: "center",
+  },
+  emptySubText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 16,
+    color: colors.textSecondary,
+    textAlign: "center",
+    marginTop: 8,
   },
 });
 

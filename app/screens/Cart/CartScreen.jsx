@@ -1,4 +1,5 @@
-import React, { useMemo, useCallback, useState } from "react";
+// pawtner-mobile-develop/app/screens/Cart/CartScreen.jsx
+import React, { useMemo, useCallback, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -17,8 +18,9 @@ import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 import DynamicImage from "../../components/DynamicImage";
-import { apiGetProductById } from "../../services/api"; // Import the new API function
-import { mapDataToView } from "../../utils/mappers"; // We need the mapper
+import ActionModal from "../../components/modals/ActionModal"; // Import ActionModal
+import { apiGetProductById } from "../../services/api";
+import { mapDataToView } from "../../utils/mappers";
 
 const ShopHeader = ({ businessName }) => {
   return <Text style={styles.shopName}>{businessName || "Unknown Shop"}</Text>;
@@ -29,24 +31,86 @@ const CartScreen = ({ navigation }) => {
     cart,
     adjustQuantity,
     toggleCheckbox,
-    handleDeleteAll,
+    handleDeleteAll: clearCart,
     isLoading,
     fetchCart,
   } = useCart();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [enrichedItemsMap, setEnrichedItemsMap] = useState(new Map());
 
-  const cartItems = cart?.items || [];
+  // --- MODAL STATE ---
+  const [modalConfig, setModalConfig] = useState({
+    isVisible: false,
+    title: "",
+    message: "",
+    buttons: [],
+  });
+
+  const rawCartItems = cart?.items || [];
+  const productIdsKey = useMemo(() => {
+    return rawCartItems
+      .map((item) => item.productId)
+      .sort()
+      .join(",");
+  }, [rawCartItems]);
+
+  useEffect(() => {
+    const enrichItems = async () => {
+      if (!productIdsKey) {
+        setEnrichedItemsMap(new Map());
+        return;
+      }
+
+      const detailsToFetch = rawCartItems.filter(
+        (item) => !enrichedItemsMap.has(item.productId)
+      );
+      if (detailsToFetch.length === 0) return;
+
+      const promises = detailsToFetch.map((item) =>
+        apiGetProductById(item.productId).catch((e) => {
+          console.error(
+            `Failed to fetch details for product ${item.productId}`,
+            e
+          );
+          return null;
+        })
+      );
+
+      const results = await Promise.all(promises);
+      const newDetails = new Map(enrichedItemsMap);
+
+      results.forEach((productData) => {
+        if (productData) {
+          const mappedData = mapDataToView(productData);
+          newDetails.set(mappedData.id, mappedData);
+        }
+      });
+      setEnrichedItemsMap(newDetails);
+    };
+
+    enrichItems();
+  }, [productIdsKey]);
 
   const groupedCart = useMemo(() => {
-    if (!cart || !cart.items || cart.items.length === 0) return [];
+    if (!cart || rawCartItems.length === 0) return [];
+
+    const enrichedCartItems = rawCartItems.map((item) => {
+      const details = enrichedItemsMap.get(item.productId);
+      return {
+        ...item,
+        imageUrl: details?.imageUrl || null,
+        icon: details?.icon || "cube-outline",
+      };
+    });
+
     return [
       {
         title: cart.businessName,
         businessId: cart.businessId,
-        data: cart.items,
+        data: enrichedCartItems,
       },
     ];
-  }, [cart]);
+  }, [cart, rawCartItems, enrichedItemsMap]);
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -54,8 +118,8 @@ const CartScreen = ({ navigation }) => {
     setIsRefreshing(false);
   }, [fetchCart]);
 
-  const handleCheckoutForShop = (section) => {
-    const checkedItems = section.data.filter((item) => item.checked);
+  const handleCheckoutForShop = () => {
+    const checkedItems = rawCartItems.filter((item) => item.checked);
     if (checkedItems.length === 0) {
       Alert.alert("Please select items to checkout.");
       return;
@@ -72,24 +136,66 @@ const CartScreen = ({ navigation }) => {
     });
   };
 
-  const handleNavigateToDetail = useCallback(
-    async (cartItem) => {
-      try {
-        // Fetch the full product details using its ID
-        const fullProductData = await apiGetProductById(cartItem.productId);
-        // Map the data to ensure it has UI props like icon, color, etc.
-        const productForNav = mapDataToView(fullProductData);
-        navigation.navigate("ProductDetailScreen", { product: productForNav });
-      } catch (error) {
-        Alert.alert(
-          "Error",
-          "Could not load product details. Please try again later."
-        );
-        console.error("Failed to fetch product details:", error);
-      }
-    },
-    [navigation]
-  );
+  const handleNavigateToDetail = (item) => {
+    const productForNav = enrichedItemsMap.get(item.productId);
+    if (productForNav) {
+      navigation.navigate("ProductDetailScreen", { product: productForNav });
+    } else {
+      Alert.alert("Loading details...", "Please wait a moment and try again.");
+    }
+  };
+
+  const handleDeleteAll = () => {
+    setModalConfig({
+      isVisible: true,
+      title: "Clear Cart",
+      message: "Are you sure you want to remove all items from your cart?",
+      buttons: [
+        {
+          text: "Cancel",
+          style: "secondary",
+          onPress: () => setModalConfig({ isVisible: false }),
+        },
+        {
+          text: "Clear All",
+          style: "primary",
+          color: colors.alertNegative,
+          onPress: () => {
+            clearCart();
+            setModalConfig({ isVisible: false });
+          },
+        },
+      ],
+    });
+  };
+
+  const handleQuantityDecrease = (item) => {
+    if (item.quantity > 1) {
+      adjustQuantity(item.id, -1);
+    } else {
+      setModalConfig({
+        isVisible: true,
+        title: "Remove Item",
+        message: `Are you sure you want to remove ${item.productName} from your cart?`,
+        buttons: [
+          {
+            text: "Cancel",
+            style: "secondary",
+            onPress: () => setModalConfig({ isVisible: false }),
+          },
+          {
+            text: "Remove",
+            style: "primary",
+            color: colors.alertNegative,
+            onPress: () => {
+              adjustQuantity(item.id, -1);
+              setModalConfig({ isVisible: false });
+            },
+          },
+        ],
+      });
+    }
+  };
 
   const CartItem = ({ item }) => (
     <TouchableOpacity
@@ -100,7 +206,7 @@ const CartScreen = ({ navigation }) => {
       <TouchableOpacity
         style={[styles.checkbox, item.checked && styles.checkedCheckbox]}
         onPress={(e) => {
-          e.stopPropagation(); // Prevent navigation when only tapping the checkbox
+          e.stopPropagation();
           toggleCheckbox(item.id);
         }}
       >
@@ -128,7 +234,7 @@ const CartScreen = ({ navigation }) => {
           ]}
           onPress={(e) => {
             e.stopPropagation();
-            adjustQuantity(item.id, -1);
+            handleQuantityDecrease(item);
           }}
         >
           <Ionicons name="remove" size={16} color={colors.textPrimary} />
@@ -154,7 +260,12 @@ const CartScreen = ({ navigation }) => {
     <ScrollView
       contentContainerStyle={styles.emptyContainer}
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={onRefresh}
+          colors={[colors.accent]}
+          tintColor={colors.accent}
+        />
       }
     >
       <Ionicons name="cart-outline" size={80} color={colors.textSecondary} />
@@ -212,7 +323,7 @@ const CartScreen = ({ navigation }) => {
         }
         centerComponent={<Text style={headerTitleStyle}>Cart</Text>}
         rightComponent={
-          cartItems.length > 0 ? (
+          rawCartItems.length > 0 ? (
             <TouchableOpacity onPress={handleDeleteAll}>
               <Ionicons
                 name="trash-outline"
@@ -225,10 +336,10 @@ const CartScreen = ({ navigation }) => {
           )
         }
       />
-      {cartItems.length > 0 ? (
+      {rawCartItems.length > 0 ? (
         <SectionList
           sections={groupedCart}
-          keyExtractor={(item, index) => item.id + index}
+          keyExtractor={(item, index) => item.id.toString() + index}
           renderItem={({ item }) => <CartItem item={item} />}
           renderSectionHeader={({ section }) => (
             <ShopHeader businessName={section.title} />
@@ -252,7 +363,7 @@ const CartScreen = ({ navigation }) => {
                     isSectionCheckoutDisabled && styles.disabledCheckoutButton,
                   ]}
                   disabled={isSectionCheckoutDisabled}
-                  onPress={() => handleCheckoutForShop(section)}
+                  onPress={handleCheckoutForShop}
                 >
                   <Text style={styles.checkoutButtonText}>Checkout</Text>
                 </TouchableOpacity>
@@ -272,6 +383,13 @@ const CartScreen = ({ navigation }) => {
       ) : (
         <EmptyCartView />
       )}
+      <ActionModal
+        isVisible={modalConfig.isVisible}
+        onClose={() => setModalConfig({ ...modalConfig, isVisible: false })}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        buttons={modalConfig.buttons}
+      />
     </SafeAreaView>
   );
 };
@@ -301,11 +419,8 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   checkbox: {
     width: 24,
@@ -323,6 +438,7 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 8,
     marginRight: 12,
+    backgroundColor: colors.placeholder,
   },
   itemInfo: {
     flex: 1,

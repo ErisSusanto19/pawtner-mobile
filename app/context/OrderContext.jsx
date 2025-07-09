@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/context/OrderContext.jsx
 import React, {
   createContext,
   useState,
@@ -6,70 +7,53 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-
-const initialOrdersDB = [
-  {
-    id: "2",
-    userId: "d9b7a428-9d48-4e8c-a128-2c49a1d417a5",
-    orderNumber: "#987654321",
-    orderDate: "July 15, 2024",
-    status: "Completed",
-    shippingAddress: "789 Pine Street, Someplace, CA 90210",
-    paymentMethod: "Credit Card ending in 5678",
-    items: [
-      {
-        id: 3,
-        name: "Bird Seed",
-        quantity: 1,
-        price: 12.99,
-        icon: "leaf-outline",
-      },
-    ],
-    total: 12.99,
-    itemCount: 1,
-  },
-];
+import { apiGetMyOrders } from "../services/api"; // Correctly import the API function
 
 const OrderContext = createContext();
 
 export const OrderProvider = ({ children }) => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchOrdersForUser = useCallback((userId) => {
+  const fetchOrdersForUser = useCallback(async () => {
+    if (!user || !token) {
+      setOrders([]);
+      return;
+    }
     setIsLoading(true);
-    setTimeout(() => {
-      const userOrders = initialOrdersDB.filter((o) => o.userId === userId);
-      setOrders(userOrders);
+    try {
+      // --- THIS IS NOW A LIVE API CALL ---
+      const fetchedOrdersPage = await apiGetMyOrders(token);
+      setOrders(fetchedOrdersPage.content || []);
+    } catch (error) {
+      console.error("Failed to fetch orders:", error);
+      setOrders([]);
+    } finally {
       setIsLoading(false);
-    }, 500);
-  }, []);
+    }
+  }, [user, token]);
 
   useEffect(() => {
-    if (user?.id) {
-      fetchOrdersForUser(user.id);
+    if (user?.id && token) {
+      fetchOrdersForUser();
     } else {
       setOrders([]);
     }
-  }, [user, fetchOrdersForUser]);
+  }, [user, token, fetchOrdersForUser]);
 
   const addOrder = (orderPayload) => {
+    // This function is for optimistic UI updates after checkout, if needed.
+    // The source of truth will be the next fetch.
     if (!user) return null;
-
-    const newOrder = {
-      ...orderPayload,
-      id: Date.now().toString(),
-      userId: user.id,
-    };
-
-    initialOrdersDB.push(newOrder);
-    setOrders((currentOrders) => [newOrder, ...currentOrders]);
-    return newOrder;
+    setOrders((currentOrders) => [orderPayload, ...currentOrders]);
+    return orderPayload;
   };
 
   return (
-    <OrderContext.Provider value={{ orders, addOrder, isLoading }}>
+    <OrderContext.Provider
+      value={{ orders, addOrder, isLoading, fetchOrdersForUser }}
+    >
       {children}
     </OrderContext.Provider>
   );

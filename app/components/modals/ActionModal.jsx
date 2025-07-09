@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/components/modals/ActionModal.jsx
 import React, { useEffect, useRef } from "react";
 import {
   View,
@@ -12,32 +13,22 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 
-const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
+const ActionModal = ({ isVisible, onClose, title, message, buttons = [] }) => {
+  const slideAnim = useRef(new Animated.Value(300)).current;
 
   useEffect(() => {
     if (isVisible) {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 60,
-        friction: 7,
-        useNativeDriver: true,
-      }).start();
-      Animated.timing(opacityAnim, {
-        toValue: 1,
-        duration: 200,
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }).start();
     } else {
-      Animated.timing(scaleAnim, {
-        toValue: 0.9,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
-      Animated.timing(opacityAnim, {
-        toValue: 0,
-        duration: 200,
+      Animated.timing(slideAnim, {
+        toValue: 300,
+        duration: 250,
+        easing: Easing.in(Easing.ease),
         useNativeDriver: true,
       }).start();
     }
@@ -45,15 +36,17 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
 
   return (
     <Modal
-      animationType="none" // We handle animation manually
+      animationType="fade"
       transparent={true}
       visible={isVisible}
       onRequestClose={onClose}
     >
-      <Animated.View style={[styles.overlay, { opacity: opacityAnim }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable style={styles.overlay} onPress={onClose}>
         <Animated.View
-          style={[styles.modalContainer, { transform: [{ scale: scaleAnim }] }]}
+          style={[
+            styles.modalContainer,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
         >
           <Pressable>
             <Text style={styles.title}>{title}</Text>
@@ -86,7 +79,11 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
                     <Ionicons
                       name={button.icon}
                       size={18}
-                      color={colors.textPrimary}
+                      color={
+                        button.style === "primary"
+                          ? colors.buttonPrimaryText
+                          : colors.buttonSecondaryText
+                      }
                       style={{ marginLeft: 5 }}
                     />
                   )}
@@ -95,7 +92,7 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
             </View>
           </Pressable>
         </Animated.View>
-      </Animated.View>
+      </Pressable>
     </Modal>
   );
 };
@@ -103,19 +100,17 @@ const ActionModal = ({ isVisible, onClose, title, message, buttons }) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(248, 249, 250, 0.9)",
-    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "flex-end",
     alignItems: "center",
-    paddingHorizontal: 20,
   },
   modalContainer: {
     width: "100%",
     backgroundColor: colors.appBackground,
-    borderRadius: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 24,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
+    paddingBottom: 40,
   },
   title: {
     fontFamily: "Besley_700Bold",
@@ -135,7 +130,7 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    width: "100%",
+    gap: 10,
   },
   button: {
     flex: 1,
@@ -143,21 +138,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 14,
-    borderRadius: 8,
-    marginHorizontal: 8,
+    borderRadius: 12,
   },
   secondaryButton: {
     backgroundColor: colors.buttonSecondaryBg,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   buttonText: {
     fontSize: 16,
-    fontFamily: "Nunito_600SemiBold",
+    fontFamily: "Nunito_700Bold",
   },
   primaryButtonText: {
     color: colors.buttonPrimaryText,
   },
   secondaryButtonText: {
-    color: colors.buttonSecondaryText,
+    color: colors.textPrimary,
   },
 });
 

@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/screens/Checkout/CheckoutScreen.jsx
 import React, { useState } from "react";
 import {
   View,
@@ -16,16 +17,7 @@ import { formatRupiah } from "../../utils/formatters";
 import { apiCheckoutOrder } from "../../services/api";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
-
-const colors = {
-  background: "#F8F9FA",
-  textPrimary: "#495057",
-  textSecondary: "#6F4E37",
-  textMuted: "#ADB5BD",
-  accent: "#E98074",
-  cardBg: "#E0E6EB",
-  iconGray: "#5A4239",
-};
+import { colors } from "../../constants/colors"; // Import main colors
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
@@ -63,7 +55,7 @@ const CheckoutScreen = ({ route, navigation }) => {
     }
   };
 
-  const handlePaymentResult = ({ status }) => {
+  const handlePaymentResult = ({ status, orderId }) => {
     setPaymentModalVisible(false);
     if (status === "settlement" || status === "capture") {
       const purchasedItemIds = items.map((item) => item.id);
@@ -92,7 +84,7 @@ const CheckoutScreen = ({ route, navigation }) => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.iconGray} />
+            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
         centerComponent={<Text style={headerTitleStyle}>Checkout</Text>}
@@ -105,16 +97,13 @@ const CheckoutScreen = ({ route, navigation }) => {
             {items.map((item) => (
               <View key={item.id} style={styles.orderItem}>
                 <View>
-                  <Text style={styles.itemName}>
-                    {item.name}
-                    {item.size && ` - ${item.size}`}
-                  </Text>
+                  <Text style={styles.itemName}>{item.productName}</Text>
                   <Text style={styles.itemQuantity}>
                     Quantity: {item.quantity}
                   </Text>
                 </View>
                 <Text style={styles.itemPrice}>
-                  {formatRupiah(item.price * item.quantity)}
+                  {formatRupiah(item.productPrice * item.quantity)}
                 </Text>
               </View>
             ))}
@@ -182,9 +171,9 @@ const CheckoutScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   backButton: {
-    backgroundColor: "#EDEDED",
+    backgroundColor: colors.buttonSecondaryBg,
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -213,7 +202,7 @@ const styles = StyleSheet.create({
   itemQuantity: {
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
-    color: colors.textMuted,
+    color: colors.textPrimary,
   },
   itemPrice: {
     fontFamily: "Nunito_700Bold",
@@ -221,13 +210,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   card: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: "white",
     borderRadius: 15,
     padding: 20,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: 30,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   addressDetails: { flex: 1 },
   addressLine: {
@@ -239,13 +230,13 @@ const styles = StyleSheet.create({
   changeLink: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
-    color: colors.textPrimary,
+    color: colors.accent,
     textDecorationLine: "underline",
     marginTop: 8,
   },
   editButton: { marginLeft: 10 },
   totalsContainer: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: colors.buttonSecondaryBg,
     borderRadius: 15,
     padding: 20,
   },
@@ -294,7 +285,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "white",
   },
-  disabledButton: { backgroundColor: "#C8CDD0" },
+  disabledButton: { backgroundColor: colors.buttonSecondaryBg },
 });
 
 export default CheckoutScreen;

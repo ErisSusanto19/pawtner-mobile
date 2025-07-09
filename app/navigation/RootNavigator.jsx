@@ -1,7 +1,10 @@
-import React from "react";
+// pawtner-mobile-develop/app/navigation/RootNavigator.jsx
+import React, { useEffect, useRef, useCallback } from "react";
 import { View, ActivityIndicator, StyleSheet, Text } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import * as Notifications from "expo-notifications";
 import { useAuth } from "../context/AuthContext";
-import { useUserLocation } from "../context/LocationContext"; // Import the hook
+import { useUserLocation } from "../context/LocationContext";
 import AppNavigator from "./AppNavigator";
 import AuthNavigator from "./AuthNavigator";
 import SplashScreen from "../screens/Splash/SplashScreen";
@@ -16,6 +19,55 @@ const RootNavigator = () => {
     checkAndRequestPermission,
   } = useUserLocation();
 
+  // --- NOTIFICATION TAP HANDLER ---
+  const navigation = useNavigation();
+  const responseListener = useRef();
+
+  useEffect(() => {
+    // This listener handles the action when a user taps a notification
+    responseListener.current =
+      Notifications.addNotificationResponseReceivedListener((response) => {
+        const data = response.notification.request.content.data;
+        console.log(
+          "[RootNavigator] Notification tapped, handling navigation:",
+          data
+        );
+
+        if (!data || !data.type || !data.id) {
+          console.warn(
+            "[RootNavigator] Tapped notification without valid data for deep linking."
+          );
+          return;
+        }
+
+        // Navigate to the correct screen based on the notification data
+        if (data.type === "ORDER_UPDATE" || data.type === "NEW_ORDER") {
+          navigation.navigate("MyOrders");
+          setTimeout(
+            () =>
+              navigation.navigate("OrderDetails", {
+                orderData: { id: data.id },
+              }),
+            100
+          );
+        } else if (data.type === "BOOKING_UPDATE") {
+          navigation.navigate("MyBookings");
+          setTimeout(
+            () =>
+              navigation.navigate("BookingDetails", {
+                bookingData: { id: data.id },
+              }),
+            100
+          );
+        }
+      });
+
+    return () => {
+      if (responseListener.current) responseListener.current.remove();
+    };
+  }, [navigation]);
+  // --- END NOTIFICATION HANDLER ---
+
   if (isAuthLoading) {
     return <SplashScreen />;
   }
@@ -24,7 +76,6 @@ const RootNavigator = () => {
     return <AuthNavigator />;
   }
 
-  // --- Logged-in User Flow ---
   if (isLocationLoading) {
     return (
       <View style={styles.loadingContainer}>
@@ -42,7 +93,6 @@ const RootNavigator = () => {
     return <AppNavigator />;
   }
 
-  // Fallback view in case status is something unexpected
   return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={colors.accent} />

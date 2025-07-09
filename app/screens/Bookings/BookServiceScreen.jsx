@@ -40,14 +40,21 @@ const SelectionButton = ({ label, value, onPress, placeholder }) => (
 const generateTimeSlots = (date, operatingHours, serviceDuration = 60) => {
   if (!date || !operatingHours) return [];
   const dayOfWeek = date.toLocaleDateString("en-US", { weekday: "long" });
-  const dayHours = operatingHours.find((h) => h.day === dayOfWeek);
-  if (!dayHours || !dayHours.open) return [];
 
-  const [openHour, openMinute] = dayHours.open.split(":").map(Number);
-  const [closeHour, closeMinute] = dayHours.close.split(":").map(Number);
+  // Find the operation hours for the selected day
+  const dayKey = dayOfWeek.toLowerCase();
+  const dayHoursString = operatingHours[dayKey];
+
+  if (!dayHoursString || dayHoursString.toLowerCase() === "closed") return [];
+
+  const [openStr, closeStr] = dayHoursString.split("-");
+  const [openHour, openMinute] = openStr.split(":").map(Number);
+  const [closeHour, closeMinute] = closeStr.split(":").map(Number);
+
   const slots = [];
   let currentTime = new Date(date);
   currentTime.setHours(openHour, openMinute, 0, 0);
+
   const closeTime = new Date(date);
   closeTime.setHours(closeHour, closeMinute, 0, 0);
 
@@ -62,7 +69,8 @@ const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
   const { user, token } = useAuth();
   const { pets, isLoading: isLoadingPets } = usePets();
-  const userLocation = useUserLocation();
+  const { location: userLocation, isLoading: isLocationLoading } =
+    useUserLocation();
 
   const [selectedPet, setSelectedPet] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -99,8 +107,12 @@ const BookServiceScreen = ({ route, navigation }) => {
   }, []);
 
   const timeSlots = useMemo(() => {
-    return generateTimeSlots(tempDate, service.business?.operatingHours);
-  }, [tempDate, service.business?.operatingHours]);
+    return generateTimeSlots(
+      tempDate,
+      service.business?.operationHours,
+      service.duration
+    );
+  }, [tempDate, service.business?.operationHours, service.duration]);
 
   useEffect(() => {
     if (isDateTimeModalVisible) {
@@ -142,8 +154,15 @@ const BookServiceScreen = ({ route, navigation }) => {
       );
       return;
     }
-    if (!userLocation) {
-      Alert.alert("Location Error", "Could not get your location.");
+    if (!userLocation && !isLocationLoading) {
+      Alert.alert(
+        "Location Error",
+        "Could not get your location. Please ensure location services are enabled and try again."
+      );
+      return;
+    }
+    if (isLocationLoading) {
+      Alert.alert("Please Wait", "Getting your location...");
       return;
     }
 
@@ -152,10 +171,13 @@ const BookServiceScreen = ({ route, navigation }) => {
       petId: selectedPet.id,
       serviceId: service.id,
       startTime: selectedTime.toISOString(),
-      endTime: new Date(selectedTime.getTime() + 60 * 60 * 1000).toISOString(),
+      endTime: new Date(
+        selectedTime.getTime() + (service.duration || 60) * 60 * 1000
+      ).toISOString(),
       latitude: userLocation.coords.latitude,
       longitude: userLocation.coords.longitude,
     };
+
     try {
       const bookingResponse = await apiCheckoutBooking(bookingPayload, token);
       if (bookingResponse?.snapToken) {
@@ -165,10 +187,16 @@ const BookServiceScreen = ({ route, navigation }) => {
         );
         setPaymentModalVisible(true);
       } else {
-        Alert.alert("Booking Error", "Could not initiate payment.");
+        Alert.alert(
+          "Booking Error",
+          "Could not initiate payment. The service may be at full capacity for the selected time."
+        );
       }
     } catch (error) {
-      Alert.alert("Booking Failed", error.message || "Something went wrong.");
+      Alert.alert(
+        "Booking Failed",
+        error.message || "An unexpected error occurred. Please try again."
+      );
     } finally {
       setIsBooking(false);
     }
@@ -179,11 +207,17 @@ const BookServiceScreen = ({ route, navigation }) => {
     if (status === "settlement" || status === "capture") {
       navigation.replace("BookingSuccess", { bookingData: currentBooking });
     } else if (status === "pending") {
-      Alert.alert("Payment Pending", "Check status in 'My Bookings'.", [
-        { text: "OK", onPress: () => navigation.navigate("MyBookings") },
-      ]);
+      Alert.alert(
+        "Payment Pending",
+        "Your booking is awaiting payment. Check status in 'My Bookings'.",
+        [{ text: "OK", onPress: () => navigation.navigate("MyBookings") }]
+      );
     } else {
-      Alert.alert("Payment Failed", "Please try again.", [{ text: "OK" }]);
+      Alert.alert(
+        "Payment Failed",
+        "Your payment could not be completed. Please try again.",
+        [{ text: "OK" }]
+      );
     }
   };
 
@@ -198,14 +232,13 @@ const BookServiceScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        centerComponent={<Text style={headerTitleStyle}>Book Service</Text>} // Use the standardized style
+        centerComponent={<Text style={headerTitleStyle}>Book Service</Text>}
         rightComponent={<View style={{ width: 40 }} />}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.summaryCard}>
           <View style={styles.summaryTextContainer}>
-            {/* MODIFIED: Use dynamic business name */}
             <Text style={styles.summaryShopName}>
               {service.business?.name || "Pet Service"}
             </Text>
@@ -285,11 +318,14 @@ const BookServiceScreen = ({ route, navigation }) => {
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.confirmButton, isBooking && styles.disabledButton]}
+          style={[
+            styles.confirmButton,
+            (isBooking || isLocationLoading) && styles.disabledButton,
+          ]}
           onPress={handleConfirmBooking}
-          disabled={isBooking}
+          disabled={isBooking || isLocationLoading}
         >
-          {isBooking ? (
+          {isBooking || isLocationLoading ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.confirmButtonText}>Proceed to Payment</Text>

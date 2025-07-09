@@ -6,27 +6,26 @@ import {
   SafeAreaView,
   FlatList,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
-  Alert,
   RefreshControl,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
 import PetDetailsModal from "../../components/modals/PetDetailsModal";
+import ActionModal from "../../components/modals/ActionModal"; // Import ActionModal
 import { usePets } from "../../context/PetContext";
 import TopBar from "../../components/TopBar/TopBar";
+import DynamicImage from "../../components/DynamicImage";
 
 const PetItem = ({ pet, onPress }) => (
   <TouchableOpacity style={styles.petItemContainer} onPress={onPress}>
-    <View style={styles.petImageContainer}>
-      {pet.imageUrl ? (
-        <Image source={{ uri: pet.imageUrl }} style={styles.petImage} />
-      ) : (
-        <Icon name="paw" size={40} color={colors.textSecondary} />
-      )}
-    </View>
+    <DynamicImage
+      imageUrl={pet.imageUrl}
+      fallbackIcon="paw"
+      style={styles.petImageContainer}
+      iconSize={40}
+    />
     <View style={styles.petInfo}>
       <Text style={styles.petName}>{pet.name}</Text>
       <Text style={styles.petDetails}>
@@ -42,65 +41,56 @@ const MyPetScreen = () => {
   const { pets, isLoading, deletePet, refreshPets } = usePets();
   const petList = pets?.content || [];
 
-  const [isModalVisible, setModalVisible] = useState(false);
+  const [isDetailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false); // [NEW]
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
 
   const onRefresh = useCallback(async () => {
+    console.log("[MyPetsScreen] Refreshing pet list...");
     setIsRefreshing(true);
     await refreshPets();
     setIsRefreshing(false);
+    console.log("[MyPetsScreen] Pet list refreshed.");
   }, [refreshPets]);
 
   const handlePetPress = (pet) => {
     setSelectedPet(pet);
-    setModalVisible(true);
+    setDetailsModalVisible(true);
   };
 
-  const handleCloseModal = () => {
-    setModalVisible(false);
+  const handleCloseDetailsModal = () => {
+    setDetailsModalVisible(false);
     setSelectedPet(null);
   };
 
   const handleEdit = () => {
     if (!selectedPet) return;
-    handleCloseModal();
+    handleCloseDetailsModal();
     navigation.navigate("AddPet", { petToEdit: selectedPet });
   };
 
-  // [MODIFIED] Updated delete handler
   const handleDelete = () => {
     if (!selectedPet) return;
-
-    Alert.alert(
-      "Delete Pet",
-      `Are you sure you want to delete ${selectedPet.name}? This action cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setIsDeleting(true);
-            await deletePet(selectedPet.id);
-            setIsDeleting(false);
-            handleCloseModal();
-          },
-        },
-      ]
-    );
+    handleCloseDetailsModal(); // Close details modal first
+    setTimeout(() => setDeleteConfirmVisible(true), 250); // Show confirm modal after a short delay
   };
 
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <Icon name="paw" size={80} color={colors.placeholder} />
-      <Text style={styles.emptyText}>No pets yet</Text>
-      <Text style={styles.emptySubText}>
-        Add your first pet by tapping the '+' button above.
-      </Text>
-    </View>
-  );
+  const performDelete = async () => {
+    if (!selectedPet) return;
+    setDeleteConfirmVisible(false); // Close confirmation modal immediately
+    setIsDeleting(true); // Show loading state on details modal (though it's hidden)
+    console.log(`[MyPetsScreen] Deleting pet: ${selectedPet.name}`);
+    const result = await deletePet(selectedPet.id);
+    setIsDeleting(false);
+    if (!result.success) {
+      console.error(`[MyPetsScreen] Failed to delete pet:`, result.error);
+    } else {
+      console.log(`[MyPetsScreen] Successfully deleted pet.`);
+    }
+    setSelectedPet(null); // Clear selected pet
+  };
 
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
@@ -155,7 +145,6 @@ const MyPetScreen = () => {
 
       {renderContent()}
 
-      {/* [MODIFIED] Pass isDeleting state to the modal */}
       <PetDetailsModal
         visible={isModalVisible}
         onClose={handleCloseModal}
@@ -163,6 +152,26 @@ const MyPetScreen = () => {
         onEdit={handleEdit}
         onDelete={handleDelete}
         isDeleting={isDeleting}
+      />
+
+      <ActionModal
+        isVisible={isDeleteConfirmVisible}
+        onClose={() => setDeleteConfirmVisible(false)}
+        title="Delete Pet"
+        message={`Are you sure you want to delete ${selectedPet?.name}? This action cannot be undone.`}
+        buttons={[
+          {
+            text: "Cancel",
+            style: "secondary",
+            onPress: () => setDeleteConfirmVisible(false),
+          },
+          {
+            text: "Delete",
+            style: "primary",
+            color: colors.alertNegative,
+            onPress: performDelete,
+          },
+        ]}
       />
     </SafeAreaView>
   );

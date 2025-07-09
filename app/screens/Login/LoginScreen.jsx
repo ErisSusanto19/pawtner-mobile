@@ -153,7 +153,7 @@ const LoginScreen = () => {
               focusedInput === "email" && styles.inputFocused,
               loginError && styles.inputError,
             ]}
-            placeholder="username/email"
+            placeholder="email"
             placeholderTextColor={colors.textSecondary}
             value={email}
             onChangeText={handleEmailChange}

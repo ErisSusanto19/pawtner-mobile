@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/app/components/ItemDetailView.jsx
 import React, { useState } from "react";
 import {
   StyleSheet,
@@ -51,7 +52,29 @@ const StockStatus = ({ quantity }) => {
   );
 };
 
-const ItemDetailView = ({ item, onScroll }) => {
+const ServiceAvailability = ({ capacity, isActive }) => {
+  let statusText = `Open for Bookings`;
+  let statusColor = colors.alertPositive;
+
+  if (!isActive) {
+    statusText = "Not Available";
+    statusColor = colors.alertNegative;
+  } else if (capacity > 0 && capacity < 5) {
+    statusText = `Limited Slots (${capacity} left today)`;
+    statusColor = colors.cream;
+  } else if (capacity === 0) {
+    statusText = "Fully Booked Today";
+    statusColor = colors.alertNegative;
+  }
+
+  return (
+    <View style={[styles.stockBadge, { backgroundColor: statusColor }]}>
+      <Text style={styles.stockText}>{statusText}</Text>
+    </View>
+  );
+};
+
+const ItemDetailView = ({ item, onScroll, ctaButton }) => {
   const [isReviewsModalVisible, setReviewsModalVisible] = useState(false);
 
   if (!item) {
@@ -68,7 +91,10 @@ const ItemDetailView = ({ item, onScroll }) => {
       >
         <DynamicImage
           imageUrl={item.imageUrl}
-          fallbackIcon={item.icon || "storefront"}
+          fallbackIcon={
+            item.icon ||
+            (item.type === "product" ? "cube-outline" : "star-outline")
+          }
           style={styles.imageContainer}
           placeholderColor={item.bgColor || colors.placeholder}
           iconSize={120}
@@ -79,12 +105,18 @@ const ItemDetailView = ({ item, onScroll }) => {
             <Text style={styles.businessName}>by {item.businessName}</Text>
           )}
           <Text style={styles.description}>{item.description}</Text>
-          
-          {/* --- FINAL CORRECTED LAYOUT --- */}
+
           <View style={styles.availabilitySection}>
             <View>
               <Text style={styles.label}>Availability</Text>
-              <StockStatus quantity={item.stockQuantity} />
+              {item.type === "service" ? (
+                <ServiceAvailability
+                  capacity={item.stockQuantity}
+                  isActive={item.isActive}
+                />
+              ) : (
+                <StockStatus quantity={item.stockQuantity} />
+              )}
             </View>
             <View style={styles.priceContainer}>
               <Text style={styles.label}>Price</Text>
@@ -96,14 +128,14 @@ const ItemDetailView = ({ item, onScroll }) => {
             <View style={styles.reviewItem}>
               <Text style={styles.label}>
                 Rating
-                <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+                <Text style={styles.countText}> ({item.reviewCount || 0})</Text>
               </Text>
               <StarRating rating={item.averageRating || 0} />
             </View>
-            
+
             <View style={[styles.reviewItem, { marginTop: 16 }]}>
               <Text style={styles.label}>
-                Comments{' '}
+                Comments{" "}
                 <Text style={styles.countText}>({item.reviewCount || 0})</Text>
               </Text>
               <TouchableOpacity onPress={() => setReviewsModalVisible(true)}>
@@ -111,10 +143,11 @@ const ItemDetailView = ({ item, onScroll }) => {
               </TouchableOpacity>
             </View>
           </View>
+          {ctaButton}
         </View>
       </Animated.ScrollView>
 
-      <ReviewsModal 
+      <ReviewsModal
         isVisible={isReviewsModalVisible}
         onClose={() => setReviewsModalVisible(false)}
         reviews={item.reviews}
@@ -129,6 +162,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   scrollContentContainer: {
+    // --- MODIFICATION: Increased paddingBottom for scroll buffer ---
     paddingBottom: 120,
   },
   imageContainer: {
@@ -166,7 +200,7 @@ const styles = StyleSheet.create({
     borderColor: colors.buttonSecondaryBg,
   },
   priceContainer: {
-      marginTop: 16,
+    marginTop: 16,
   },
   label: {
     fontFamily: "Nunito_600SemiBold",
@@ -200,7 +234,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   stockBadge: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,

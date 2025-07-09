@@ -1,3 +1,4 @@
+// pawtner-mobile-develop/App.js
 import React, { useCallback, useEffect } from "react";
 import { View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
@@ -11,6 +12,7 @@ import { LocationProvider } from "./app/context/LocationContext";
 import { CartProvider } from "./app/context/CartContext";
 import { BookingProvider } from "./app/context/BookingContext";
 import { PetProvider } from "./app/context/PetContext";
+import { NotificationProvider } from "./app/context/NotificationContext"; // Import provider
 import RootNavigator from "./app/navigation/RootNavigator";
 
 ExpoSplashScreen.preventAutoHideAsync();
@@ -47,9 +49,12 @@ export default function App() {
             <OrderProvider>
               <BookingProvider>
                 <CartProvider>
-                  <NavigationContainer>
-                    <RootNavigator />
-                  </NavigationContainer>
+                  {/* --- MODIFIED WRAPPING ORDER --- */}
+                  <NotificationProvider>
+                    <NavigationContainer>
+                      <RootNavigator />
+                    </NavigationContainer>
+                  </NotificationProvider>
                 </CartProvider>
               </BookingProvider>
             </OrderProvider>

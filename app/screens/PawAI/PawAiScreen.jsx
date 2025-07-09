@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
+// pawtner-mobile-develop/app/screens/PawAI/PawAiScreen.jsx
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -12,6 +13,7 @@ import {
   ActivityIndicator,
   Image,
   Keyboard,
+  RefreshControl, // Import RefreshControl
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -19,62 +21,36 @@ import EmergencyCallModal from "../../components/modals/EmergencyCallModal";
 import TopBar from "../../components/TopBar/TopBar";
 import { useAuth } from "../../context/AuthContext";
 
-const PawAiScreen = () => {
+const YOUR_BACKEND_API_URL = process.env.EXPO_PUBLIC_API_URL + "/api/ai/chat";
+const INITIAL_MESSAGE = {
+  id: "1",
+  text: "Hello! I am PawAI, your personal pet assistant. How can I help you and your furry friend today?",
+  sender: "ai",
+};
+
+// --- NEW: Custom hook for managing chat logic ---
+const useAiChat = () => {
   const { token } = useAuth();
-  const [messages, setMessages] = useState([
-    {
-      id: "1",
-      text: "Hello! I am PawAI, your personal pet assistant. How can I help you and your furry friend today?",
-      sender: "ai",
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
+  const [messages, setMessages] = useState([INITIAL_MESSAGE]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const flatListRef = useRef(null);
-
-  const YOUR_BACKEND_API_URL = process.env.EXPO_PUBLIC_API_URL + "/api/ai/chat";
-
-  const scrollToBottom = (animated = true) => {
-    if (flatListRef.current) {
-      flatListRef.current.scrollToEnd({ animated });
-    }
-  };
-
-  useEffect(() => {
-    if (messages.length > 1) {
-      setTimeout(() => scrollToBottom(), 100);
-    }
-  }, [messages]);
-
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      "keyboardDidShow",
-      () => {
-        setTimeout(() => scrollToBottom(), 100);
-      }
-    );
-    return () => {
-      keyboardDidShowListener.remove();
-    };
+  const resetChat = useCallback(() => {
+    setMessages([INITIAL_MESSAGE]);
+    setIsLoading(false);
   }, []);
 
-  const handleSend = async () => {
-    if (input.trim().length === 0 || !token) return;
+  const sendMessage = async (messageText) => {
+    if (!messageText || !token) return;
 
-    const userMessageText = input;
     const userMessage = {
       id: `${Date.now()}-user`,
-      text: userMessageText,
+      text: messageText,
       sender: "user",
     };
+    setMessages((prev) => [...prev, userMessage]);
+    setIsLoading(true);
 
-    setMessages((prevMessages) => [...prevMessages, userMessage]);
-    setInput("");
-    setIsTyping(true);
-
-    const lowerCaseInput = userMessageText.toLowerCase();
+    const lowerCaseInput = messageText.toLowerCase();
     const keywords = [
       "sick",
       "emergency",
@@ -94,8 +70,8 @@ const PawAiScreen = () => {
         sender: "ai",
         isEmergency: true,
       };
-      setMessages((prevMessages) => [...prevMessages, emergencyResponse]);
-      setIsTyping(false);
+      setMessages((prev) => [...prev, emergencyResponse]);
+      setIsLoading(false);
       return;
     }
 
@@ -106,44 +82,62 @@ const PawAiScreen = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ message: userMessageText }),
+        body: JSON.stringify({ message: messageText }),
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(
-          `HTTP error! status: ${response.status}, body: ${errorText}`
-        );
-      }
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
 
       const responseData = await response.json();
       const aiReply =
         responseData.reply || "I am not sure how to respond to that.";
-
       const aiResponse = {
         id: `${Date.now()}-ai`,
         text: aiReply,
         sender: "ai",
       };
 
-      setMessages((prevMessages) => [...prevMessages, aiResponse]);
+      setMessages((prev) => [...prev, aiResponse]);
     } catch (error) {
-      console.error("Failed to fetch AI response from backend:", error);
+      console.error("Failed to fetch AI response:", error);
       const errorResponse = {
         id: `${Date.now()}-error`,
         text: "Sorry, I am having trouble connecting. Please try again later.",
         sender: "ai",
       };
-      setMessages((prevMessages) => [...prevMessages, errorResponse]);
+      setMessages((prev) => [...prev, errorResponse]);
     } finally {
-      setIsTyping(false);
+      setIsLoading(false);
     }
+  };
+
+  return { messages, isLoading, sendMessage, resetChat, setMessages };
+};
+
+const PawAiScreen = () => {
+  const { messages, isLoading, sendMessage, resetChat, setMessages } =
+    useAiChat();
+  const [input, setInput] = useState("");
+  const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const flatListRef = useRef(null);
+
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    resetChat();
+    setTimeout(() => setIsRefreshing(false), 500); // Give time for UI to reset
+  }, [resetChat]);
+
+  const handleSend = () => {
+    if (input.trim().length === 0) return;
+    sendMessage(input);
+    setInput("");
   };
 
   const handleDismissEmergency = (messageId) => {
     Keyboard.dismiss();
-    setMessages((prevMessages) =>
-      prevMessages.map((msg) =>
+    setMessages((prev) =>
+      prev.map((msg) =>
         msg.id === messageId ? { ...msg, isEmergency: false } : msg
       )
     );
@@ -153,6 +147,12 @@ const PawAiScreen = () => {
     Keyboard.dismiss();
     setEmergencyModalVisible(true);
   };
+
+  useEffect(() => {
+    if (flatListRef.current) {
+      flatListRef.current.scrollToEnd({ animated: true });
+    }
+  }, [messages]);
 
   const renderMessage = ({ item }) => {
     if (item.sender === "ai") {
@@ -184,7 +184,6 @@ const PawAiScreen = () => {
         </View>
       );
     }
-
     return (
       <View style={styles.userMessageRow}>
         <View style={styles.userMessageContainer}>
@@ -219,16 +218,25 @@ const PawAiScreen = () => {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          renderItem={renderMessage}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.messagesList}
-          ListFooterComponent={isTyping ? <TypingIndicator /> : null}
-          onLayout={() => scrollToBottom(false)}
-          keyboardShouldPersistTaps="handled"
-        />
+        <View style={styles.chatContainer}>
+          <Text style={styles.refreshHint}>Pull down to clear the chat</Text>
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            renderItem={renderMessage}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.messagesList}
+            ListFooterComponent={isLoading ? <TypingIndicator /> : null}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.accent}
+              />
+            }
+          />
+        </View>
         <View style={styles.inputBar}>
           <TextInput
             style={styles.input}
@@ -241,15 +249,15 @@ const PawAiScreen = () => {
           <TouchableOpacity
             style={[
               styles.sendButton,
-              !input.trim() && styles.sendButtonDisabled,
+              (!input.trim() || isLoading) && styles.sendButtonDisabled,
             ]}
             onPress={handleSend}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
           >
             <Ionicons
               name="arrow-up"
               size={24}
-              color={!input ? colors.appBackground : colors.iconBrown}
+              color={!input.trim() ? colors.appBackground : colors.iconBrown}
             />
           </TouchableOpacity>
         </View>
@@ -263,14 +271,8 @@ const PawAiScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
-  headerLogoContainer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-  },
+  safeArea: { flex: 1, backgroundColor: colors.appBackground },
+  headerLogoContainer: { flexDirection: "row", alignItems: "flex-end" },
   pawLogo: {
     width: 28,
     height: 28,
@@ -283,14 +285,17 @@ const styles = StyleSheet.create({
     fontSize: 25,
     color: colors.textPrimary,
   },
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
+  container: { flex: 1, backgroundColor: colors.appBackground },
+  chatContainer: { flex: 1 },
+  refreshHint: {
+    textAlign: "center",
+    fontFamily: "Nunito_400Regular",
+    fontSize: 12,
+    color: colors.textSecondary,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
-  messagesList: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
+  messagesList: { paddingHorizontal: 16, paddingBottom: 10 },
   aiMessageRow: {
     flexDirection: "row",
     marginBottom: 20,
@@ -361,9 +366,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  sendButtonDisabled: {
-    backgroundColor: colors.textSecondary,
-  },
+  sendButtonDisabled: { backgroundColor: colors.textSecondary },
   buttonContainer: {
     marginTop: 16,
     borderTopWidth: 1,

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+// pawtner-mobile-develop/app/screens/Orders/MyOrdersScreen.jsx
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,95 +9,159 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  RefreshControl, // Import RefreshControl
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useOrders } from "../../context/OrderContext";
 import { colors } from "../../constants/colors";
-import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
+import TopBar from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 
-const OrderCard = (
-  { order, onContinuePayment, navigation } // Add navigation prop
-) => (
-  <View style={styles.cardContainer}>
-    <View
-      style={[
-        styles.cardIcon,
-        { backgroundColor: getStatusColor(order.status) },
-      ]}
-    />
-    <View style={styles.cardInfo}>
-      <Text style={styles.cardTitle}>{order.orderNumber}</Text>
-      <Text style={styles.cardDetail}>Status: {order.status}</Text>
-      <Text style={styles.cardDetail}>
-        Total: {formatRupiah(order.totalAmount)}
-      </Text>
-      <Text style={styles.cardDetail}>
-        Date: {new Date(order.createdAt).toLocaleDateString()}
-      </Text>
-    </View>
-    {order.status === "PENDING" ? (
-      <TouchableOpacity
-        style={styles.continueButton}
-        onPress={() => onContinuePayment(order)}
-      >
-        <Text style={styles.detailsButtonText}>Pay Now</Text>
-      </TouchableOpacity>
-    ) : (
-      <TouchableOpacity
-        style={styles.detailsButton}
-        onPress={() =>
-          navigation.navigate("OrderDetails", { orderData: order })
-        }
-      >
-        <Text style={styles.detailsButtonText}>Details</Text>
-      </TouchableOpacity>
-    )}
-  </View>
-);
+const formatOrderStatus = (status) => {
+  switch (status?.toUpperCase()) {
+    case "PENDING_PAYMENT":
+      return "Awaiting Payment";
+    case "PENDING":
+      return "Awaiting Payment";
+    case "PROCESSING":
+      return "Processing";
+    case "SHIPPED":
+      return "Shipped";
+    case "COMPLETED":
+      return "Completed";
+    case "SETTLEMENT":
+      return "Completed";
+    case "CANCELLED":
+      return "Cancelled";
+    case "FAILED":
+      return "Failed";
+    default:
+      return status || "Unknown";
+  }
+};
 
 const getStatusColor = (status) => {
-  switch (status?.toLowerCase()) {
-    case "completed":
+  switch (status?.toUpperCase()) {
+    case "COMPLETED":
+    case "SETTLEMENT":
       return colors.alertPositive;
-    case "cancelled":
+    case "CANCELLED":
+    case "FAILED":
       return colors.alertNegative;
-    case "pending":
-      return colors.cream; // THIS IS THE FIX
+    case "PENDING_PAYMENT":
+    case "PENDING":
+      return colors.cream;
     default:
       return colors.placeholder;
   }
 };
 
+const InfoRow = ({ label, value, valueStyle }) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={[styles.infoValue, valueStyle]}>{value}</Text>
+  </View>
+);
+
+const OrderCard = ({ order, onContinuePayment, navigation }) => (
+  <View style={styles.cardContainer}>
+    <View style={styles.infoSection}>
+      <InfoRow
+        label="Order Number"
+        value={order.orderNumber}
+        valueStyle={styles.orderNumberValue}
+      />
+      <InfoRow
+        label="Date"
+        value={new Date(
+          order.createdAt || order.orderDate
+        ).toLocaleDateString()}
+      />
+      <InfoRow
+        label="Total"
+        value={formatRupiah(order.totalAmount || order.total)}
+      />
+      <View style={styles.infoRow}>
+        <Text style={styles.infoLabel}>Status</Text>
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: getStatusColor(order.status) },
+          ]}
+        >
+          <Text style={styles.statusText}>
+            {formatOrderStatus(order.status)}
+          </Text>
+        </View>
+      </View>
+    </View>
+    <View style={styles.divider} />
+    <View style={styles.actionSection}>
+      {order.status === "PENDING" || order.status === "PENDING_PAYMENT" ? (
+        <TouchableOpacity
+          style={styles.continueButton}
+          onPress={() => onContinuePayment(order)}
+        >
+          <Text style={styles.detailsButtonText}>Pay Now</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          style={styles.detailsButton}
+          onPress={() =>
+            navigation.navigate("OrderDetails", { orderData: order })
+          }
+        >
+          <Text style={styles.detailsButtonText}>Details</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  </View>
+);
+
 const MyOrdersScreen = ({ navigation }) => {
   const { orders, isLoading, fetchOrdersForUser } = useOrders();
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchOrdersForUser();
+    }, [fetchOrdersForUser])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchOrdersForUser();
+    setIsRefreshing(false);
+  }, [fetchOrdersForUser]);
 
   const handleContinuePayment = (order) => {
+    console.log("Attempting to pay for order:", JSON.stringify(order, null, 2));
+
     if (order.snapToken) {
       setPaymentUrl(
         `https://app.sandbox.midtrans.com/snap/v1/pay?token=${order.snapToken}`
       );
       setPaymentModalVisible(true);
     } else {
+      console.error("Error: snapToken is missing for order", order.id);
       Alert.alert(
-        "Error",
-        "Payment information for this order is unavailable."
+        "Payment Unavailable",
+        "Payment information for this order is not available. Please contact support if the issue persists."
       );
     }
   };
 
   const handlePaymentResult = () => {
     setPaymentModalVisible(false);
-    if (fetchOrdersForUser) {
-      fetchOrdersForUser();
-    }
+    fetchOrdersForUser();
   };
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading && !isRefreshing) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.accent} />
@@ -106,8 +171,7 @@ const MyOrdersScreen = ({ navigation }) => {
     return (
       <FlatList
         data={orders}
-        keyExtractor={(item) => item.id}
-        // Pass navigation to OrderCard
+        keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <OrderCard
             order={item}
@@ -120,6 +184,14 @@ const MyOrdersScreen = ({ navigation }) => {
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>You have no orders yet.</Text>
           </View>
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
         }
       />
     );
@@ -161,44 +233,69 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  listContainer: { paddingHorizontal: 20, paddingTop: 10, flexGrow: 1 },
+  listContainer: { padding: 20, flexGrow: 1 },
   cardContainer: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 15,
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 16,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  cardIcon: { width: 60, height: 60, borderRadius: 8, marginRight: 15 },
-  cardInfo: { flex: 1 },
-  cardTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 18,
-    color: colors.textPrimary,
-    marginBottom: 4,
+  infoSection: {
+    padding: 16,
   },
-  cardDetail: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  infoLabel: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 15,
     color: colors.textSecondary,
-    lineHeight: 20,
+  },
+  infoValue: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  orderNumberValue: {
+    fontFamily: "Besley_600SemiBold",
+    color: colors.textBrown,
+    fontSize: 16,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  statusText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 12,
+    color: colors.textBrown,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.buttonSecondaryBg,
+  },
+  actionSection: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    padding: 16,
+    paddingTop: 12,
   },
   detailsButton: {
     backgroundColor: colors.accent,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    alignSelf: "center",
   },
   continueButton: {
     backgroundColor: colors.cream,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    alignSelf: "center",
     borderWidth: 1,
     borderColor: colors.textBrown,
   },

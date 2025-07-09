@@ -14,7 +14,7 @@ import ServiceDetailScreen from "../screens/Service/ServiceDetailScreen";
 
 import HomeIcon from "../components/icons/HomeIcon";
 import ShopIcon from "../components/icons/ShopIcon";
-import MenuIcon from "../components/icons/MenuIcon";
+import PawIcon from "../components/icons/PawIcon";
 import PawAiIcon from "../components/icons/PawAiIcon";
 import ProfileIcon from "../components/icons/ProfileIcon";
 
@@ -85,7 +85,7 @@ const BottomTabNavigator = () => {
             if (route.name === "Shop")
               return <ShopIcon color={color} size={size} />;
             if (route.name === "Menu")
-              return <MenuIcon color={color} size={size} />;
+              return <PawIcon color={color} size={size} />;
             if (route.name === "PawAI")
               return <PawAiIcon color={color} size={size} />;
             if (route.name === "Profile")

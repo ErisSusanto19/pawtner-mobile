@@ -306,13 +306,15 @@ export const apiGetPrescriptionsForPet = async (petId, token) => {
   }
 };
 
-export const apiGetAllProducts = async () => {
-  const response = await fetch(`${API_BASE_URL}/products`);
+export const apiGetAllProducts = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(`${API_BASE_URL}/products?${query}`);
   return handleApiResponse(response);
 };
 
-export const apiGetAllServices = async () => {
-  const response = await fetch(`${API_BASE_URL}/services`);
+export const apiGetAllServices = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(`${API_BASE_URL}/services?${query}`);
   return handleApiResponse(response);
 };
 
@@ -402,6 +404,45 @@ export const apiClearCart = async (token) => {
   if (!response.ok) {
     throw new Error("Failed to clear cart");
   }
+};
+
+export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude) => {
+  const params = new URLSearchParams({
+    lat: latitude,
+    lon: longitude,
+    radiusKm: 15,
+  }).toString();
+  const response = await fetch(
+    `${API_BASE_URL}/business/nearby/emergency?${params}`
+  );
+  return await handleApiResponse(response);
+};
+
+export const apiGetMyOrders = async (token) => {
+  const response = await fetch(`${API_BASE_URL}/orders`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiGetMyBookings = async (token) => {
+  const response = await fetch(`${API_BASE_URL}/bookings`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiGetBookingById = async (bookingId, token) => {
+  const response = await fetch(`${API_BASE_URL}/bookings/${bookingId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
 };
 
 export const apiGetProductById = async (productId) => {
