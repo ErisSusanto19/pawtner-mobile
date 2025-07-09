@@ -413,7 +413,7 @@ export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude) => {
     radiusKm: 15,
   }).toString();
   const response = await fetch(
-    `${API_BASE_URL}/business/nearby/emergency?${params}`
+    `${API_BASE_URL}/business/nearby/?${params}`
   );
   return await handleApiResponse(response);
 };

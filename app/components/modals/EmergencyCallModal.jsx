@@ -21,9 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { colors } from "../../constants/colors";
 import ActionModal from "./ActionModal";
-import { apiGetNearbyEmergencyBusinesses } from "../../services/api"; // Import the new API function
-
-// DUMMY CONTACTS REMOVED
+import { apiGetNearbyEmergencyBusinesses } from "../../services/api";
 
 const getIconForType = (type) => {
   switch (type) {

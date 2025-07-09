@@ -74,7 +74,7 @@ const ServiceDetailScreen = ({ route, navigation }) => {
             <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         }
-        title={service.name}
+        title=""
         rightComponent={<View style={{ width: 40 }} />}
       />
       <ItemDetailView
@@ -85,7 +85,6 @@ const ServiceDetailScreen = ({ route, navigation }) => {
         )}
       />
 
-      {/* --- Footer with animated button, matching ProductDetailScreen --- */}
       <View style={styles.footer}>
         <Animated.View
           style={{ width: buttonWidth, borderRadius: buttonBorderRadius }}

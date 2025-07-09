@@ -57,11 +57,14 @@ const ShopScreen = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const { cartItemCount } = useCart();
   const [isSortModalVisible, setSortModalVisible] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [sortOption, setSortOption] = useState("distance_asc");
   const [products, setProducts] = useState([]);
   const [services, setServices] = useState([]);
   const [displayedData, setDisplayedData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
