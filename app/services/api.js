@@ -406,18 +406,27 @@ export const apiClearCart = async (token) => {
   }
 };
 
-export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude) => {
+export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude, token) => {
   const params = new URLSearchParams({
     lat: latitude,
     lon: longitude,
     radiusKm: 15,
   }).toString();
+
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
   const response = await fetch(
-    `${API_BASE_URL}/business/nearby/?${params}`
+    `${API_BASE_URL}/business/nearby/emergency?${params}`, {
+      headers: headers
+    }
   );
   return await handleApiResponse(response);
 };
-
 export const apiGetMyOrders = async (token) => {
   const response = await fetch(`${API_BASE_URL}/orders`, {
     headers: {

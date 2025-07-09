@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Home/HomeScreen.jsx
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -26,21 +25,6 @@ import DynamicImage from "../../components/DynamicImage";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
-const NEARBY_RADIUS_KM = 20;
-
-const getDistance = (lat1, lon1, lat2, lon2) => {
-  const R = 6371; // Radius of the Earth in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
 
 const Carousel = React.memo(({ navigation, items, isLoading }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -232,133 +216,85 @@ const HomeScreenHeader = ({
 };
 
 export default function HomeScreen({ navigation }) {
-  const [allProducts, setAllProducts] = useState([]);
-  const [allServices, setAllServices] = useState([]);
-  const [nearbyServices, setNearbyServices] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [nearbyServices, setNearbyServices] = useState([]);
   const [carouselItems, setCarouselItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCarouselLoading, setIsCarouselLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [isEmergencyModalVisible, setEmergencyModalVisible] = useState(false);
   const { cartItemCount } = useCart();
   const { user } = useAuth();
   const { location } = useUserLocation();
 
-  const processData = useCallback(() => {
-    console.log("[Data Processing] Starting...");
-    if (!location) {
-      console.warn(
-        "[Data Processing] No location available. Using fallback data."
-      );
-      // Fallback: Sort by rating/reviews globally if no location
-      const fallbackFeaturedProducts = [...allProducts]
-        .sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0))
-        .slice(0, 20);
-      const fallbackNearbyServices = [...allServices]
-        .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
-        .slice(0, 5);
-      const fallbackCarousel = [
-        ...fallbackFeaturedProducts.slice(0, 3),
-        ...fallbackNearbyServices.slice(0, 2),
-      ].sort(() => 0.5 - Math.random());
-
-      setFeaturedProducts(fallbackFeaturedProducts);
-      setNearbyServices(fallbackNearbyServices);
-      setCarouselItems(fallbackCarousel);
-      setIsCarouselLoading(false);
-      return;
-    }
-
-    console.log("[Data Processing] Location available:", location.coords);
-    const { latitude, longitude } = location.coords;
-
-    // Filter and sort nearby services
-    const servicesWithDistance = allServices.map((service) => ({
-      ...service,
-      distance: getDistance(
-        latitude,
-        longitude,
-        service.business?.latitude,
-        service.business?.longitude
-      ),
-    }));
-    const nearbySvc = servicesWithDistance
-      .filter((s) => s.distance <= NEARBY_RADIUS_KM)
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 5);
-    setNearbyServices(nearbySvc);
-    console.log(`[Data Processing] Found ${nearbySvc.length} nearby services.`);
-
-    // Filter and sort featured products
-    const productsWithDistance = allProducts.map((product) => ({
-      ...product,
-      distance: getDistance(
-        latitude,
-        longitude,
-        product.business?.latitude,
-        product.business?.longitude
-      ),
-    }));
-    const nearbyProducts = productsWithDistance.filter(
-      (p) => p.distance <= NEARBY_RADIUS_KM
-    );
-    const featured = [...nearbyProducts]
-      .sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0))
-      .slice(0, 20);
-    setFeaturedProducts(featured);
-    console.log(
-      `[Data Processing] Found ${featured.length} featured products.`
-    );
-
-    // Create carousel items
-    const carousel = [...featured.slice(0, 3), ...nearbySvc.slice(0, 2)].sort(
-      () => 0.5 - Math.random()
-    );
-    setCarouselItems(carousel);
-    setIsCarouselLoading(false);
-    console.log(`[Data Processing] Created ${carousel.length} carousel items.`);
-  }, [location, allProducts, allServices]);
-
-  useEffect(() => {
-    processData();
-  }, [processData]);
-
-  const fetchHomeData = useCallback(async () => {
-    try {
-      console.log("[API Fetch] Starting data fetch...");
-      setError(null);
-      if (!isRefreshing) {
+  const fetchHomeData = useCallback(
+    async (isRefresh = false) => {
+      if (!isRefresh) {
         setIsLoading(true);
-        setIsCarouselLoading(true);
       }
+      setError(null);
 
-      const [productsResponse, servicesResponse] = await Promise.all([
-        apiGetAllProducts(),
-        apiGetAllServices(),
-      ]);
+      try {
+        console.log(
+          "[Home Screen] Fetching data. Location available:",
+          !!location
+        );
 
-      const mappedProducts = (productsResponse.content || []).map(
-        mapDataToView
-      );
-      const mappedServices = (servicesResponse.content || []).map(
-        mapDataToView
-      );
+        const commonParams = location
+          ? {
+              userLat: location.coords.latitude,
+              userLon: location.coords.longitude,
+            }
+          : {};
 
-      console.log(
-        `[API Fetch] Success: Fetched ${mappedProducts.length} products and ${mappedServices.length} services.`
-      );
-      setAllProducts(mappedProducts);
-      setAllServices(mappedServices);
-    } catch (e) {
-      console.error("[API Fetch] Error fetching home data:", e);
-      setError(e.message || "Failed to load data.");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [isRefreshing]);
+        const productParams = {
+          ...commonParams,
+          size: 20,
+          sortBy: "averageRating",
+          direction: "desc",
+        };
+
+        const serviceParams = location
+          ? { ...commonParams, size: 10 }
+          : { size: 10, sortBy: "reviewCount", direction: "desc" };
+
+        console.log("[API Fetch] Product Params:", productParams);
+        console.log("[API Fetch] Service Params:", serviceParams);
+
+        const [productsResponse, servicesResponse] = await Promise.all([
+          apiGetAllProducts(productParams),
+          apiGetAllServices(serviceParams),
+        ]);
+
+        const mappedProducts = (productsResponse.content || []).map(
+          mapDataToView
+        );
+        const mappedServices = (servicesResponse.content || []).map(
+          mapDataToView
+        );
+
+        console.log(
+          `[API Fetch] Success: Fetched ${mappedProducts.length} products and ${mappedServices.length} services.`
+        );
+
+        setFeaturedProducts(mappedProducts);
+        setNearbyServices(mappedServices.slice(0, 5));
+
+        const newCarouselItems = [
+          ...mappedProducts.slice(0, 3),
+          ...mappedServices.slice(0, 2),
+        ].sort(() => 0.5 - Math.random());
+        setCarouselItems(newCarouselItems);
+      } catch (e) {
+        console.error("[API Fetch] Error fetching home data:", e);
+        setError(e.message || "Failed to load data.");
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [location]
+  );
 
   useEffect(() => {
     fetchHomeData();
@@ -366,7 +302,7 @@ export default function HomeScreen({ navigation }) {
 
   const onRefresh = useCallback(() => {
     setIsRefreshing(true);
-    fetchHomeData();
+    fetchHomeData(true);
   }, [fetchHomeData]);
 
   const handleNotificationPress = () =>
@@ -449,7 +385,7 @@ export default function HomeScreen({ navigation }) {
             userName={user?.name}
             services={nearbyServices}
             carouselItems={carouselItems}
-            isCarouselLoading={isCarouselLoading}
+            isCarouselLoading={isLoading}
           />
         }
         ListEmptyComponent={
