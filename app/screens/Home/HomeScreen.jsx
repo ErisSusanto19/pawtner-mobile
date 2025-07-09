@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+} from "react";
 import {
   StyleSheet,
   View,
@@ -26,26 +32,67 @@ import DynamicImage from "../../components/DynamicImage";
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
 
+// --- REFACTORED CAROUSEL COMPONENT WITH INFINITE LOOP ---
 const Carousel = React.memo(({ navigation, items, isLoading }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
 
-  useEffect(() => {
-    if (items.length <= 1) return;
-    const interval = setInterval(() => {
-      if (flatListRef.current) {
-        const nextIndex = (activeIndex + 1) % items.length;
-        flatListRef.current.scrollToIndex({ animated: true, index: nextIndex });
-      }
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [activeIndex, items.length]);
+  // Pad the data with a clone of the last item at the beginning and the first item at the end.
+  const carouselData = useMemo(() => {
+    if (items.length > 1) {
+      return [items[items.length - 1], ...items, items[0]];
+    }
+    return items;
+  }, [items]);
+
+  const handleScroll = (event) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const currentIndex = Math.round(scrollPosition / CONTENT_WIDTH);
+
+    // If we're at the cloned last item (index 0), jump to the real last item
+    if (currentIndex === 0) {
+      flatListRef.current.scrollToIndex({
+        index: carouselData.length - 2,
+        animated: false,
+      });
+    }
+    // If we're at the cloned first item (last index), jump to the real first item
+    else if (currentIndex === carouselData.length - 1) {
+      flatListRef.current.scrollToIndex({
+        index: 1,
+        animated: false,
+      });
+    }
+  };
 
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
     if (viewableItems.length > 0) {
-      setActiveIndex(viewableItems[0].index);
+      const currentViewableIndex = viewableItems[0].index;
+      let realIndex = currentViewableIndex - 1;
+
+      if (currentViewableIndex === 0) {
+        realIndex = items.length - 1;
+      } else if (currentViewableIndex === carouselData.length - 1) {
+        realIndex = 0;
+      }
+
+      setActiveIndex(realIndex);
     }
   }).current;
+
+  // Auto-scroll logic
+  useEffect(() => {
+    if (carouselData.length <= 1 || !flatListRef.current) return;
+
+    const interval = setInterval(() => {
+      flatListRef.current.scrollToIndex({
+        index: (activeIndex + 2) % carouselData.length, // +2 because of the padding
+        animated: true,
+      });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [activeIndex, carouselData.length]);
 
   const handlePress = useCallback(
     (item) => {
@@ -58,6 +105,12 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
     [navigation]
   );
 
+  const getItemLayout = (_, index) => ({
+    length: CONTENT_WIDTH,
+    offset: CONTENT_WIDTH * index,
+    index,
+  });
+
   if (isLoading) {
     return (
       <View style={[styles.carouselContainer, styles.centered]}>
@@ -66,11 +119,15 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
     );
   }
 
+  if (items.length === 0) {
+    return null; // Don't render carousel if no items
+  }
+
   return (
     <View style={styles.carouselContainer}>
       <FlatList
         ref={flatListRef}
-        data={items}
+        data={carouselData}
         renderItem={({ item }) => (
           <TouchableOpacity
             activeOpacity={0.9}
@@ -86,12 +143,15 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
             />
           </TouchableOpacity>
         )}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) => `${item.id}-${index}`}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
+        initialScrollIndex={items.length > 1 ? 1 : 0} // Start at the first real item
+        onMomentumScrollEnd={handleScroll}
+        getItemLayout={getItemLayout}
       />
       <View style={styles.pagination}>
         {items.map((_, i) => (
@@ -249,7 +309,7 @@ export default function HomeScreen({ navigation }) {
 
         const productParams = {
           ...commonParams,
-          size: 20,
+          size: 5,
           sortBy: "averageRating",
           direction: "desc",
         };

@@ -212,7 +212,7 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
                     <ActivityIndicator
                       size="large"
                       color={colors.accent}
-                      style={{ marginTop: 40 }}
+                      // style={{ marginTop: -60 }}
                     />
                   ) : (
                     <FlatList
