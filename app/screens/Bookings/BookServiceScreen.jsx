@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -8,11 +8,6 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  FlatList,
-  Modal,
-  Pressable,
-  Animated,
-  Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
@@ -24,6 +19,7 @@ import { useUserLocation } from "../../context/LocationContext";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import SelectionModal from "../../components/modals/SelectionModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
+import DateTimePickerModal from "../../components/modals/DateTimePickerModal";
 
 const SelectionButton = ({ label, value, onPress, placeholder }) => (
   <TouchableOpacity style={styles.selectionButton} onPress={onPress}>
@@ -36,34 +32,6 @@ const SelectionButton = ({ label, value, onPress, placeholder }) => (
     </View>
   </TouchableOpacity>
 );
-
-const generateTimeSlots = (date, operatingHours, serviceDuration = 60) => {
-  if (!date || !operatingHours) return [];
-  const dayOfWeek = date.toLocaleDateString("en-US", { weekday: "long" });
-
-  // Find the operation hours for the selected day
-  const dayKey = dayOfWeek.toLowerCase();
-  const dayHoursString = operatingHours[dayKey];
-
-  if (!dayHoursString || dayHoursString.toLowerCase() === "closed") return [];
-
-  const [openStr, closeStr] = dayHoursString.split("-");
-  const [openHour, openMinute] = openStr.split(":").map(Number);
-  const [closeHour, closeMinute] = closeStr.split(":").map(Number);
-
-  const slots = [];
-  let currentTime = new Date(date);
-  currentTime.setHours(openHour, openMinute, 0, 0);
-
-  const closeTime = new Date(date);
-  closeTime.setHours(closeHour, closeMinute, 0, 0);
-
-  while (currentTime < closeTime) {
-    slots.push(new Date(currentTime));
-    currentTime.setMinutes(currentTime.getMinutes() + serviceDuration);
-  }
-  return slots;
-};
 
 const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
@@ -84,55 +52,12 @@ const BookServiceScreen = ({ route, navigation }) => {
   const [paymentUrl, setPaymentUrl] = useState("");
   const [currentBooking, setCurrentBooking] = useState(null);
 
-  const [tempDate, setTempDate] = useState(null);
-  const [tempTime, setTempTime] = useState(null);
-
   const total = service.basePrice || 0;
-  const slideAnim = useRef(new Animated.Value(500)).current;
 
   const petOptions = useMemo(
     () => pets?.content?.map((p) => ({ id: p.id, name: p.name })) || [],
     [pets]
   );
-
-  const availableDates = useMemo(() => {
-    const dates = [];
-    const today = new Date();
-    for (let i = 0; i < 30; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      dates.push(d);
-    }
-    return dates;
-  }, []);
-
-  const timeSlots = useMemo(() => {
-    return generateTimeSlots(
-      tempDate,
-      service.business?.operationHours,
-      service.duration
-    );
-  }, [tempDate, service.business?.operationHours, service.duration]);
-
-  useEffect(() => {
-    if (isDateTimeModalVisible) {
-      setTempDate(selectedDate);
-      setTempTime(selectedTime);
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-        easing: Easing.out(Easing.ease),
-      }).start();
-    } else {
-      Animated.timing(slideAnim, {
-        toValue: 500,
-        duration: 250,
-        useNativeDriver: true,
-        easing: Easing.in(Easing.ease),
-      }).start();
-    }
-  }, [isDateTimeModalVisible]);
 
   useEffect(() => {
     if (!selectedPet && petOptions.length > 0) {
@@ -140,9 +65,9 @@ const BookServiceScreen = ({ route, navigation }) => {
     }
   }, [petOptions, selectedPet]);
 
-  const handleDateTimeConfirm = () => {
-    setSelectedDate(tempDate);
-    setSelectedTime(tempTime);
+  const handleDateTimeConfirm = (date, time) => {
+    setSelectedDate(date);
+    setSelectedTime(time);
     setDateTimeModalVisible(false);
   };
 
@@ -345,114 +270,15 @@ const BookServiceScreen = ({ route, navigation }) => {
         selectedValue={selectedPet?.id}
       />
 
-      <Modal
-        visible={isDateTimeModalVisible}
-        onRequestClose={() => setDateTimeModalVisible(false)}
-        animationType="fade"
-        transparent={true}
-      >
-        <Pressable
-          style={styles.overlay}
-          onPress={() => setDateTimeModalVisible(false)}
-        >
-          <Animated.View
-            style={[
-              styles.dateTimePickerContainer,
-              { transform: [{ translateY: slideAnim }] },
-            ]}
-          >
-            <Pressable>
-              <Text style={styles.modalTitle}>Select a Date</Text>
-              <FlatList
-                data={availableDates}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyExtractor={(item) => item.toISOString()}
-                renderItem={({ item }) => {
-                  const isSelected =
-                    tempDate?.toDateString() === item.toDateString();
-                  return (
-                    <TouchableOpacity
-                      style={[
-                        styles.dateChip,
-                        isSelected && styles.dateChipSelected,
-                      ]}
-                      onPress={() => {
-                        setTempDate(item);
-                        setTempTime(null);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.dateChipText,
-                          isSelected && styles.dateChipTextSelected,
-                        ]}
-                      >
-                        {item.toLocaleDateString("en-US", {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                }}
-                contentContainerStyle={{ paddingVertical: 10 }}
-              />
-
-              <Text style={styles.modalTitle}>Select a Time</Text>
-              {tempDate ? (
-                timeSlots.length > 0 ? (
-                  <FlatList
-                    data={timeSlots}
-                    numColumns={3}
-                    keyExtractor={(item) => item.toISOString()}
-                    renderItem={({ item }) => {
-                      const isSelected = tempTime?.getTime() === item.getTime();
-                      return (
-                        <TouchableOpacity
-                          style={[
-                            styles.timeChip,
-                            isSelected && styles.timeChipSelected,
-                          ]}
-                          onPress={() => setTempTime(item)}
-                        >
-                          <Text
-                            style={[
-                              styles.timeChipText,
-                              isSelected && styles.timeChipTextSelected,
-                            ]}
-                          >
-                            {item.toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    }}
-                  />
-                ) : (
-                  <Text style={styles.noSlotsText}>
-                    No available slots for this day.
-                  </Text>
-                )
-              ) : (
-                <Text style={styles.noSlotsText}>
-                  Please select a date first.
-                </Text>
-              )}
-              <TouchableOpacity
-                style={[styles.doneButton, !tempTime && styles.disabledButton]}
-                disabled={!tempTime}
-                onPress={handleDateTimeConfirm}
-              >
-                <Text style={styles.confirmButtonText}>Done</Text>
-              </TouchableOpacity>
-            </Pressable>
-          </Animated.View>
-        </Pressable>
-      </Modal>
+      <DateTimePickerModal
+        isVisible={isDateTimeModalVisible}
+        onClose={() => setDateTimeModalVisible(false)}
+        onConfirm={handleDateTimeConfirm}
+        initialDate={selectedDate}
+        initialTime={selectedTime}
+        operatingHours={service.business?.operationHours}
+        serviceDuration={service.duration}
+      />
 
       <PaymentWebViewModal
         isVisible={isPaymentModalVisible}
