@@ -32,12 +32,10 @@ import DynamicImage from "../../components/DynamicImage";
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
 
-// --- REFACTORED CAROUSEL COMPONENT WITH INFINITE LOOP ---
 const Carousel = React.memo(({ navigation, items, isLoading }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef(null);
 
-  // Pad the data with a clone of the last item at the beginning and the first item at the end.
   const carouselData = useMemo(() => {
     if (items.length > 1) {
       return [items[items.length - 1], ...items, items[0]];
@@ -49,14 +47,12 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
     const currentIndex = Math.round(scrollPosition / CONTENT_WIDTH);
 
-    // If we're at the cloned last item (index 0), jump to the real last item
     if (currentIndex === 0) {
       flatListRef.current.scrollToIndex({
         index: carouselData.length - 2,
         animated: false,
       });
     }
-    // If we're at the cloned first item (last index), jump to the real first item
     else if (currentIndex === carouselData.length - 1) {
       flatListRef.current.scrollToIndex({
         index: 1,
@@ -80,13 +76,12 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
     }
   }).current;
 
-  // Auto-scroll logic
   useEffect(() => {
     if (carouselData.length <= 1 || !flatListRef.current) return;
 
     const interval = setInterval(() => {
       flatListRef.current.scrollToIndex({
-        index: (activeIndex + 2) % carouselData.length, // +2 because of the padding
+        index: (activeIndex + 2) % carouselData.length,
         animated: true,
       });
     }, 4000);
@@ -114,13 +109,13 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
   if (isLoading) {
     return (
       <View style={[styles.carouselContainer, styles.centered]}>
-        <ActivityIndicator color={colors.iconBrown} />
+        <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
 
   if (items.length === 0) {
-    return null; // Don't render carousel if no items
+    return null;
   }
 
   return (
@@ -149,7 +144,7 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
-        initialScrollIndex={items.length > 1 ? 1 : 0} // Start at the first real item
+        initialScrollIndex={items.length > 1 ? 1 : 0}
         onMomentumScrollEnd={handleScroll}
         getItemLayout={getItemLayout}
       />
@@ -309,7 +304,7 @@ export default function HomeScreen({ navigation }) {
 
         const productParams = {
           ...commonParams,
-          size: 5,
+          size: 20,
           sortBy: "averageRating",
           direction: "desc",
         };
@@ -525,7 +520,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   carouselContainer: {
-    height: 180,
+    height: 250,
     marginBottom: 20,
     borderRadius: 12,
     borderWidth: 1,

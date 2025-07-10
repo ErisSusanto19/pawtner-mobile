@@ -406,7 +406,11 @@ export const apiClearCart = async (token) => {
   }
 };
 
-export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude, token) => {
+export const apiGetNearbyEmergencyBusinesses = async (
+  latitude,
+  longitude,
+  token
+) => {
   const params = new URLSearchParams({
     lat: latitude,
     lon: longitude,
@@ -414,15 +418,16 @@ export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude, token
   }).toString();
 
   const headers = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   };
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
   }
-  
+
   const response = await fetch(
-    `${API_BASE_URL}/business/nearby/emergency?${params}`, {
-      headers: headers
+    `${API_BASE_URL}/business/nearby/emergency?${params}`,
+    {
+      headers: headers,
     }
   );
   return await handleApiResponse(response);
@@ -457,4 +462,34 @@ export const apiGetBookingById = async (bookingId, token) => {
 export const apiGetProductById = async (productId) => {
   const response = await fetch(`${API_BASE_URL}/products/${productId}`);
   return await handleApiResponse(response);
+};
+
+const handleAiApiResponse = async (response) => {
+  if (!response.ok) {
+    const error = new Error("Failed to get a response from the AI service.");
+    error.status = response.status;
+    throw error;
+  }
+  return response.json();
+};
+
+export const apiGetFunFact = async (token) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/ai/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        message:
+          "Tell me a short, surprising, and interesting fun fact about pets that would delight a pet owner. Start directly with the fact.",
+      }),
+    });
+    const json = await handleAiApiResponse(response);
+    return json.reply;
+  } catch (error) {
+    console.error("[API] Failed to fetch fun fact:", error);
+    return "Did you know? A dog's sense of smell is at least 40x better than ours!";
+  }
 };
