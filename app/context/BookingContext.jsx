@@ -8,6 +8,7 @@ import React, {
 import { useAuth } from "./AuthContext";
 import { apiGetMyBookings } from "../services/api";
 import { mapDataToView } from "../utils/mappers";
+import isEqual from "lodash.isequal";
 
 const BookingContext = createContext();
 
@@ -33,10 +34,7 @@ export const BookingProvider = ({ children }) => {
           },
         })
       );
-      if (
-        bookings.length !== enrichedBookings.length ||
-        !bookings.every((b, i) => b.id === enrichedBookings[i].id)
-      ) {
+      if (!isEqual(bookings, enrichedBookings)) {
         setBookings(enrichedBookings);
       }
     } catch (error) {
@@ -45,7 +43,7 @@ export const BookingProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, token]);
+  }, [token, user?.id]); // Use user.id for stability
 
   useEffect(() => {
     if (user?.id) {
@@ -53,7 +51,7 @@ export const BookingProvider = ({ children }) => {
     } else {
       setBookings([]);
     }
-  }, [user, fetchBookingsForUser]);
+  }, [user?.id, fetchBookingsForUser]);
 
   const addBooking = (bookingPayload) => {
     if (!user) return null;
@@ -70,6 +68,4 @@ export const BookingProvider = ({ children }) => {
   );
 };
 
-export const useBookings = () => {
-  return useContext(BookingContext);
-};
+export const useBookings = () => useContext(BookingContext);

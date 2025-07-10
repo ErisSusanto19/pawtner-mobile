@@ -13,6 +13,7 @@ import {
   apiDeletePet,
   apiGetPrescriptionsForPet,
 } from "../services/api";
+import isEqual from "lodash.isequal";
 
 const PetContext = createContext();
 
@@ -21,58 +22,53 @@ export const PetProvider = ({ children }) => {
   const [pets, setPets] = useState({ content: [] });
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchPetsForUser = useCallback(async (userId, authToken) => {
-    if (!userId || !authToken) {
+  const fetchPetsForUser = useCallback(async () => {
+    if (!user || !token) {
       setPets({ content: [] });
       return;
     }
 
     setIsLoading(true);
     try {
-      const userPets = await apiGetMyPets(authToken);
-      setPets(
-        userPets && Array.isArray(userPets.content) ? userPets : { content: [] }
-      );
+      const userPets = await apiGetMyPets(token);
+      const newPetsData =
+        userPets && Array.isArray(userPets.content)
+          ? userPets
+          : { content: [] };
+      if (!isEqual(pets, newPetsData)) {
+        setPets(newPetsData);
+      }
     } catch (error) {
       console.error("Failed to fetch pets:", error);
       setPets({ content: [] });
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [token, user?.id]); // Use user.id for stability
 
   useEffect(() => {
     if (user?.id && token) {
-      fetchPetsForUser(user.id, token);
+      fetchPetsForUser();
     } else {
       setPets({ content: [] });
     }
-  }, [user, token, fetchPetsForUser]);
+  }, [user?.id, token, fetchPetsForUser]);
 
   const fetchPrescriptionForPet = async (petId) => {
     if (!token) {
       console.error("No token available to fetch prescription.");
       return null;
     }
-    try {
-      const prescription = await apiGetPrescriptionsForPet(petId, token);
-      return prescription;
-    } catch (error) {
-      if (error.status !== 404) {
-        console.error(`Failed to fetch prescription for pet ${petId}:`, error);
-      }
-      return null;
-    }
+    const prescriptions = await apiGetPrescriptionsForPet(petId, token);
+    return prescriptions && prescriptions.length > 0 ? prescriptions[0] : null;
   };
 
   const addPet = async (newPetData) => {
-    if (!token) {
+    if (!token)
       return { success: false, error: "You must be logged in to add a pet." };
-    }
-
     try {
       await apiAddPet(newPetData, token);
-      await fetchPetsForUser(user.id, token);
+      await fetchPetsForUser();
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
@@ -81,16 +77,14 @@ export const PetProvider = ({ children }) => {
   };
 
   const updatePet = async (petId, updatedPetData) => {
-    if (!token) {
+    if (!token)
       return {
         success: false,
         error: "You must be logged in to update a pet.",
       };
-    }
-
     try {
       await apiUpdatePet(petId, updatedPetData, token);
-      await fetchPetsForUser(user.id, token); 
+      await fetchPetsForUser();
       return { success: true };
     } catch (error) {
       console.error("Failed to update pet:", error);
@@ -99,16 +93,14 @@ export const PetProvider = ({ children }) => {
   };
 
   const deletePet = async (petId) => {
-    if (!token) {
+    if (!token)
       return {
         success: false,
         error: "You must be logged in to delete a pet.",
       };
-    }
-
     try {
       await apiDeletePet(petId, token);
-      await fetchPetsForUser(user.id, token); 
+      await fetchPetsForUser();
       return { success: true };
     } catch (error) {
       console.error("Failed to delete pet:", error);
@@ -118,9 +110,9 @@ export const PetProvider = ({ children }) => {
 
   const refreshPets = useCallback(() => {
     if (user?.id && token) {
-      fetchPetsForUser(user.id, token);
+      fetchPetsForUser();
     }
-  }, [user, token, fetchPetsForUser]);
+  }, [user?.id, token, fetchPetsForUser]);
 
   const value = {
     pets,
@@ -135,6 +127,4 @@ export const PetProvider = ({ children }) => {
   return <PetContext.Provider value={value}>{children}</PetContext.Provider>;
 };
 
-export const usePets = () => {
-  return useContext(PetContext);
-};
+export const usePets = () => useContext(PetContext);

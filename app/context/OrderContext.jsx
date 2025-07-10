@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { apiGetMyOrders } from "../services/api";
+import isEqual from "lodash.isequal";
 
 const OrderContext = createContext();
 
@@ -23,14 +24,17 @@ export const OrderProvider = ({ children }) => {
     setIsLoading(true);
     try {
       const fetchedOrdersPage = await apiGetMyOrders(token);
-      setOrders(fetchedOrdersPage.content || []);
+      const newOrders = fetchedOrdersPage.content || [];
+      if (!isEqual(orders, newOrders)) {
+        setOrders(newOrders);
+      }
     } catch (error) {
       console.error("Failed to fetch orders:", error);
       setOrders([]);
     } finally {
       setIsLoading(false);
     }
-  }, [user, token]);
+  }, [token, user?.id]); // Use user.id for stability
 
   useEffect(() => {
     if (user?.id && token) {
@@ -38,7 +42,7 @@ export const OrderProvider = ({ children }) => {
     } else {
       setOrders([]);
     }
-  }, [user, token, fetchOrdersForUser]);
+  }, [user?.id, token, fetchOrdersForUser]);
 
   const addOrder = (orderPayload) => {
     if (!user) return null;
@@ -55,6 +59,4 @@ export const OrderProvider = ({ children }) => {
   );
 };
 
-export const useOrders = () => {
-  return useContext(OrderContext);
-};
+export const useOrders = () => useContext(OrderContext);

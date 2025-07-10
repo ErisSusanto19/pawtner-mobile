@@ -40,12 +40,14 @@ const DetailCard = ({ icon, title, children }) => (
 );
 
 const OrderDetailsScreen = ({ route, navigation }) => {
-  const { orderData: initialOrderData } = route.params;
+  const { orderId: routeOrderId, orderData: initialOrderData } = route.params;
   const [orderData, setOrderData] = useState(initialOrderData);
   const [isLoading, setIsLoading] = useState(!initialOrderData);
   const [isPolling, setIsPolling] = useState(false);
   const { token } = useAuth();
   const { removePurchasedItems } = useCart();
+
+  const orderId = initialOrderData?.id || routeOrderId;
 
   console.log(
     "OrderData in OrderDetailsScreen:",
@@ -62,16 +64,15 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     }
   }, [orderData?.status, removePurchasedItems]);
 
-  // Effect for initial data fetching
   useEffect(() => {
     const fetchOrder = async () => {
-      if (!initialOrderData?.id || !token) {
+      if (!orderId || !token) {
         setIsLoading(false);
         return;
       }
-      setIsLoading(true);
+      // No need to set loading to true here if we already have initial data
       try {
-        const fetchedOrder = await apiGetOrderById(initialOrderData.id, token);
+        const fetchedOrder = await apiGetOrderById(orderId, token);
         setOrderData(fetchedOrder);
       } catch (error) {
         Alert.alert("Error", "Could not load order details.");
@@ -80,11 +81,11 @@ const OrderDetailsScreen = ({ route, navigation }) => {
       }
     };
 
-    if (!orderData) {
-      // Only fetch if orderData is not already set (i.e., initialOrderData was null)
+    // Fetch data if we don't have it, or if only the ID was passed
+    if (!orderData || !orderData.items) {
       fetchOrder();
     }
-  }, [initialOrderData?.id, token]);
+  }, [orderId, token]);
 
   useEffect(() => {
     let pollInterval;

@@ -296,18 +296,32 @@ export const apiGetPrescriptionsForPet = async (petId, token) => {
         Authorization: `Bearer ${token}`,
       },
     });
+  
+    if (!response.ok) {
+      console.log(
+        `[API] No prescription found or error for pet ${petId}. Status: ${response.status}`
+      );
+      return null;
+    }
+
     return await handleApiResponse(response);
   } catch (error) {
     console.error(
-      `[API] Error fetching prescriptions for pet ${petId}:`,
+      `[API] Network error fetching prescriptions for pet ${petId}:`,
       error.message
     );
-    throw error;
+    return null;
   }
 };
 
 export const apiGetAllProducts = async (params = {}) => {
-  const query = new URLSearchParams(params).toString();
+  const queryParams = { ...params };
+
+  if (queryParams.name === "") {
+    delete queryParams.name;
+  }
+
+  const query = new URLSearchParams(queryParams).toString();
   const response = await fetch(`${API_BASE_URL}/products?${query}`);
   return handleApiResponse(response);
 };
@@ -483,10 +497,10 @@ export const apiGetFunFact = async (token) => {
       },
       body: JSON.stringify({
         message:
-          "Tell me a short, surprising, and interesting fun fact about pets that would delight a pet owner. Start directly with the fact.",
+          "Tell me a short, surprising, and interesting fun fact about pets that would delight a pet owner. Start directly with the fact, without any preamble. Be concise.",
       }),
     });
-    const json = await handleAiApiResponse(response);
+    const json = await handleApiResponse(response);
     return json.reply;
   } catch (error) {
     console.error("[API] Failed to fetch fun fact:", error);
@@ -522,5 +536,34 @@ export const apiCalculateBookingPrice = async (
       },
     }
   );
+  return handleApiResponse(response);
+};
+
+export const apiGetNearbyBusinesses = async (
+  latitude,
+  longitude,
+  token,
+  businessType = null
+) => {
+  const params = new URLSearchParams({
+    lat: latitude,
+    lon: longitude,
+    radiusKm: 20,
+  });
+
+  if (businessType) {
+    params.append("type", businessType);
+  }
+
+  const headers = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/business/nearby?${params}`, {
+    headers,
+  });
   return handleApiResponse(response);
 };

@@ -21,6 +21,7 @@ import {
   apiGetUserProfile,
   apiUpdatePushToken,
 } from "../services/api";
+import isEqual from "lodash.isequal";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -39,51 +40,9 @@ export const AuthProvider = ({ children }) => {
     webClientId: "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
   });
 
-  useEffect(() => {
-    if (response?.type === "success") {
-      const { id_token } = response.params;
-      handleGoogleSignIn(id_token);
-    }
-  }, [response]);
-
-  const handleGoogleSignIn = async (idToken) => {
-    try {
-      const responseData = await apiLoginWithGoogle(idToken);
-      const userData = {
-        id: responseData.userId,
-        name: responseData.name,
-        email: responseData.email,
-        imageUrl: responseData.imageUrl,
-        phone: responseData.phone,
-        address: responseData.address,
-      };
-      setUser(userData);
-      setToken(responseData.token);
-      await SecureStore.setItemAsync("user_token", responseData.token);
-      await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
-      return { success: true };
-    } catch (error) {
-      console.error("Failed to sign in with Google:", error);
-      return {
-        success: false,
-        error:
-          error.message ||
-          "Google Sign-In Failed. The backend may not be ready yet. Please try again later.",
-      };
-    }
-  };
-
-  const loginWithGoogle = async () => {
-    const googleResponse = await promptAsync();
-    if (googleResponse?.type === "success") {
-      const { id_token } = googleResponse.params;
-      return await handleGoogleSignIn(id_token);
-    }
-    return { success: false, error: "Google Sign-In was cancelled." };
-  };
-
-  const registerForPushNotificationsAsync = async (authToken) => {
-    let token;
+  const registerForPushNotificationsAsync = useCallback(async (authToken) => {
+    if (!authToken) return;
+    let pushToken;
     const { status: existingStatus } =
       await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -95,55 +54,67 @@ export const AuthProvider = ({ children }) => {
       console.log("Push notification permission denied.");
       return;
     }
-    token = (await Notifications.getExpoPushTokenAsync()).data;
-    console.log("[Auth] Expo Push Token:", token);
+    pushToken = (await Notifications.getExpoPushTokenAsync()).data;
+    console.log("[Auth] Expo Push Token:", pushToken);
 
-    if (token) {
-      await apiUpdatePushToken(token, authToken);
+    if (pushToken) {
+      await apiUpdatePushToken(pushToken, authToken);
     }
-  };
+  }, []);
+
+  const handleGoogleSignIn = useCallback(
+    async (idToken) => {
+      try {
+        const responseData = await apiLoginWithGoogle(idToken);
+        const userData = {
+          id: responseData.userId,
+          name: responseData.name,
+          email: responseData.email,
+          imageUrl: responseData.imageUrl,
+          phone: responseData.phone,
+          address: responseData.address,
+        };
+        setUser(userData);
+        setToken(responseData.token);
+        await SecureStore.setItemAsync("user_token", responseData.token);
+        await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
+        await registerForPushNotificationsAsync(responseData.token);
+        return { success: true };
+      } catch (error) {
+        console.error("Failed to sign in with Google:", error);
+        return {
+          success: false,
+          error: error.message || "Google Sign-In Failed.",
+        };
+      }
+    },
+    [registerForPushNotificationsAsync]
+  );
 
   useEffect(() => {
-    const loadUserFromStorage = async () => {
-      try {
-        const storedToken = await SecureStore.getItemAsync("user_token");
-        const storedUser = await SecureStore.getItemAsync("user_data");
-        if (storedToken && storedUser) {
-          setToken(storedToken);
-          setUser(JSON.parse(storedUser));
-          registerForPushNotificationsAsync(storedToken);
-        }
-      } catch (e) {
-        console.error("Failed to load user session", e);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    loadUserFromStorage();
-  }, []);
+    if (response?.type === "success") {
+      const { id_token } = response.params;
+      handleGoogleSignIn(id_token);
+    }
+  }, [response, handleGoogleSignIn]);
 
   const login = async (email, password) => {
     try {
       const loginResponse = await apiLogin(email, password);
-
       const fullUserProfile = await apiGetUserProfile(
         loginResponse.userId,
         loginResponse.token
       );
-
       const userData = {
         id: loginResponse.userId,
-        token: loginResponse.token,
         name: fullUserProfile.name,
         email: fullUserProfile.email,
         imageUrl: fullUserProfile.imageUrl,
         phone: fullUserProfile.phone,
         address: fullUserProfile.address,
       };
-
       setUser(userData);
       setToken(loginResponse.token);
-
       await SecureStore.setItemAsync("user_token", loginResponse.token);
       await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
       await registerForPushNotificationsAsync(loginResponse.token);
@@ -165,6 +136,63 @@ export const AuthProvider = ({ children }) => {
     await SecureStore.deleteItemAsync("user_token");
     await SecureStore.deleteItemAsync("user_data");
   };
+
+  const refreshUserProfile = useCallback(async () => {
+    const currentToken = await SecureStore.getItemAsync("user_token");
+    const currentUserData = await SecureStore.getItemAsync("user_data");
+
+    if (!currentUserData || !currentToken) return;
+
+    const currentUserObject = JSON.parse(currentUserData);
+
+    try {
+      const fullUserProfile = await apiGetUserProfile(
+        currentUserObject.id,
+        currentToken
+      );
+      const newUserData = {
+        id: currentUserObject.id,
+        name: fullUserProfile.name,
+        email: fullUserProfile.email,
+        imageUrl: fullUserProfile.imageUrl,
+        phone: fullUserProfile.phone,
+        address: fullUserProfile.address,
+      };
+
+      if (!isEqual(currentUserObject, newUserData)) {
+        console.log("[AuthContext] User profile has changed. Updating state.");
+        setUser(newUserData);
+        await SecureStore.setItemAsync(
+          "user_data",
+          JSON.stringify(newUserData)
+        );
+      }
+    } catch (error) {
+      console.error("Failed to refresh user profile:", error);
+      if (error.status === 401 || error.status === 403) {
+        logout();
+      }
+    }
+  }, [logout]);
+
+  useEffect(() => {
+    const loadUserFromStorage = async () => {
+      try {
+        const storedToken = await SecureStore.getItemAsync("user_token");
+        const storedUser = await SecureStore.getItemAsync("user_data");
+        if (storedToken && storedUser) {
+          setToken(storedToken);
+          setUser(JSON.parse(storedUser));
+          registerForPushNotificationsAsync(storedToken);
+        }
+      } catch (e) {
+        console.error("Failed to load user session", e);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadUserFromStorage();
+  }, [registerForPushNotificationsAsync]);
 
   const register = async (userData) => {
     try {
@@ -203,13 +231,12 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const resetVerificationState = (email) => {
+  const resetVerificationState = (email) =>
     setVerificationState((prev) => {
       const newState = { ...prev };
       delete newState[email];
       return newState;
     });
-  };
 
   const forgotPassword = async (email) => {
     try {
@@ -223,18 +250,16 @@ export const AuthProvider = ({ children }) => {
       }));
       return { success: true };
     } catch (error) {
-      console.error("Forgot password error:", error);
       return { success: true, error: "Failed on backend" };
     }
   };
 
-  const resetPasswordResetState = (email) => {
+  const resetPasswordResetState = (email) =>
     setPasswordResetState((prev) => {
       const newState = { ...prev };
       delete newState[email];
       return newState;
     });
-  };
 
   const updateUserProfile = async (updatedData) => {
     if (!user) return { success: false, error: "No user is logged in." };
@@ -244,41 +269,14 @@ export const AuthProvider = ({ children }) => {
         updatedData,
         token
       );
-
       const newUserData = { ...user, ...updatedUserFromApi };
-
       setUser(newUserData);
-
       await SecureStore.setItemAsync("user_data", JSON.stringify(newUserData));
-
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
     }
   };
-
-  const refreshUserProfile = useCallback(async () => {
-    if (!user || !token) return;
-
-    try {
-      const fullUserProfile = await apiGetUserProfile(user.id, token);
-      const userData = {
-        ...user,
-        name: fullUserProfile.name,
-        email: fullUserProfile.email,
-        imageUrl: fullUserProfile.imageUrl,
-        phone: fullUserProfile.phone,
-        address: fullUserProfile.address,
-      };
-      setUser(userData);
-      await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
-    } catch (error) {
-      console.error("Failed to refresh user profile:", error);
-      if (error.status === 401 || error.status === 403) {
-        logout();
-      }
-    }
-  }, [user, token]);
 
   const changePassword = async (oldPassword, newPassword) => {
     try {
@@ -294,6 +292,15 @@ export const AuthProvider = ({ children }) => {
     console.log(`DELETING ACCOUNT FOR: ${user.id}`);
     logout();
     return { success: true };
+  };
+
+  const loginWithGoogle = async () => {
+    const googleResponse = await promptAsync();
+    if (googleResponse?.type === "success") {
+      const { id_token } = googleResponse.params;
+      return await handleGoogleSignIn(id_token);
+    }
+    return { success: false, error: "Google Sign-In was cancelled." };
   };
 
   const value = {
@@ -321,6 +328,4 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+export const useAuth = () => useContext(AuthContext);

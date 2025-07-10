@@ -98,6 +98,7 @@ const BottomTabNavigator = () => {
           tabBarStyle: {
             height: 75,
             paddingBottom: 5,
+            borderTopWidth: 0,
           },
           tabBarLabelStyle: {
             fontFamily: "Nunito_700Bold",
