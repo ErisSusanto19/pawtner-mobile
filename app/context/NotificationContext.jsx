@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/context/NotificationContext.jsx
 import React, {
   createContext,
   useState,
@@ -18,7 +17,6 @@ export const NotificationProvider = ({ children }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const notificationListener = useRef();
 
-  // Load notifications from storage on app start
   useEffect(() => {
     const loadNotifications = async () => {
       try {
@@ -58,8 +56,6 @@ export const NotificationProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    // This listener only handles what happens when a notification is received
-    // while the app is in the foreground.
     notificationListener.current =
       Notifications.addNotificationReceivedListener((notification) => {
         console.log(
@@ -79,7 +75,6 @@ export const NotificationProvider = ({ children }) => {
         });
       });
 
-    // The navigation response listener is moved to RootNavigator
     return () => {
       if (notificationListener.current) notificationListener.current.remove();
     };

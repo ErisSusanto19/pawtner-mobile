@@ -10,17 +10,12 @@ const MarqueeText = ({ text, style }) => {
   const [textWidth, setTextWidth] = useState(0);
   const animatedValue = useRef(new Animated.Value(0)).current;
 
-  // Key state to force a full re-mount when text changes, ensuring fresh measurements
   const [instanceKey, setInstanceKey] = useState(0);
-
-  // This is the most important effect for handling ASYNC data.
-  // When the `text` prop changes (e.g. from "Loading..." to the real title),
-  // we reset all measurements and update the key to force a new instance.
   useEffect(() => {
     setTextWidth(0);
     setContainerWidth(0);
     animatedValue.setValue(0);
-    setInstanceKey(prevKey => prevKey + 1); // Force re-mount of the child
+    setInstanceKey(prevKey => prevKey + 1);
   }, [text]);
 
   const shouldAnimate = textWidth > containerWidth && containerWidth > 0;
@@ -56,13 +51,9 @@ const MarqueeText = ({ text, style }) => {
   return (
     <View
       style={styles.container}
-      key={instanceKey} // Using the key to force a re-mount on text change
+      key={instanceKey}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
-      {/* 
-        This container's opacity is 0 until we have a valid width for the text.
-        This prevents any flicker or flash of un-styled content.
-      */}
       <View style={{ opacity: containerWidth && textWidth ? 1 : 0 }}>
         {shouldAnimate ? (
           <Animated.View
@@ -71,7 +62,7 @@ const MarqueeText = ({ text, style }) => {
               { transform: [{ translateX: animatedValue }] },
             ]}
           >
-            {/* The first text element is the only one that measures itself. */}
+          
             <Text
               onLayout={(e) => setTextWidth(e.nativeEvent.layout.width)}
               style={style}

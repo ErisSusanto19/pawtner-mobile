@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/components/modals/EmergencyCallModal.jsx
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   View,
@@ -73,7 +72,7 @@ const ContactItem = ({ item }) => {
 
 const EmergencyCallModal = ({ isVisible, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [contacts, setContacts] = useState([]); // State to hold API data
+  const [contacts, setContacts] = useState([]); 
   const [isLoading, setIsLoading] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState(null);
   const [isPermissionModalVisible, setPermissionModalVisible] = useState(false);
@@ -118,7 +117,6 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
         longitude
       );
 
-      // Map API response to the format expected by ContactItem
       const mappedContacts = fetchedBusinesses.map((biz) => ({
         id: biz.businessId,
         type: biz.businessType,

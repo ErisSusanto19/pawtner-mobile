@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/navigation/RootNavigator.jsx
 import React, { useEffect, useRef, useCallback } from "react";
 import { View, ActivityIndicator, StyleSheet, Text } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -19,12 +18,10 @@ const RootNavigator = () => {
     checkAndRequestPermission,
   } = useUserLocation();
 
-  // --- NOTIFICATION TAP HANDLER ---
   const navigation = useNavigation();
   const responseListener = useRef();
 
   useEffect(() => {
-    // This listener handles the action when a user taps a notification
     responseListener.current =
       Notifications.addNotificationResponseReceivedListener((response) => {
         const data = response.notification.request.content.data;
@@ -40,7 +37,6 @@ const RootNavigator = () => {
           return;
         }
 
-        // Navigate to the correct screen based on the notification data
         if (data.type === "ORDER_UPDATE" || data.type === "NEW_ORDER") {
           navigation.navigate("MyOrders");
           setTimeout(
@@ -66,7 +62,6 @@ const RootNavigator = () => {
       if (responseListener.current) responseListener.current.remove();
     };
   }, [navigation]);
-  // --- END NOTIFICATION HANDLER ---
 
   if (isAuthLoading) {
     return <SplashScreen />;

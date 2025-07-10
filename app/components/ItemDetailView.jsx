@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/components/ItemDetailView.jsx
 import React, { useState } from "react";
 import {
   StyleSheet,

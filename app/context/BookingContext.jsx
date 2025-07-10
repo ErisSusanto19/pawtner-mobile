@@ -6,7 +6,7 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-import { apiGetMyBookings } from "../services/api"; // Import the real API function
+import { apiGetMyBookings } from "../services/api";
 import { mapDataToView } from "../utils/mappers";
 
 const BookingContext = createContext();
@@ -52,7 +52,6 @@ export const BookingProvider = ({ children }) => {
 
   const addBooking = (bookingPayload) => {
     if (!user) return null;
-    // Optimistically add the new booking to the UI before a full refetch
     setBookings((currentBookings) => [bookingPayload, ...currentBookings]);
     return bookingPayload;
   };

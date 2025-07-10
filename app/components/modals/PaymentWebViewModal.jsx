@@ -22,10 +22,7 @@ const PaymentWebViewModal = ({
     const { url } = navState;
     console.log("WebView URL changed to:", url);
 
-    // Midtrans redirects to a finish URL that contains transaction details.
-    // We check if the URL includes 'transaction_status' to detect the final redirect.
     if (url.includes("transaction_status")) {
-      // Use URL to easily parse query parameters
       const urlObject = new URL(url);
       const status = urlObject.searchParams.get("transaction_status");
       const orderId = urlObject.searchParams.get("order_id");
@@ -34,7 +31,6 @@ const PaymentWebViewModal = ({
       console.log(`Payment detected for Order ID: ${orderId}`);
       console.log(`Transaction Status: ${status}, Status Code: ${statusCode}`);
 
-      // We successfully got the result, so we call the callback.
       onPaymentResult({ status, orderId });
       return;
     }

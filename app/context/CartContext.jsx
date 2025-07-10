@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/context/CartContext.jsx
 import React, {
   createContext,
   useState,
@@ -56,14 +55,12 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product) => {
     if (!token) return;
     try {
-      // The API returns the entire updated cart, which becomes our new state.
       const updatedCart = await apiAddToCart(
         product.id,
-        1, // Default quantity to add
+        1,
         product.businessId,
         token
       );
-      // Ensure new items are also checked by default
       const itemsWithChecked = updatedCart.items.map((item) => ({
         ...item,
         checked: true,
@@ -81,7 +78,6 @@ export const CartProvider = ({ children }) => {
     const newQuantity = item.quantity + amount;
 
     if (newQuantity > 0) {
-      // API returns the updated cart, ensuring consistency
       const updatedCart = await apiUpdateCartItem(
         cartItemId,
         newQuantity,
@@ -89,18 +85,15 @@ export const CartProvider = ({ children }) => {
       );
       const itemsWithChecked = updatedCart.items.map((item) => ({
         ...item,
-        checked: cart.items.find((i) => i.id === item.id)?.checked || true, // Preserve checked state
+        checked: cart.items.find((i) => i.id === item.id)?.checked || true,
       }));
       setCart({ ...updatedCart, items: itemsWithChecked });
     } else {
-      // If quantity is 0 or less, delete the item
       await apiDeleteCartItem(cartItemId, token);
-      // Optimistically remove from local state before a full refetch
       setCart((prevCart) => ({
         ...prevCart,
         items: prevCart.items.filter((item) => item.id !== cartItemId),
       }));
-      // Optionally, you can call fetchCart() here for perfect consistency
     }
   };
 
@@ -108,7 +101,7 @@ export const CartProvider = ({ children }) => {
     if (!token) return;
     try {
       await apiClearCart(token);
-      setCart(null); // Clear local state
+      setCart(null); 
     } catch (error) {
       console.error("Failed to clear cart:", error);
     }
@@ -147,7 +140,7 @@ export const CartProvider = ({ children }) => {
     addToCart,
     adjustQuantity,
     handleDeleteAll,
-    removePurchasedItems, // Expose this function
+    removePurchasedItems,
     cartItemCount,
     isLoading,
     fetchCart,

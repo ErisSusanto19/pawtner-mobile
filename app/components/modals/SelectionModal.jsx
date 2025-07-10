@@ -26,7 +26,6 @@ const SelectionModal = ({
 
   useEffect(() => {
     if (isVisible) {
-      // Animate sliding up
       Animated.timing(slideAnim, {
         toValue: 0,
         duration: 300,
@@ -34,7 +33,6 @@ const SelectionModal = ({
         useNativeDriver: true,
       }).start();
     } else {
-      // Animate sliding down
       Animated.timing(slideAnim, {
         toValue: 300,
         duration: 250,
