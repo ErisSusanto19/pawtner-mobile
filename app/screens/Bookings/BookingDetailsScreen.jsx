@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
+import { formatRupiah } from "../../utils/formatters";
 
 const InfoRow = ({ label, value, valueColor }) => (
   <View style={styles.infoRow}>
@@ -91,7 +92,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
               </Text>
             </View>
             <Text style={styles.itemPrice}>
-              ${bookingData.service.price.toFixed(2)}
+              {formatRupiah(bookingData.service.price)}
             </Text>
           </View>
         </DetailCard>

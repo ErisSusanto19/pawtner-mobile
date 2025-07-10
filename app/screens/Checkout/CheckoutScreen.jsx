@@ -17,6 +17,7 @@ import { apiCheckoutOrder } from "../../services/api";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
+import DynamicImage from "../../components/DynamicImage";
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;
@@ -95,7 +96,12 @@ const CheckoutScreen = ({ route, navigation }) => {
           <View style={styles.orderSummaryContainer}>
             {items.map((item) => (
               <View key={item.id} style={styles.orderItem}>
-                <View>
+                <DynamicImage
+                  imageUrl={item.imageUrl}
+                  style={styles.itemImage}
+                  fallbackIcon="cube-outline"
+                />
+                <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.itemName}>{item.productName}</Text>
                   <Text style={styles.itemQuantity}>
                     Quantity: {item.quantity}
@@ -107,6 +113,7 @@ const CheckoutScreen = ({ route, navigation }) => {
               </View>
             ))}
           </View>
+          
           <Text style={styles.sectionTitle}>Shipping Address</Text>
           <View style={styles.card}>
             <View style={styles.addressDetails}>
@@ -126,6 +133,7 @@ const CheckoutScreen = ({ route, navigation }) => {
               <Ionicons name="pencil" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
+          
           <View style={styles.totalsContainer}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Subtotal</Text>
@@ -146,6 +154,7 @@ const CheckoutScreen = ({ route, navigation }) => {
           </View>
         </View>
       </ScrollView>
+
       <View style={styles.footer}>
         <TouchableOpacity
           style={[styles.checkoutButton, isLoading && styles.disabledButton]}
@@ -190,8 +199,15 @@ const styles = StyleSheet.create({
   orderItem: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center", // Diubah ke center agar sejajar
     marginBottom: 15,
+  },
+  // 3. STYLE INI DITAMBAHKAN
+  itemImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 8,
+    backgroundColor: colors.placeholder,
   },
   itemName: {
     fontFamily: "Nunito_700Bold",
