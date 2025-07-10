@@ -358,7 +358,7 @@ const BookServiceScreen = ({ route, navigation }) => {
               onPress={() => navigation.navigate("EditProfileScreen")}
               style={styles.actionButton}
             >
-              <Ionicons name="create-outline" size={20} color={colors.accent} />
+              <Ionicons name="create-outline" size={18} color={colors.accent} />
             </TouchableOpacity>
           </View>
           <View style={styles.addressDetails}>
@@ -553,8 +553,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   actionButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 32,
     borderRadius: 8,
     backgroundColor: colors.buttonSecondaryBg,
     marginRight: 10,
