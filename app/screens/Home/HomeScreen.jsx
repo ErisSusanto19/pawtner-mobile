@@ -52,8 +52,7 @@ const Carousel = React.memo(({ navigation, items, isLoading }) => {
         index: carouselData.length - 2,
         animated: false,
       });
-    }
-    else if (currentIndex === carouselData.length - 1) {
+    } else if (currentIndex === carouselData.length - 1) {
       flatListRef.current.scrollToIndex({
         index: 1,
         animated: false,
@@ -304,7 +303,7 @@ export default function HomeScreen({ navigation }) {
 
         const productParams = {
           ...commonParams,
-          size: 20,
+          size: 5,
           sortBy: "averageRating",
           direction: "desc",
         };
