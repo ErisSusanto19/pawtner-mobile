@@ -33,7 +33,12 @@ export const BookingProvider = ({ children }) => {
           },
         })
       );
-      setBookings(enrichedBookings);
+      if (
+        bookings.length !== enrichedBookings.length ||
+        !bookings.every((b, i) => b.id === enrichedBookings[i].id)
+      ) {
+        setBookings(enrichedBookings);
+      }
     } catch (error) {
       console.error("Failed to fetch bookings:", error);
       setBookings([]);

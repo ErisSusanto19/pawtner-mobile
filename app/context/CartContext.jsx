@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/context/CartContext.jsx
 import React, {
   createContext,
   useState,
@@ -96,10 +95,13 @@ export const CartProvider = ({ children }) => {
       // If quantity is 0 or less, delete the item
       await apiDeleteCartItem(cartItemId, token);
       // Optimistically remove from local state before a full refetch
-      setCart((prevCart) => ({
-        ...prevCart,
-        items: prevCart.items.filter((item) => item.id !== cartItemId),
-      }));
+      setCart((prevCart) => {
+        if (!prevCart) return null;
+        return {
+          ...prevCart,
+          items: prevCart.items.filter((item) => item.id !== cartItemId),
+        };
+      });
       // Optionally, you can call fetchCart() here for perfect consistency
     }
   };

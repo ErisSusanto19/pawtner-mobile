@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Checkout/CheckoutScreen.jsx
 import React, { useState } from "react";
 import {
   View,
@@ -33,11 +32,10 @@ const CheckoutScreen = ({ route, navigation }) => {
     setIsLoading(true);
     try {
       const orderResponse = await apiCheckoutOrder(token);
+      console.log("Checkout Response:", JSON.stringify(orderResponse, null, 2));
       if (orderResponse && orderResponse.snapToken) {
         setCurrentOrder(orderResponse);
-        setPaymentUrl(
-          `https://app.sandbox.midtrans.com/snap/v1/pay?token=${orderResponse.snapToken}`
-        );
+        setPaymentUrl(orderResponse.redirectUrl);
         setPaymentModalVisible(true);
       } else {
         Alert.alert(
@@ -55,23 +53,66 @@ const CheckoutScreen = ({ route, navigation }) => {
     }
   };
 
+  const handleClosePaymentModal = async () => {
+    setPaymentModalVisible(false);
+    if (!currentOrder || !token) {
+      return;
+    }
+    navigation.replace("OrderDetails", { orderData: currentOrder });
+  };
+
   const handlePaymentResult = ({ status, orderId }) => {
     setPaymentModalVisible(false);
     if (status === "settlement" || status === "capture") {
+      Alert.alert(
+        "Payment Success",
+        "Your order has been successfully processed!"
+      );
       const purchasedItemIds = items.map((item) => item.id);
       removePurchasedItems(purchasedItemIds);
-      navigation.replace("OrderSuccess", { orderData: currentOrder });
+      navigation.replace("OrderDetails", { orderData: currentOrder });
     } else if (status === "pending") {
       Alert.alert(
-        "Payment Pending",
-        "You can check the status in 'My Orders'.",
-        [{ text: "OK", onPress: () => navigation.navigate("MyOrders") }]
+        "Waiting for Payment",
+        "Please scan the QR code to complete your payment within 15 minutes.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("MyOrders"),
+          },
+        ]
+      );
+    } else if (
+      status === "expire" ||
+      status === "cancel" ||
+      status === "deny"
+    ) {
+      Alert.alert(
+        "Payment Failed",
+        "Your payment could not be processed. Please try again."
+      );
+      navigation.navigate("Checkout", { items, subtotal, shipping });
+    } else if (status === "completed_on_midtrans" || status === "timeout") {
+      Alert.alert(
+        "Payment Status Pending",
+        "Your payment is being processed. Please check the status in My Orders.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("MyOrders"),
+          },
+        ]
       );
     } else {
       Alert.alert(
-        "Payment Failed",
-        "Your payment could not be completed. Please try again.",
-        [{ text: "OK" }]
+        "Unknown Payment Status",
+        "Payment process did not complete as expected. Please check the status in My Orders.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("MyOrders"),
+          },
+        ]
       );
     }
   };
@@ -163,7 +204,7 @@ const CheckoutScreen = ({ route, navigation }) => {
       <PaymentWebViewModal
         isVisible={isPaymentModalVisible}
         paymentUrl={paymentUrl}
-        onClose={() => setPaymentModalVisible(false)}
+        onClose={handleClosePaymentModal}
         onPaymentResult={handlePaymentResult}
       />
     </SafeAreaView>

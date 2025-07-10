@@ -1,13 +1,14 @@
 import { colors } from "../constants/colors";
 
 export const mapDataToView = (item) => {
+  if (!item || typeof item !== "object") {
+    return { icon: "cube-outline", bgColor: colors.placeholder };
+  }
+
   const isService = "basePrice" in item || item.type === "service";
   const category = item.category?.toUpperCase() || "DEFAULT";
   let uiProps = { icon: "cube-outline", bgColor: colors.placeholder };
 
-  // --- THIS IS THE CRITICAL FIX ---
-  // Extract business details from the nested `business` object.
-  // We use optional chaining (?.) to prevent crashes if `item.business` is null or missing.
   const businessId = item.business?.businessId;
   const businessName = item.business?.businessName;
 

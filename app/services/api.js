@@ -23,7 +23,7 @@ const handleApiResponse = async (response) => {
     throw error;
   }
 
-  return data.data;
+  return data.data || data;
 };
 
 export const apiLogin = async (email, password) => {
@@ -492,4 +492,35 @@ export const apiGetFunFact = async (token) => {
     console.error("[API] Failed to fetch fun fact:", error);
     return "Did you know? A dog's sense of smell is at least 40x better than ours!";
   }
+};
+
+export const apiGetOrderById = async (orderId, token) => {
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiCalculateBookingPrice = async (
+  serviceId,
+  latitude,
+  longitude,
+  token
+) => {
+  const params = new URLSearchParams({
+    serviceId: serviceId,
+    latitude: latitude,
+    longitude: longitude,
+  }).toString();
+  const response = await fetch(
+    `${API_BASE_URL}/bookings/calculate-price?${params}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  return handleApiResponse(response);
 };
