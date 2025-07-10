@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/PawAI/PawAiScreen.jsx
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -13,7 +12,7 @@ import {
   ActivityIndicator,
   Image,
   Keyboard,
-  RefreshControl, // Import RefreshControl
+  RefreshControl, 
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -28,7 +27,6 @@ const INITIAL_MESSAGE = {
   sender: "ai",
 };
 
-// --- NEW: Custom hook for managing chat logic ---
 const useAiChat = () => {
   const { token } = useAuth();
   const [messages, setMessages] = useState([INITIAL_MESSAGE]);
@@ -125,7 +123,7 @@ const PawAiScreen = () => {
   const onRefresh = useCallback(() => {
     setIsRefreshing(true);
     resetChat();
-    setTimeout(() => setIsRefreshing(false), 500); // Give time for UI to reset
+    setTimeout(() => setIsRefreshing(false), 500); 
   }, [resetChat]);
 
   const handleSend = () => {

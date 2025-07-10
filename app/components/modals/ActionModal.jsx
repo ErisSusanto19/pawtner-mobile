@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/components/modals/ActionModal.jsx
 import React, { useEffect, useRef } from "react";
 import {
   View,

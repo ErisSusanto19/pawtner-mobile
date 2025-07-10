@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/context/OrderContext.jsx
 import React, {
   createContext,
   useState,
@@ -7,7 +6,7 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
-import { apiGetMyOrders } from "../services/api"; // Correctly import the API function
+import { apiGetMyOrders } from "../services/api";
 
 const OrderContext = createContext();
 
@@ -23,7 +22,6 @@ export const OrderProvider = ({ children }) => {
     }
     setIsLoading(true);
     try {
-      // --- THIS IS NOW A LIVE API CALL ---
       const fetchedOrdersPage = await apiGetMyOrders(token);
       setOrders(fetchedOrdersPage.content || []);
     } catch (error) {
@@ -43,8 +41,6 @@ export const OrderProvider = ({ children }) => {
   }, [user, token, fetchOrdersForUser]);
 
   const addOrder = (orderPayload) => {
-    // This function is for optimistic UI updates after checkout, if needed.
-    // The source of truth will be the next fetch.
     if (!user) return null;
     setOrders((currentOrders) => [orderPayload, ...currentOrders]);
     return orderPayload;

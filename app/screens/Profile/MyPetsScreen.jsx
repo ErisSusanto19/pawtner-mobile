@@ -81,14 +81,14 @@ const MyPetScreen = () => {
 
   const handleDelete = () => {
     if (!selectedPet) return;
-    handleCloseDetailsModal(); // Close details modal first
-    setTimeout(() => setDeleteConfirmVisible(true), 250); // Show confirm modal after a short delay
+    handleCloseDetailsModal(); 
+    setTimeout(() => setDeleteConfirmVisible(true), 250); 
   };
 
   const performDelete = async () => {
     if (!selectedPet) return;
-    setDeleteConfirmVisible(false); // Close confirmation modal immediately
-    setIsDeleting(true); // Show loading state on details modal (though it's hidden)
+    setDeleteConfirmVisible(false);
+    setIsDeleting(true); 
     console.log(`[MyPetsScreen] Deleting pet: ${selectedPet.name}`);
     const result = await deletePet(selectedPet.id);
     setIsDeleting(false);
@@ -97,7 +97,7 @@ const MyPetScreen = () => {
     } else {
       console.log(`[MyPetsScreen] Successfully deleted pet.`);
     }
-    setSelectedPet(null); // Clear selected pet
+    setSelectedPet(null); 
   };
 
   const renderContent = () => {

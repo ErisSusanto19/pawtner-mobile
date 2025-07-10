@@ -33,8 +33,8 @@ export const mapDataToView = (item) => {
     return {
       ...item,
       ...uiProps,
-      businessId, // Add the flattened property
-      businessName, // Add the flattened property
+      businessId,
+      businessName, 
       price: item.basePrice || item.price,
       type: "service",
     };
@@ -65,8 +65,8 @@ export const mapDataToView = (item) => {
     return {
       ...item,
       ...uiProps,
-      businessId, // Add the flattened property
-      businessName, // Add the flattened property
+      businessId, 
+      businessName,
       type: "product",
     };
   }

@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Service/ServiceDetailScreen.jsx
 import React, { useRef } from "react";
 import {
   StyleSheet,
@@ -36,7 +35,6 @@ const ServiceDetailScreen = ({ route, navigation }) => {
     type: "service",
   };
 
-  // --- Animation logic copied from ProductDetailScreen ---
   const animationRange = [0, 150];
 
   const buttonWidth = scrollY.interpolate({

@@ -72,7 +72,7 @@ export const PetProvider = ({ children }) => {
 
     try {
       await apiAddPet(newPetData, token);
-      await fetchPetsForUser(user.id, token); // Refresh list after adding
+      await fetchPetsForUser(user.id, token);
       return { success: true };
     } catch (error) {
       console.error("Failed to add pet:", error);
@@ -90,7 +90,7 @@ export const PetProvider = ({ children }) => {
 
     try {
       await apiUpdatePet(petId, updatedPetData, token);
-      await fetchPetsForUser(user.id, token); // Refresh list after updating
+      await fetchPetsForUser(user.id, token); 
       return { success: true };
     } catch (error) {
       console.error("Failed to update pet:", error);
@@ -108,7 +108,7 @@ export const PetProvider = ({ children }) => {
 
     try {
       await apiDeletePet(petId, token);
-      await fetchPetsForUser(user.id, token); // Refresh list after deleting
+      await fetchPetsForUser(user.id, token); 
       return { success: true };
     } catch (error) {
       console.error("Failed to delete pet:", error);

@@ -1,15 +1,15 @@
 import React, { useEffect, useRef } from "react";
 import {
-  View,
-  Text,
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  Pressable,
-  FlatList,
-  SafeAreaView,
-  Animated,
-  Easing,
+    View,
+    Text,
+    Modal,
+    StyleSheet,
+    TouchableOpacity,
+    Pressable,
+    FlatList,
+    SafeAreaView,
+    Animated,
+    Easing,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
@@ -81,7 +81,6 @@ const ReviewsModal = ({ isVisible, onClose, reviews = [] }) => {
             <Pressable style={styles.overlay} onPress={onClose}>
                 <Animated.View style={[styles.modalContainer, modalContainerStyle]}>
                     <Pressable>
-                        {/* --- MODIFICATION: Removed flex: 1 from SafeAreaView --- */}
                         <SafeAreaView>
                             <View style={styles.header}>
                                 <Text style={styles.headerTitle}>Reviews</Text>

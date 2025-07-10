@@ -41,7 +41,6 @@ const LoginScreen = () => {
   const [isSubmittingReset, setIsSubmittingReset] = useState(false);
   const [resetCooldown, setResetCooldown] = useState(0);
 
-  // [NEW] State for the error modal
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
 
@@ -79,7 +78,6 @@ const LoginScreen = () => {
     const result = await login(email, password);
     setIsSubmitting(false);
     if (result.success) {
-      // Navigation is handled by RootNavigator
     } else if (result.error === "unverified") {
       navigation.navigate("VerifyCode", {
         userEmail: result.userEmail,
@@ -90,14 +88,12 @@ const LoginScreen = () => {
     }
   };
 
-  // [NEW] Handler for Google Login with modal feedback
   const handleGoogleLogin = async () => {
     const result = await loginWithGoogle();
     if (!result.success) {
       setModalMessage(result.error);
       setErrorModalVisible(true);
     }
-    // Success is handled by RootNavigator
   };
 
   const handleSendResetLink = async (modalEmail) => {
@@ -262,7 +258,6 @@ const LoginScreen = () => {
             message={`If an account with that email exists, a password reset link has been sent.`}
             buttons={resetSuccessModalButtons}
           />
-          {/* [NEW] Error modal for Google Sign-in */}
           <ActionModal
             isVisible={isErrorModalVisible}
             onClose={() => setErrorModalVisible(false)}

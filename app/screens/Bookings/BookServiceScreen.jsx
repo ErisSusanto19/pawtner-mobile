@@ -24,6 +24,7 @@ import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import SelectionModal from "../../components/modals/SelectionModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import DateTimePickerModal from "../../components/modals/DateTimePickerModal";
+import DynamicImage from "../../components/DynamicImage"; // <-- 1. IMPORT DITAMBAHKAN
 
 const SelectionButton = ({ label, value, onPress, placeholder }) => (
   <TouchableOpacity style={styles.selectionButton} onPress={onPress}>
@@ -304,18 +305,12 @@ const BookServiceScreen = ({ route, navigation }) => {
               {formatRupiah(service.basePrice)}
             </Text>
           </View>
-          <View
-            style={[
-              styles.summaryImagePlaceholder,
-              { backgroundColor: service.bgColor || colors.placeholder },
-            ]}
-          >
-            <Ionicons
-              name={service.icon || "star"}
-              size={40}
-              color={colors.iconBrown}
-            />
-          </View>
+          <DynamicImage
+            imageUrl={service.imageUrl}
+            fallbackIcon={service.icon || "star"}
+            style={styles.summaryImagePlaceholder}
+            iconSize={40}
+          />
         </View>
 
         <SelectionButton
@@ -487,6 +482,7 @@ const styles = StyleSheet.create({
     marginLeft: 15,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.placeholder, 
   },
   selectionButton: {
     backgroundColor: "white",
