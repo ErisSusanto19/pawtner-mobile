@@ -16,6 +16,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import TopBar from "../../components/TopBar/TopBar";
 import CartIconWithBadge from "../../components/TopBar/CartIconWithBadge";
 import EmergencyCallModal from "../../components/modals/EmergencyCallModal";
+import Carousel from "../../components/Carousel";
+import PetSelector from "../../components/PetSelector";
 import { useCart } from "../../context/CartContext";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
@@ -33,7 +35,6 @@ import { mapDataToView } from "../../utils/mappers";
 import DynamicImage from "../../components/DynamicImage";
 import PawscriptionModal from "../Menu/PawscriptionModal";
 
-// --- Constants & Helpers ---
 const FUN_FACT_STORAGE_KEY = "@funFactOfTheDay";
 const SECTION_SPACING = 30;
 
@@ -44,25 +45,19 @@ const formatOrderStatus = (status) => {
 
 const getStatusColor = (status) => {
   const s = status?.toUpperCase();
-  if (s === "COMPLETED" || s === "SETTLEMENT") return colors.alertPositive;
-  if (s === "CANCELLED" || s === "FAILED") return colors.alertNegative;
+  if (["COMPLETED", "SETTLEMENT"].includes(s)) return colors.alertPositive;
+  if (["CANCELLED", "FAILED"].includes(s)) return colors.alertNegative;
   if (
-    s === "PENDING_PAYMENT" ||
-    s === "PENDING" ||
-    s === "AWAITING_PAYMENT" ||
-    s === "REQUESTED"
+    ["PENDING_PAYMENT", "PENDING", "AWAITING_PAYMENT", "REQUESTED"].includes(s)
   )
     return colors.cream;
   return colors.placeholder;
 };
 
-// --- Reusable Components (Memoized) ---
-
 const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
   const renderGreeting = () => {
     const name = user?.name || "Pawtner";
     const words = name.split(" ");
-
     if (
       words.length > 1 &&
       (words[0].length > 10 || (words.length >= 3 && words[1].length > 10))
@@ -70,7 +65,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
       const firstLine = words.slice(0, 2).join(" ");
       const secondLine = words.slice(2).join(" ");
       return (
-        <View>
+        <>
           <Text
             style={styles.greetingHeader}
             numberOfLines={1}
@@ -87,7 +82,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
               {secondLine}
             </Text>
           )}
-        </View>
+        </>
       );
     }
     return (
@@ -100,13 +95,12 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
       </Text>
     );
   };
-
   return (
     <View style={styles.greetingContainer}>
       <View style={{ flex: 1 }}>
         {renderGreeting()}
         <Text style={styles.greetingSubheader}>
-          {selectedPetName}'s day just got better.
+          Your {selectedPetName}'s day just got better.
         </Text>
       </View>
       <TouchableOpacity
@@ -125,7 +119,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
 });
 
 const FunFactCard = memo(({ fact, isLoading, onDismiss }) => (
-  <View style={styles.funFactCard}>
+  <View style={[styles.cardBase, styles.funFactCard]}>
     <Ionicons
       name="bulb-outline"
       size={24}
@@ -146,7 +140,6 @@ const FunFactCard = memo(({ fact, isLoading, onDismiss }) => (
   </View>
 ));
 
-// RENAMED: from UpcomingEventCard to ActivityCard for clarity
 const ActivityCard = memo(({ event, onPress }) => {
   if (!event) return null;
   const isBooking = event.type === "booking";
@@ -206,7 +199,11 @@ const CompactOrderCard = memo(({ order, onPress }) => (
     <View
       style={[
         styles.statusBadge,
-        { backgroundColor: getStatusColor(order.status) },
+        {
+          backgroundColor: getStatusColor(order.status),
+          paddingVertical: 4,
+          paddingHorizontal: 8,
+        },
       ]}
     >
       <Text style={styles.statusText}>{formatOrderStatus(order.status)}</Text>
@@ -215,7 +212,10 @@ const CompactOrderCard = memo(({ order, onPress }) => (
 ));
 
 const PetCareTodoCard = memo(({ todo, onPress }) => (
-  <TouchableOpacity style={styles.todoCard} onPress={onPress}>
+  <TouchableOpacity
+    style={[styles.cardBase, styles.todoCard]}
+    onPress={onPress}
+  >
     <View style={styles.eventIconContainer}>
       <Ionicons name="medkit-outline" size={24} color={colors.textBrown} />
     </View>
@@ -229,47 +229,23 @@ const PetCareTodoCard = memo(({ todo, onPress }) => (
   </TouchableOpacity>
 ));
 
-const PetCarouselCard = memo(({ pet, isSelected, onPress }) => (
-  <TouchableOpacity style={styles.petCard} onPress={onPress}>
-    <View
-      style={[
-        styles.petImageWrapper,
-        isSelected && styles.petImageWrapperSelected,
-      ]}
-    >
-      <DynamicImage
-        imageUrl={pet.imageUrl}
-        fallbackIcon="paw"
-        style={styles.petImage}
-        iconSize={40}
-      />
-    </View>
-    <Text
-      style={[styles.petName, isSelected && styles.petNameSelected]}
-      numberOfLines={1}
-    >
-      {pet.name}
-    </Text>
-  </TouchableOpacity>
-));
-
 const ItemCard = memo(({ item, onPress, style }) => (
   <TouchableOpacity
-    style={[styles.cardContainer, style]}
+    style={[styles.itemCard, style]}
     onPress={() => onPress(item)}
   >
     <DynamicImage
       imageUrl={item.imageUrl}
       fallbackIcon={item.icon}
-      style={styles.cardImageContainer}
+      style={styles.itemImage}
       placeholderColor={item.bgColor}
       iconSize={60}
     />
-    <View style={styles.cardInfoContainer}>
-      <Text style={styles.cardTitle} numberOfLines={2}>
+    <View style={styles.itemInfoContainer}>
+      <Text style={styles.itemTitle} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={styles.cardPrice}>{formatRupiah(item.price)}</Text>
+      <Text style={styles.itemPrice}>{formatRupiah(item.price)}</Text>
     </View>
   </TouchableOpacity>
 ));
@@ -290,22 +266,23 @@ const Section = ({ title, children, onViewAll, style }) => (
   </View>
 );
 
-// --- Custom Hook for Data and Logic ---
 const useHomeData = () => {
   const { token } = useAuth();
-  const { pets, isLoading: isPetsLoading, fetchPrescriptionForPet } = usePets();
-  const { orders, isLoading: isOrdersLoading } = useOrders();
-  const { bookings, isLoading: isBookingsLoading } = useBookings();
+  const { pets, fetchPrescriptionForPet } = usePets();
+  const { orders } = useOrders();
+  const { bookings } = useBookings();
 
   const [state, setState] = useState({
     funFact: "",
     recommendations: [],
     activeOrders: [],
     petTodos: [],
+    carouselItems: [],
   });
   const [isLoading, setIsLoading] = useState({
     funFact: true,
     recommendations: true,
+    carousel: true,
   });
   const [selectedPetId, setSelectedPetId] = useState(null);
 
@@ -316,7 +293,35 @@ const useHomeData = () => {
 
   useEffect(() => {
     if (token) {
-      setIsLoading((prev) => ({ ...prev, funFact: true }));
+      setIsLoading((prev) => ({ ...prev, funFact: true, carousel: true }));
+
+      Promise.all([
+        apiGetAllProducts({
+          sortBy: "averageRating",
+          direction: "desc",
+          size: 3,
+        }),
+        apiGetAllServices({
+          sortBy: "averageRating",
+          direction: "desc",
+          size: 2,
+        }),
+      ])
+        .then(([productsResponse, servicesResponse]) => {
+          const topProducts = (productsResponse?.content || []).map(
+            mapDataToView
+          );
+          const topServices = (servicesResponse?.content || []).map(
+            mapDataToView
+          );
+          const combined = [...topProducts, ...topServices].sort(
+            () => 0.5 - Math.random()
+          );
+          setState((prev) => ({ ...prev, carouselItems: combined }));
+        })
+        .catch((e) => console.error("Carousel fetch failed:", e))
+        .finally(() => setIsLoading((prev) => ({ ...prev, carousel: false })));
+
       AsyncStorage.getItem(FUN_FACT_STORAGE_KEY).then((stored) => {
         const today = new Date().toDateString();
         if (stored) {
@@ -352,16 +357,19 @@ const useHomeData = () => {
         apiGetAllServices({ name: petToFetchFor.species, size: 5 }),
       ])
         .then(([productsResponse, servicesResponse]) => {
-          const newProducts = (productsResponse.content || []).map(
+          const newProducts = (productsResponse?.content || []).map(
             mapDataToView
           );
-          const newServices = (servicesResponse.content || []).map(
+          const newServices = (servicesResponse?.content || []).map(
             mapDataToView
           );
           const combined = [...newProducts, ...newServices].sort(
             () => 0.5 - Math.random()
           );
-          setState((prev) => ({ ...prev, recommendations: combined }));
+          setState((prev) => ({
+            ...prev,
+            recommendations: combined.slice(0, 5),
+          }));
         })
         .finally(() =>
           setIsLoading((prev) => ({ ...prev, recommendations: false }))
@@ -408,17 +416,14 @@ const useHomeData = () => {
   );
 
   const selectedPetName = useMemo(
-    () => pets?.content?.find((p) => p.id === selectedPetId)?.name || "pet",
+    () =>
+      pets?.content?.find((p) => p.id === selectedPetId)?.name || "your pet",
     [selectedPetId, pets]
   );
-
-  const isOverallLoading =
-    isPetsLoading || isOrdersLoading || isBookingsLoading;
 
   return {
     ...state,
     isLoading,
-    isOverallLoading,
     selectedPetId,
     setSelectedPetId,
     selectedPetName,
@@ -426,22 +431,27 @@ const useHomeData = () => {
   };
 };
 
-// --- Main Screen Component ---
-
 export default function HomeScreen({ navigation }) {
   const { user, refreshUserProfile } = useAuth();
-  const { pets, refreshPets } = usePets();
-  const { fetchOrdersForUser } = useOrders();
-  const { fetchBookingsForUser } = useBookings();
-  const { cartItemCount } = useCart();
-
+  const { pets, refreshPets, isLoading: isPetsLoading } = usePets();
   const {
+    orders,
+    fetchOrdersForUser,
+    isLoading: isOrdersLoading,
+  } = useOrders();
+  const {
+    bookings,
+    fetchBookingsForUser,
+    isLoading: isBookingsLoading,
+  } = useBookings();
+  const { cartItemCount } = useCart();
+  const {
+    carouselItems,
     funFact,
     recommendations,
     activeOrders,
     petTodos,
     isLoading,
-    isOverallLoading,
     selectedPetId,
     setSelectedPetId,
     selectedPetName,
@@ -454,6 +464,9 @@ export default function HomeScreen({ navigation }) {
     useState(false);
   const [activePrescription, setActivePrescription] = useState(null);
   const [isFunFactVisible, setIsFunFactVisible] = useState(true);
+
+  const isOverallLoading =
+    isPetsLoading || isOrdersLoading || isBookingsLoading;
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -490,16 +503,11 @@ export default function HomeScreen({ navigation }) {
 
   const navigateToShopWithFilter = (filter) =>
     navigation.navigate("Shop", { preFilledSearch: filter });
-
-  const navigateToActivity = (event) => {
-    const routeName =
-      event.type === "booking" ? "BookingDetails" : "OrderDetails";
-    const params =
-      event.type === "booking"
-        ? { bookingId: event.id }
-        : { orderId: event.id };
-    navigation.navigate(routeName, params);
-  };
+  const navigateToActivity = (event) =>
+    navigation.navigate(
+      event.type === "booking" ? "BookingDetails" : "OrderDetails",
+      { [`${event.type === "booking" ? "booking" : "order"}Id`]: event.id }
+    );
 
   if (isOverallLoading && !isRefreshing) {
     return (
@@ -538,7 +546,7 @@ export default function HomeScreen({ navigation }) {
       />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContentContainer}
+        contentContainerStyle={styles.scrollContentContainer}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -553,58 +561,56 @@ export default function HomeScreen({ navigation }) {
           navigation={navigation}
           selectedPetName={selectedPetName}
         />
+        <PetSelector
+          pets={pets?.content}
+          selectedPetId={selectedPetId}
+          onSelectPet={setSelectedPetId}
+          navigation={navigation}
+        />
 
-        <View style={styles.emergencyContainer}>
-          <View style={styles.emergencyTexts}>
-            <Text style={styles.emergencyTitle}>🚨</Text>
-            <Text style={styles.emergencyTitle}>Emergency Help</Text>
-            <Text style={styles.emergencySubtitle}>
-              Find 24/7 pawtners nearby
-            </Text>
+        <View style={styles.mainContentPadding}>
+          <Carousel
+            items={carouselItems}
+            navigation={navigation}
+            isLoading={isLoading.carousel}
+          />
+          <View style={[styles.cardBase, styles.emergencyContainer]}>
+            <View style={styles.emergencyTexts}>
+              <Text style={styles.emergencyTitle}>🚨 Emergency Help</Text>
+              <Text style={styles.emergencySubtitle}>
+                Find 24/7 pawtners nearby
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.findNowButton}
+              onPress={() => setEmergencyModalVisible(true)}
+            >
+              <Text style={styles.findNowButtonText}>Find now</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={styles.findNowButton}
-            onPress={() => setEmergencyModalVisible(true)}
-          >
-            <Text style={styles.findNowButtonText}>Find now</Text>
-          </TouchableOpacity>
+          {petTodos.map((todo) => (
+            <PetCareTodoCard
+              key={todo.id}
+              todo={todo}
+              onPress={() => handleViewPrescription(todo)}
+            />
+          ))}
+          {isFunFactVisible && funFact && (
+            <FunFactCard
+              fact={funFact}
+              isLoading={isLoading.funFact}
+              onDismiss={() => setIsFunFactVisible(false)}
+            />
+          )}
         </View>
 
-        {petTodos.map((todo) => (
-          <PetCareTodoCard
-            key={todo.id}
-            todo={todo}
-            onPress={() => handleViewPrescription(todo)}
-          />
-        ))}
-
-        {isFunFactVisible && funFact && (
-          <FunFactCard
-            fact={funFact}
-            isLoading={isLoading.funFact}
-            onDismiss={() => setIsFunFactVisible(false)}
-          />
-        )}
-
-        {pets?.content?.length > 0 && (
-          <Section title={`${selectedPetName}'s Pawtner`}>
-            <FlatList
-              data={pets.content}
-              renderItem={({ item: pet }) => (
-                <PetCarouselCard
-                  pet={pet}
-                  isSelected={selectedPetId === pet.id}
-                  onPress={() => setSelectedPetId(pet.id)}
-                />
-              )}
-              keyExtractor={(pet) => pet.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingVertical: 10, gap: 16 }}
-            />
-
+        {selectedPetId && (
+          <Section
+            title={`${selectedPetName}'s Pawtner`}
+            style={{ paddingHorizontal: 20 }}
+          >
             {petSpecificBookings.length > 0 && (
-              <View style={{ marginTop: SECTION_SPACING }}>
+              <View style={{ marginBottom: SECTION_SPACING }}>
                 <Text
                   style={styles.subSectionHeader}
                 >{`${selectedPetName}'s Upcoming Appointment${
@@ -616,18 +622,20 @@ export default function HomeScreen({ navigation }) {
                     <ActivityCard
                       event={item}
                       onPress={() => navigateToActivity(item)}
-                      isOrder={false}
                     />
                   )}
                   keyExtractor={(item) => item.id}
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 15 }}
+                  contentContainerStyle={styles.horizontalListContainer}
                 />
               </View>
             )}
-
-            <View style={{ marginTop: SECTION_SPACING }}>
+            <View
+              style={{
+                marginTop: petSpecificBookings.length > 0 ? SECTION_SPACING : 0,
+              }}
+            >
               <Text
                 style={styles.subSectionHeader}
               >{`${selectedPetName} probably wants these...`}</Text>
@@ -645,7 +653,7 @@ export default function HomeScreen({ navigation }) {
                   keyExtractor={(item) => `${item.type}-${item.id}`}
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 15, paddingTop: 10 }}
+                  contentContainerStyle={styles.horizontalListContainer}
                   ListEmptyComponent={
                     <Text style={styles.emptyListText}>
                       No recommendations found.
@@ -660,6 +668,7 @@ export default function HomeScreen({ navigation }) {
         {activeOrders.length > 0 && (
           <Section
             title="Active Orders"
+            style={{ paddingHorizontal: 20 }}
             onViewAll={() => navigation.navigate("MyOrders")}
           >
             {activeOrders.map((order) => (
@@ -685,22 +694,29 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
-// --- Styles ---
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.appBackground, paddingTop: 30 },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   logo: { width: 127, height: 36, resizeMode: "contain" },
   navIcons: { flexDirection: "row", alignItems: "center", gap: 15 },
-  listContentContainer: { paddingHorizontal: 20, paddingBottom: 30 },
+  listContentContainer: { paddingBottom: 30 },
+  mainContentPadding: { paddingHorizontal: 20 },
+  horizontalListContainer: {
+    gap: 15,
+  },
   greetingContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: SECTION_SPACING,
+    marginBottom: 20,
+    marginTop: 20,
+    paddingHorizontal: 20,
   },
   greetingHeader: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
     color: colors.textPrimary,
+    flexShrink: 1,
   },
   greetingSubheader: {
     fontFamily: "Nunito_600SemiBold",
@@ -720,14 +736,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.buttonSecondaryBg,
   },
   profileImage: { width: "100%", height: "100%" },
+  cardBase: {
+    borderRadius: 12,
+    marginBottom: SECTION_SPACING,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
   funFactCard: {
     flexDirection: "row",
     backgroundColor: colors.cream,
-    padding: 15,
-    borderRadius: 12,
     alignItems: "center",
-    marginBottom: SECTION_SPACING,
-    borderWidth: 1,
+    padding: 15,
     borderColor: "#E9D5A1",
   },
   funFactIcon: { marginRight: 12 },
@@ -750,11 +769,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     backgroundColor: colors.emergencyBackground,
-    borderRadius: 12,
     padding: 20,
-    marginBottom: SECTION_SPACING,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
   },
   emergencyTexts: { flex: 1, paddingRight: 10 },
   emergencyTitle: {
@@ -801,7 +816,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.accent,
   },
-  cardContainer: {
+  itemCard: {
     width: 160,
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -809,20 +824,20 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     overflow: "hidden",
   },
-  cardImageContainer: {
+  itemImage: {
     width: "100%",
     height: 120,
     backgroundColor: colors.placeholder,
   },
-  cardInfoContainer: { padding: 10, flex: 1, justifyContent: "space-between" },
-  cardTitle: {
+  itemInfoContainer: { padding: 10, flex: 1, justifyContent: "space-between" },
+  itemTitle: {
     fontFamily: "Nunito_700Bold",
     fontSize: 15,
     color: colors.textPrimary,
     lineHeight: 20,
     minHeight: 40,
   },
-  cardPrice: {
+  itemPrice: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.textSecondary,
@@ -835,30 +850,6 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     paddingVertical: 20,
   },
-  petCard: { alignItems: "center", width: 100 },
-  petImageWrapper: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 3,
-    backgroundColor: "transparent",
-  },
-  petImageWrapperSelected: { backgroundColor: colors.accent },
-  petImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 37,
-    backgroundColor: colors.buttonSecondaryBg,
-  },
-  petName: {
-    fontFamily: "Nunito_600SemiBold",
-    marginTop: 8,
-    fontSize: 16,
-    color: colors.textBrown,
-  },
-  petNameSelected: { fontFamily: "Nunito_700Bold" },
   activityCard: {
     width: 220,
     backgroundColor: "white",
@@ -902,7 +893,6 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.alertPositive}20`,
     padding: 14,
     borderRadius: 16,
-    borderWidth: 1,
     borderColor: colors.alertPositive,
     marginBottom: SECTION_SPACING,
   },
@@ -926,7 +916,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
   },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   compactOrderCard: {
     flexDirection: "row",
     alignItems: "center",
