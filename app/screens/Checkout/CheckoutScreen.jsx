@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Checkout/CheckoutScreen.jsx
 import React, { useState } from "react";
 import {
   View,
@@ -17,7 +16,7 @@ import { formatRupiah } from "../../utils/formatters";
 import { apiCheckoutOrder } from "../../services/api";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
-import { colors } from "../../constants/colors"; // Import main colors
+import { colors } from "../../constants/colors";
 
 const CheckoutScreen = ({ route, navigation }) => {
   const { items, subtotal, shipping } = route.params;

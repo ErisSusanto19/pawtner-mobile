@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Bookings/MyBookingsScreen.jsx
 import React, { useCallback, useState } from "react";
 import {
   View,
@@ -15,7 +14,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
-import DynamicImage from "../../components/DynamicImage"; // Import DynamicImage
+import DynamicImage from "../../components/DynamicImage"; 
 
 const formatBookingStatus = (status) => {
   switch (status?.toUpperCase()) {

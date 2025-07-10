@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Notification/NotificationScreen.jsx
 import React, { useState } from "react";
 import {
   SafeAreaView,

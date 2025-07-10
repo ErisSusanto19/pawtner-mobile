@@ -1,4 +1,3 @@
-// File: pawtner-mobile-develop/app/screens/Profile/AddPetScreen.jsx
 import React, { useState } from "react";
 import {
   View,
@@ -19,7 +18,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { colors } from "../../constants/colors";
 import { usePets } from "../../context/PetContext";
-import ActionModal from "../../components/modals/ActionModal"; // [NEW]
+import ActionModal from "../../components/modals/ActionModal";
 
 const AddPetScreen = ({ navigation, route }) => {
   const { addPet, updatePet } = usePets();
@@ -40,7 +39,6 @@ const AddPetScreen = ({ navigation, route }) => {
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
 
-  // [NEW] State for success/error modal
   const [modalState, setModalState] = useState({
     isVisible: false,
     title: "",
@@ -78,14 +76,12 @@ const AddPetScreen = ({ navigation, route }) => {
     setIsLoading(false);
 
     if (result.success) {
-      // [MODIFIED] Show success modal
       setModalState({
         isVisible: true,
         title: "Success!",
         message: `${name} has been ${isEditing ? "updated" : "added"}.`,
       });
     } else {
-      // [MODIFIED] Show error modal
       setModalState({
         isVisible: true,
         title: isEditing ? "Update Failed" : "Add Failed",

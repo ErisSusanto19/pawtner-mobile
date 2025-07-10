@@ -18,7 +18,7 @@ import ActionModal from "../../components/modals/ActionModal";
 const RESEND_LIMIT = 2;
 
 const VerifyCodeScreen = ({ route, navigation }) => {
-  const { userEmail, fromLogin } = route.params; // <-- Add fromLogin
+  const { userEmail, fromLogin } = route.params;
   const {
     verificationState,
     resendVerificationCode,
@@ -26,7 +26,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
     verifyCode,
   } = useAuth();
 
-  // ... (keep all other useState and useRef hooks the same)
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [displayTimer, setDisplayTimer] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -45,13 +44,11 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   };
   const { attempts, cooldownUntil } = currentState;
 
-  // THIS IS THE NEW LOGIC BLOCK
   useEffect(() => {
-    // If we came here from the login screen, it means we need to resend the code.
     if (fromLogin) {
       handleResend();
     }
-  }, [fromLogin]); // This effect runs only when the component mounts with this prop.
+  }, [fromLogin]);
 
   useEffect(() => {
     const updateTimer = () => {
@@ -141,7 +138,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
 
   const handleResend = async () => {
     const result = await resendVerificationCode(userEmail);
-    // We only show the modal if the user manually triggers the resend, not on auto-send from login
     if (!fromLogin) {
       if (result.success) {
         setModalContent({
@@ -273,7 +269,6 @@ const VerifyCodeScreen = ({ route, navigation }) => {
   );
 };
 
-// ... (keep the styles the same)
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,

@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Orders/MyOrdersScreen.jsx
 import React, { useState, useCallback } from "react";
 import {
   View,
@@ -9,7 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  RefreshControl, // Import RefreshControl
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";

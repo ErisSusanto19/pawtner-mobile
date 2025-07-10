@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Home/HomeScreen.jsx
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   StyleSheet,
@@ -26,11 +25,10 @@ import DynamicImage from "../../components/DynamicImage";
 
 const { width } = Dimensions.get("window");
 const CONTENT_WIDTH = width - 40;
-const NEARBY_RADIUS_KM = 20; // Define a radius for "nearby"
+const NEARBY_RADIUS_KM = 20; 
 
-// Haversine formula to calculate distance between two lat/lon points
 const getDistance = (lat1, lon1, lat2, lon2) => {
-  const R = 6371; // Radius of the Earth in km
+  const R = 6371; 
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
   const a =
@@ -40,7 +38,7 @@ const getDistance = (lat1, lon1, lat2, lon2) => {
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // Distance in km
+  return R * c; 
 };
 
 const Carousel = React.memo(({ navigation, items, isLoading }) => {
@@ -253,7 +251,6 @@ export default function HomeScreen({ navigation }) {
       console.warn(
         "[Data Processing] No location available. Using fallback data."
       );
-      // Fallback: Sort by rating/reviews globally if no location
       const fallbackFeaturedProducts = [...allProducts]
         .sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0))
         .slice(0, 20);
@@ -275,7 +272,6 @@ export default function HomeScreen({ navigation }) {
     console.log("[Data Processing] Location available:", location.coords);
     const { latitude, longitude } = location.coords;
 
-    // Filter and sort nearby services
     const servicesWithDistance = allServices.map((service) => ({
       ...service,
       distance: getDistance(
@@ -292,7 +288,6 @@ export default function HomeScreen({ navigation }) {
     setNearbyServices(nearbySvc);
     console.log(`[Data Processing] Found ${nearbySvc.length} nearby services.`);
 
-    // Filter and sort featured products
     const productsWithDistance = allProducts.map((product) => ({
       ...product,
       distance: getDistance(
@@ -313,7 +308,6 @@ export default function HomeScreen({ navigation }) {
       `[Data Processing] Found ${featured.length} featured products.`
     );
 
-    // Create carousel items
     const carousel = [...featured.slice(0, 3), ...nearbySvc.slice(0, 2)].sort(
       () => 0.5 - Math.random()
     );

@@ -13,13 +13,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import ProfileForm from "../../components/ProfileForm";
-import ActionModal from "../../components/modals/ActionModal"; // [MODIFIED] Import our custom modal
+import ActionModal from "../../components/modals/ActionModal";
 
 const RegisterScreen = ({ navigation }) => {
   const { register } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // [NEW] State to control our custom error modal
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
 
@@ -31,7 +30,6 @@ const RegisterScreen = ({ navigation }) => {
     if (result.success) {
       navigation.navigate("VerifyCode", { userEmail: formData.email });
     } else {
-      // [MODIFIED] Check for the specific error and show our custom modal
       const errorMessage = result.error || "An unknown error occurred.";
       if (errorMessage.toLowerCase().includes("data integrity violation")) {
         setModalMessage(
@@ -39,14 +37,12 @@ const RegisterScreen = ({ navigation }) => {
         );
         setErrorModalVisible(true);
       } else {
-        // For any other errors, we can still use a simple alert or another modal
         setModalMessage(errorMessage);
         setErrorModalVisible(true);
       }
     }
   };
 
-  // [NEW] Button configuration for our custom modal
   const errorModalButtons = [
     {
       text: "OK",
@@ -100,7 +96,6 @@ const RegisterScreen = ({ navigation }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* [NEW] Add the custom modal to the layout */}
       <ActionModal
         isVisible={isErrorModalVisible}
         onClose={() => setErrorModalVisible(false)}

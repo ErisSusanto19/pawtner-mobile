@@ -1,4 +1,3 @@
-// File: pawtner-mobile-develop/app/screens/Profile/EditProfileScreen.jsx
 import React, { useState } from "react";
 import {
   SafeAreaView,

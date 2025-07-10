@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/screens/Cart/CartScreen.jsx
 import React, { useMemo, useCallback, useState, useEffect } from "react";
 import {
   View,
