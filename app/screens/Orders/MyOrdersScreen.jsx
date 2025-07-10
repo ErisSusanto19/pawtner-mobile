@@ -126,6 +126,12 @@ const MyOrdersScreen = ({ navigation }) => {
   const [paymentUrl, setPaymentUrl] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  React.useEffect(() => {
+    if (orders) {
+      console.log("My Orders:", JSON.stringify(orders, null, 2));
+    }
+  }, [orders]);
+
   useFocusEffect(
     useCallback(() => {
       fetchOrdersForUser();
@@ -139,9 +145,10 @@ const MyOrdersScreen = ({ navigation }) => {
   }, [fetchOrdersForUser]);
 
   const handleContinuePayment = (order) => {
-    console.log("Attempting to pay for order:", JSON.stringify(order, null, 2));
-
-    if (order.snapToken) {
+    if (order.redirectUrl) {
+      setPaymentUrl(order.redirectUrl);
+      setPaymentModalVisible(true);
+    } else if (order.snapToken) {
       setPaymentUrl(
         `https://app.sandbox.midtrans.com/snap/v1/pay?token=${order.snapToken}`
       );
@@ -160,6 +167,13 @@ const MyOrdersScreen = ({ navigation }) => {
     fetchOrdersForUser();
   };
 
+  const sortedOrders = React.useMemo(() => {
+    if (!orders) return [];
+    return [...orders].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+  }, [orders]);
+
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
       return (
@@ -170,7 +184,7 @@ const MyOrdersScreen = ({ navigation }) => {
     }
     return (
       <FlatList
-        data={orders}
+        data={sortedOrders}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <OrderCard

@@ -23,7 +23,7 @@ const handleApiResponse = async (response) => {
     throw error;
   }
 
-  return data.data;
+  return data.data || data;
 };
 
 export const apiLogin = async (email, password) => {
@@ -412,9 +412,7 @@ export const apiGetNearbyEmergencyBusinesses = async (latitude, longitude) => {
     lon: longitude,
     radiusKm: 15,
   }).toString();
-  const response = await fetch(
-    `${API_BASE_URL}/business/nearby/?${params}`
-  );
+  const response = await fetch(`${API_BASE_URL}/business/nearby/?${params}`);
   return await handleApiResponse(response);
 };
 
@@ -448,4 +446,35 @@ export const apiGetBookingById = async (bookingId, token) => {
 export const apiGetProductById = async (productId) => {
   const response = await fetch(`${API_BASE_URL}/products/${productId}`);
   return await handleApiResponse(response);
+};
+
+export const apiGetOrderById = async (orderId, token) => {
+  const response = await fetch(`${API_BASE_URL}/orders/${orderId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
+};
+
+export const apiCalculateBookingPrice = async (
+  serviceId,
+  latitude,
+  longitude,
+  token
+) => {
+  const params = new URLSearchParams({
+    serviceId: serviceId,
+    latitude: latitude,
+    longitude: longitude,
+  }).toString();
+  const response = await fetch(
+    `${API_BASE_URL}/bookings/calculate-price?${params}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  return handleApiResponse(response);
 };
