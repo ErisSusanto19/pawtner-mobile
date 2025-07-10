@@ -1,4 +1,3 @@
-// pawtner-mobile-develop/app/components/modals/EmergencyCallModal.jsx
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   View,
@@ -22,6 +21,7 @@ import * as Location from "expo-location";
 import { colors } from "../../constants/colors";
 import ActionModal from "./ActionModal";
 import { apiGetNearbyEmergencyBusinesses } from "../../services/api";
+import { useAuth } from "../../context/AuthContext"; // [NEW] Import useAuth
 
 const getIconForType = (type) => {
   switch (type) {
@@ -73,10 +73,13 @@ const ContactItem = ({ item }) => {
 
 const EmergencyCallModal = ({ isVisible, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [contacts, setContacts] = useState([]); // State to hold API data
+  const [contacts, setContacts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState(null);
   const [isPermissionModalVisible, setPermissionModalVisible] = useState(false);
+
+  // [NEW] Get token from AuthContext
+  const { token } = useAuth();
 
   const animation = useRef(new Animated.Value(0)).current;
 
@@ -113,12 +116,13 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       const location = await Location.getCurrentPositionAsync({});
       const { latitude, longitude } = location.coords;
 
+      // [MODIFIED] Pass the token to the API call
       const fetchedBusinesses = await apiGetNearbyEmergencyBusinesses(
         latitude,
-        longitude
+        longitude,
+        token
       );
 
-      // Map API response to the format expected by ContactItem
       const mappedContacts = fetchedBusinesses.map((biz) => ({
         id: biz.businessId,
         type: biz.businessType,
@@ -208,7 +212,7 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
                     <ActivityIndicator
                       size="large"
                       color={colors.accent}
-                      style={{ marginTop: 40 }}
+                      // style={{ marginTop: -60 }}
                     />
                   ) : (
                     <FlatList
