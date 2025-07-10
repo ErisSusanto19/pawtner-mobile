@@ -1,6 +1,10 @@
 import { colors } from "../constants/colors";
 
 export const mapDataToView = (item) => {
+  if (!item || typeof item !== "object") {
+    return { icon: "cube-outline", bgColor: colors.placeholder };
+  }
+
   const isService = "basePrice" in item || item.type === "service";
   const category = item.category?.toUpperCase() || "DEFAULT";
   let uiProps = { icon: "cube-outline", bgColor: colors.placeholder };

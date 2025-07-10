@@ -90,10 +90,15 @@ export const CartProvider = ({ children }) => {
       setCart({ ...updatedCart, items: itemsWithChecked });
     } else {
       await apiDeleteCartItem(cartItemId, token);
-      setCart((prevCart) => ({
-        ...prevCart,
-        items: prevCart.items.filter((item) => item.id !== cartItemId),
-      }));
+      // Optimistically remove from local state before a full refetch
+      setCart((prevCart) => {
+        if (!prevCart) return null;
+        return {
+          ...prevCart,
+          items: prevCart.items.filter((item) => item.id !== cartItemId),
+        };
+      });
+      // Optionally, you can call fetchCart() here for perfect consistency
     }
   };
 

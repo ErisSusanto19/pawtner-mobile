@@ -14,7 +14,11 @@ import { useAuth } from "../../context/AuthContext";
 import { usePets } from "../../context/PetContext";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
-import { apiCheckoutBooking } from "../../services/api";
+import {
+  apiCheckoutBooking,
+  apiCalculateBookingPrice,
+} from "../../services/api";
+import * as Location from "expo-location";
 import { useUserLocation } from "../../context/LocationContext";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import SelectionModal from "../../components/modals/SelectionModal";
@@ -36,6 +40,10 @@ const SelectionButton = ({ label, value, onPress, placeholder }) => (
 
 const BookServiceScreen = ({ route, navigation }) => {
   const { service } = route.params;
+  console.log(
+    "Service object in BookServiceScreen:",
+    JSON.stringify(service, null, 2)
+  );
   const { user, token } = useAuth();
   const { pets, isLoading: isLoadingPets } = usePets();
   const { location: userLocation, isLoading: isLocationLoading } =
@@ -52,8 +60,14 @@ const BookServiceScreen = ({ route, navigation }) => {
   const [isBooking, setIsBooking] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
   const [currentBooking, setCurrentBooking] = useState(null);
+  const [isCalculatingPrice, setIsCalculatingPrice] = useState(false);
 
-  const total = service.basePrice || 0;
+  const [calculatedTotal, setCalculatedTotal] = useState(
+    service.basePrice || 0
+  );
+  const [displayAddress, setDisplayAddress] = useState("Getting address...");
+
+  const shippingFee = calculatedTotal - (service.basePrice || 0);
 
   const petOptions = useMemo(
     () => pets?.content?.map((p) => ({ id: p.id, name: p.name })) || [],
@@ -65,6 +79,89 @@ const BookServiceScreen = ({ route, navigation }) => {
       setSelectedPet(petOptions[0]);
     }
   }, [petOptions, selectedPet]);
+
+  useEffect(() => {
+    const reverseGeocode = async () => {
+      if (userLocation?.coords) {
+        try {
+          const geocodedAddress = await Location.reverseGeocodeAsync({
+            latitude: userLocation.coords.latitude,
+            longitude: userLocation.coords.longitude,
+          });
+
+          if (geocodedAddress && geocodedAddress.length > 0) {
+            const address = geocodedAddress[0];
+            const formattedAddress = [
+              address.name,
+              address.street,
+              address.city,
+              address.region,
+              address.postalCode,
+              address.country,
+            ]
+              .filter(Boolean)
+              .join(", ");
+            setDisplayAddress(formattedAddress);
+          } else {
+            setDisplayAddress("Address not found.");
+          }
+        } catch (error) {
+          console.error("Error reverse geocoding:", error);
+          setDisplayAddress("Could not get address.");
+        } finally {
+          // setIsLoading(false); // This line was commented out in the original code
+        }
+      } else {
+        setDisplayAddress("Getting address...");
+      }
+    };
+
+    reverseGeocode();
+  }, [userLocation]);
+
+  useEffect(() => {
+    const calculatePrice = async () => {
+      if (
+        selectedPet &&
+        selectedDate &&
+        selectedTime &&
+        userLocation?.coords &&
+        token
+      ) {
+        setIsCalculatingPrice(true);
+        try {
+          const priceCalculationResponse = await apiCalculateBookingPrice(
+            service.id,
+            userLocation.coords.latitude,
+            userLocation.coords.longitude,
+            token
+          );
+          setCalculatedTotal(priceCalculationResponse.totalPrice);
+        } catch (error) {
+          console.error("Error calculating price:", error);
+          Alert.alert(
+            "Error",
+            "Could not calculate shipping fee. Please try again."
+          );
+          setCalculatedTotal(service.basePrice || 0);
+        } finally {
+          setIsCalculatingPrice(false);
+        }
+      } else {
+        setCalculatedTotal(service.basePrice || 0);
+      }
+    };
+
+    calculatePrice();
+  }, [
+    selectedPet,
+    selectedDate,
+    selectedTime,
+    userLocation,
+    service.id,
+    service.basePrice,
+    token,
+  ]);
 
   const handleDateTimeConfirm = (date, time) => {
     setSelectedDate(date);
@@ -108,9 +205,11 @@ const BookServiceScreen = ({ route, navigation }) => {
       const bookingResponse = await apiCheckoutBooking(bookingPayload, token);
       if (bookingResponse?.snapToken) {
         setCurrentBooking(bookingResponse);
-        setPaymentUrl(
-          `https://app.sandbox.midtrans.com/snap/v1/pay?token=${bookingResponse.snapToken}`
-        );
+        const paymentRedirectUrl =
+          bookingResponse.redirectUrl ||
+          `https://app.sandbox.midtrans.com/snap/v1/pay?token=${bookingResponse.snapToken}`;
+        setPaymentUrl(paymentRedirectUrl);
+        console.log("Midtrans Payment URL for Booking:", paymentRedirectUrl);
         setPaymentModalVisible(true);
       } else {
         Alert.alert(
@@ -128,22 +227,55 @@ const BookServiceScreen = ({ route, navigation }) => {
     }
   };
 
+  const handleClosePaymentModal = () => {
+    setPaymentModalVisible(false);
+    if (currentBooking?.id) {
+      // Navigate to BookingDetails to allow it to fetch the latest status
+      navigation.replace("BookingDetails", { bookingId: currentBooking.id });
+    } else {
+      // Fallback if currentBooking is not set, navigate to MyBookings
+      navigation.navigate("MyBookings");
+    }
+  };
+
   const handlePaymentResult = ({ status }) => {
     setPaymentModalVisible(false);
-    if (status === "settlement" || status === "capture") {
-      navigation.replace("BookingSuccess", { bookingData: currentBooking });
-    } else if (status === "pending") {
-      Alert.alert(
-        "Payment Pending",
-        "Your booking is awaiting payment. Check status in 'My Bookings'.",
-        [{ text: "OK", onPress: () => navigation.navigate("MyBookings") }]
-      );
-    } else {
-      Alert.alert(
-        "Payment Failed",
-        "Your payment could not be completed. Please try again.",
-        [{ text: "OK" }]
-      );
+    switch (status) {
+      case "settlement":
+      case "capture":
+        Alert.alert("Payment Success", "Your booking has been confirmed.");
+        navigation.replace("BookingDetails", { bookingId: currentBooking.id });
+        break;
+      case "pending":
+        Alert.alert(
+          "Payment Pending",
+          "Your booking is awaiting payment. Please complete the payment to confirm your booking.",
+          [{ text: "OK", onPress: () => navigation.navigate("MyBookings") }]
+        );
+        break;
+      case "completed_on_midtrans":
+      case "timeout":
+        Alert.alert(
+          "Payment Status Pending",
+          "Your payment status is still pending. Please check 'My Bookings' for updates.",
+          [{ text: "OK", onPress: () => navigation.navigate("MyBookings") }]
+        );
+        break;
+      case "expire":
+      case "cancel":
+      case "deny":
+        Alert.alert(
+          "Payment Failed",
+          "Your payment could not be completed. Please try again."
+        );
+        break;
+      default:
+        Alert.alert(
+          "Unknown Payment Status",
+          "An unknown payment status was received. Please check 'My Bookings' for updates.",
+          [{ text: "OK", onPress: () => navigation.navigate("MyBookings") }]
+        );
+        break;
     }
   };
 
@@ -208,29 +340,49 @@ const BookServiceScreen = ({ route, navigation }) => {
 
         <Text style={styles.sectionTitle}>Customer Location</Text>
         <View style={styles.addressCard}>
-          <View style={styles.addressDetails}>
-            <Text style={styles.addressLine}>
-              {user?.address || "No address set"}
-            </Text>
+          <View style={styles.addressButtonsRow}>
+            <TouchableOpacity
+              onPress={async () => {
+                await fetchLocation();
+              }}
+              style={styles.actionButton}
+            >
+              <Text style={styles.actionButtonText}>Use Current Location</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => navigation.navigate("EditProfileScreen")}
+              style={styles.actionButton}
             >
-              <Text style={styles.changeLink}>Change</Text>
+              <Ionicons name="create-outline" size={18} color={colors.accent} />
             </TouchableOpacity>
+          </View>
+          <View style={styles.addressDetails}>
+            <Text style={styles.addressLine}>{displayAddress}</Text>
+            <Text style={styles.addressLineSmall}>
+              (Based on your phone's GPS)
+            </Text>
           </View>
         </View>
 
         <View style={styles.totalsContainer}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Subtotal</Text>
-            <Text style={styles.totalValue}>{formatRupiah(total)}</Text>
+            <Text style={styles.totalValue}>
+              {formatRupiah(service.basePrice || 0)}
+            </Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Shipping Fee</Text>
+            <Text style={styles.totalValue}>
+              {formatRupiah(shippingFee > 0 ? shippingFee : 0)}
+            </Text>
           </View>
           <View style={[styles.totalRow, styles.finalTotalRow]}>
             <Text style={[styles.totalLabel, styles.finalTotalLabel]}>
               Total
             </Text>
             <Text style={[styles.totalValue, styles.finalTotalValue]}>
-              {formatRupiah(total)}
+              {formatRupiah(calculatedTotal)}
             </Text>
           </View>
         </View>
@@ -240,12 +392,13 @@ const BookServiceScreen = ({ route, navigation }) => {
         <TouchableOpacity
           style={[
             styles.confirmButton,
-            (isBooking || isLocationLoading) && styles.disabledButton,
+            (isBooking || isLocationLoading || isCalculatingPrice) &&
+              styles.disabledButton,
           ]}
           onPress={handleConfirmBooking}
-          disabled={isBooking || isLocationLoading}
+          disabled={isBooking || isLocationLoading || isCalculatingPrice}
         >
-          {isBooking || isLocationLoading ? (
+          {isBooking || isLocationLoading || isCalculatingPrice ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Text style={styles.confirmButtonText}>Proceed to Payment</Text>
@@ -278,7 +431,7 @@ const BookServiceScreen = ({ route, navigation }) => {
       <PaymentWebViewModal
         isVisible={isPaymentModalVisible}
         paymentUrl={paymentUrl}
-        onClose={() => setPaymentModalVisible(false)}
+        onClose={handleClosePaymentModal}
         onPaymentResult={handlePaymentResult}
       />
     </SafeAreaView>
@@ -369,26 +522,43 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderRadius: 12,
     padding: 20,
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: "column",
     alignItems: "flex-start",
     marginBottom: 25,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  addressDetails: { flex: 1 },
+  addressButtonsRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    marginBottom: 15,
+  },
+  addressDetails: {
+    paddingTop: 10,
+  },
   addressLine: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
     color: colors.textBrown,
     marginBottom: 4,
   },
-  changeLink: {
+  addressLineSmall: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  actionButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    backgroundColor: colors.buttonSecondaryBg,
+    marginRight: 10,
+  },
+  actionButtonText: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.accent,
-    textDecorationLine: "underline",
-    marginTop: 8,
   },
   totalsContainer: {
     backgroundColor: colors.buttonSecondaryBg,

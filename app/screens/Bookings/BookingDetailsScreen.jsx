@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   SafeAreaView,
   View,
@@ -6,10 +7,14 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
+import { useAuth } from "../../context/AuthContext";
+import { apiGetBookingById } from "../../services/api";
+
 import { formatRupiah } from "../../utils/formatters";
 
 const InfoRow = ({ label, value, valueColor }) => (
@@ -34,7 +39,105 @@ const DetailCard = ({ icon, title, children }) => (
 );
 
 const BookingDetailsScreen = ({ route, navigation }) => {
-  const { bookingData } = route.params;
+  const { bookingData: initialBookingData, bookingId: routeBookingId } =
+    route.params;
+  const [bookingData, setBookingData] = useState(initialBookingData || null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const { token } = useAuth();
+
+  // console.log("BookingData in BookingDetailsScreen:", JSON.stringify(bookingData, null, 2));
+
+  const bookingId = initialBookingData?.id || routeBookingId;
+
+  const getStatusDisplay = (status) => {
+    switch (status) {
+      case "PENDING":
+        return { text: "Pending Confirmation", color: colors.warning };
+      case "CONFIRMED":
+        return { text: "Confirmed", color: colors.success };
+      case "COMPLETED":
+        return { text: "Completed", color: colors.success };
+      case "CANCELLED":
+        return { text: "Cancelled", color: colors.danger };
+      case "REJECTED":
+        return { text: "Rejected", color: colors.danger };
+      default:
+        return { text: status || "Unknown", color: colors.textPrimary };
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      const fetchBookingDetails = async () => {
+        if (!bookingId || !token) {
+          setError("Booking ID or token not available.");
+          setIsLoading(false);
+          return;
+        }
+        setIsLoading(true);
+        try {
+          const fetchedData = await apiGetBookingById(bookingId, token);
+          setBookingData(fetchedData);
+          setError(null);
+        } catch (err) {
+          console.error("Failed to fetch booking details:", err);
+          setError("Failed to load booking details. Please try again.");
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      fetchBookingDetails(); // Always fetch on focus
+    }, [bookingId, token])
+  );
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={styles.loadingText}>Loading booking details...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.errorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => {
+            setError(null);
+            setIsLoading(true);
+            // Trigger re-fetch
+            if (bookingId && token) {
+              // This will trigger the first useEffect
+              setBookingData(null);
+            }
+          }}
+        >
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  if (!bookingData) {
+    return (
+      <SafeAreaView style={styles.noDataContainer}>
+        <Text style={styles.noDataText}>No booking data available.</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backButtonText}>Go Back</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const statusDisplay = getStatusDisplay(bookingData.status);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -57,44 +160,61 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           value={bookingData.bookingNumber}
           valueColor={colors.textBrown}
         />
-        <InfoRow label="Booking Date" value={bookingData.bookingDate} />
+        <InfoRow
+          label="Booking Date"
+          value={new Date(bookingData.createdAt).toLocaleDateString()}
+        />
         <InfoRow
           label="Status"
-          value={bookingData.status}
-          valueColor={colors.accent}
+          value={statusDisplay.text}
+          valueColor={statusDisplay.color}
+        />
+
+        {/* Add Total Price */}
+        <InfoRow
+          label="Total Price"
+          value={formatRupiah(bookingData.totalPrice || 0)}
+          valueColor={colors.textBrown}
         />
 
         <DetailCard icon="paw-outline" title="Pet">
-          <Text style={styles.cardText}>{bookingData.pet}</Text>
+          <Text style={styles.cardText}>{bookingData.pet?.name || "N/A"}</Text>
+          <Text style={styles.cardText}>
+            Species: {bookingData.pet?.species || "N/A"}
+          </Text>
+          <Text style={styles.cardText}>
+            Breed: {bookingData.pet?.breed || "N/A"}
+          </Text>
         </DetailCard>
 
         <DetailCard icon="location-outline" title="Client Address">
-          <Text style={styles.cardText}>{bookingData.clientAddress}</Text>
+          <Text style={styles.cardText}>
+            {bookingData.customer?.address || "Not available"}
+          </Text>
         </DetailCard>
 
         <DetailCard icon="card-outline" title="Payment Method">
-          <Text style={styles.cardText}>{bookingData.paymentMethod}</Text>
+          <Text style={styles.cardText}>
+            {bookingData.paymentMethod || "Not available"}
+          </Text>
         </DetailCard>
 
         <DetailCard icon="list-outline" title="Service Summary">
-          <View style={styles.itemRow}>
-            <View style={styles.itemIcon}>
-              <Ionicons
-                name={bookingData.service.icon || "cut-outline"}
-                size={24}
-                color={colors.iconBrown}
+          {bookingData.serviceName ? (
+            <>
+              <InfoRow
+                label="Service Name"
+                value={bookingData.serviceName || "N/A"}
               />
-            </View>
-            <View style={styles.itemInfo}>
-              <Text style={styles.itemName}>{bookingData.service.name}</Text>
-              <Text style={styles.itemDetail}>
-                Duration: {bookingData.service.duration}
-              </Text>
-            </View>
-            <Text style={styles.itemPrice}>
-              {formatRupiah(bookingData.service.price)}
-            </Text>
-          </View>
+              <InfoRow
+                label="Price"
+                value={formatRupiah(bookingData.totalPrice || 0)}
+              />
+              {/* Duration is not available in the provided bookingData, so it's omitted for now. */}
+            </>
+          ) : (
+            <Text style={styles.cardText}>Service details not available.</Text>
+          )}
         </DetailCard>
       </ScrollView>
       <View style={styles.footer}>
@@ -122,6 +242,55 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.appBackground,
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+    padding: 20,
+  },
+  errorText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.danger,
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+  },
+  retryButtonText: {
+    fontFamily: "Nunito_700Bold",
+    color: "white",
+    fontSize: 16,
+  },
+  noDataContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.appBackground,
+  },
+  noDataText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginBottom: 20,
+  },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
     width: 40,
@@ -136,17 +305,21 @@ const styles = StyleSheet.create({
   },
   infoRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginBottom: 8,
+    alignItems: "center",
   },
   infoLabel: {
     fontFamily: "Besley_500Medium",
     fontSize: 18,
     color: colors.textPrimary,
+    width: 150,
   },
   infoValue: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 18,
+    flex: 1,
+    flexWrap: "wrap",
+    width: 0,
   },
   card: {
     backgroundColor: "#FFFFFF",

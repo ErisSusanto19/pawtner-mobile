@@ -36,6 +36,14 @@ const PetItem = ({ pet, onPress }) => (
   </TouchableOpacity>
 );
 
+const renderEmptyState = () => (
+  <View style={styles.emptyContainer}>
+    <Icon name="paw-outline" size={80} color={colors.placeholder} />
+    <Text style={styles.emptyText}>No pets added yet.</Text>
+    <Text style={styles.emptySubText}>Add your first pet to get started!</Text>
+  </View>
+);
+
 const MyPetScreen = () => {
   const navigation = useNavigation();
   const { pets, isLoading, deletePet, refreshPets } = usePets();
@@ -146,8 +154,8 @@ const MyPetScreen = () => {
       {renderContent()}
 
       <PetDetailsModal
-        visible={isModalVisible}
-        onClose={handleCloseModal}
+        visible={isDetailsModalVisible}
+        onClose={handleCloseDetailsModal}
         pet={selectedPet}
         onEdit={handleEdit}
         onDelete={handleDelete}

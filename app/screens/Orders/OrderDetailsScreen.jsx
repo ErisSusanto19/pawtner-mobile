@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   SafeAreaView,
   View,
@@ -6,11 +6,17 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
+import { apiGetOrderById } from "../../services/api";
+import DynamicImage from "../../components/DynamicImage";
 
 const InfoRow = ({ label, value, valueColor }) => (
   <View style={styles.infoRow}>
@@ -34,13 +40,150 @@ const DetailCard = ({ icon, title, children }) => (
 );
 
 const OrderDetailsScreen = ({ route, navigation }) => {
-  const { orderData } = route.params;
+  const { orderData: initialOrderData } = route.params;
+  const [orderData, setOrderData] = useState(initialOrderData);
+  const [isLoading, setIsLoading] = useState(!initialOrderData);
+  const [isPolling, setIsPolling] = useState(false);
+  const { token } = useAuth();
+  const { removePurchasedItems } = useCart();
+
+  console.log(
+    "OrderData in OrderDetailsScreen:",
+    JSON.stringify(orderData, null, 2)
+  );
+
+  useEffect(() => {
+    if (
+      orderData &&
+      (orderData.status === "SETTLEMENT" || orderData.status === "COMPLETED")
+    ) {
+      const purchasedItemIds = orderData.items.map((item) => item.productId);
+      removePurchasedItems(purchasedItemIds);
+    }
+  }, [orderData?.status, removePurchasedItems]);
+
+  // Effect for initial data fetching
+  useEffect(() => {
+    const fetchOrder = async () => {
+      if (!initialOrderData?.id || !token) {
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const fetchedOrder = await apiGetOrderById(initialOrderData.id, token);
+        setOrderData(fetchedOrder);
+      } catch (error) {
+        Alert.alert("Error", "Could not load order details.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (!orderData) {
+      // Only fetch if orderData is not already set (i.e., initialOrderData was null)
+      fetchOrder();
+    }
+  }, [initialOrderData?.id, token]);
+
+  useEffect(() => {
+    let pollInterval;
+
+    const startPolling = async () => {
+      const currentOrderId = initialOrderData?.id; // Use initialOrderData.id directly
+      const currentToken = token;
+
+      if (!currentOrderId || !currentToken) {
+        setIsPolling(false); // Ensure polling is off if no ID/token
+        return;
+      }
+
+      // Only start polling if the current order status is PENDING or PENDING_PAYMENT
+      if (
+        orderData &&
+        (orderData.status === "PENDING" ||
+          orderData.status === "PENDING_PAYMENT")
+      ) {
+        setIsPolling(true);
+
+        pollInterval = setInterval(async () => {
+          try {
+            const updatedOrder = await apiGetOrderById(
+              currentOrderId,
+              currentToken
+            );
+            if (
+              updatedOrder.status !== "PENDING" &&
+              updatedOrder.status !== "PENDING_PAYMENT"
+            ) {
+              // Stop polling if status changes
+              clearInterval(pollInterval);
+              setIsPolling(false);
+              setOrderData(updatedOrder); // Update state, this will cause a re-render, but the interval is cleared
+            } else {
+              // Update orderData even if still pending, to reflect any other changes
+              setOrderData(updatedOrder);
+            }
+          } catch (err) {
+            console.error("Polling error:", err);
+            clearInterval(pollInterval);
+            setIsPolling(false);
+            Alert.alert(
+              "Error",
+              "Could not update order details during polling."
+            );
+          }
+        }, 5000); // Poll every 5 seconds
+      } else {
+        setIsPolling(false); // Ensure polling is off if status is not pending
+      }
+    };
+
+    // Clear any existing interval when dependencies change or component unmounts
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [initialOrderData?.id, token, orderData?.status]);
+
+  if (isLoading || !orderData) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const getStatusDisplay = () => {
+    if (isPolling) {
+      return { text: "Verifying Payment...", color: colors.cream };
+    }
+    switch (orderData.status) {
+      case "SETTLEMENT":
+      case "COMPLETED":
+        return { text: "Completed", color: colors.alertPositive };
+      case "PENDING_PAYMENT":
+      case "PENDING":
+        return { text: "Awaiting Payment", color: colors.cream };
+      case "CANCELLED":
+        return { text: "Cancelled", color: colors.alertNegative };
+      case "FAILED":
+        return { text: "Failed", color: colors.alertNegative };
+      default:
+        return { text: orderData.status, color: colors.placeholder };
+    }
+  };
+
+  const statusDisplay = getStatusDisplay();
 
   const subtotal = orderData.items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+    (sum, item) => sum + (item.pricePerUnit || item.price) * item.quantity,
     0
   );
-  const shipping = orderData.total - subtotal;
+  const shipping = orderData.totalAmount - subtotal;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -63,36 +206,52 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           value={orderData.orderNumber}
           valueColor={colors.textBrown}
         />
-        <InfoRow label="Order Date" value={orderData.orderDate} />
+        <InfoRow
+          label="Order Date"
+          value={new Date(orderData.createdAt).toLocaleDateString()}
+        />
         <InfoRow
           label="Status"
-          value={orderData.status}
-          valueColor={colors.accent}
+          value={statusDisplay.text}
+          valueColor={statusDisplay.color}
         />
 
         <DetailCard icon="location-outline" title="Shipping Address">
-          <Text style={styles.cardText}>{orderData.shippingAddress}</Text>
+          <Text style={styles.cardText}>
+            {orderData.customer?.address || "Not available"}
+          </Text>
         </DetailCard>
 
         <DetailCard icon="card-outline" title="Payment Method">
-          <Text style={styles.cardText}>{orderData.paymentMethod}</Text>
+          <Text style={styles.cardText}>
+            {orderData.paymentMethod || "Awaiting Payment"}
+          </Text>
         </DetailCard>
 
         <DetailCard icon="list-outline" title="Order Summary">
+          <InfoRow
+            label="Store Name"
+            value={orderData.businessName || "N/A"}
+            valueColor={colors.textBrown}
+          />
           {orderData.items.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               <View style={styles.itemIcon}>
-                <Ionicons
-                  name={item.icon || "cube-outline"}
-                  size={24}
-                  color={colors.iconBrown}
+                <DynamicImage
+                  imageUrl={item.imageUrl}
+                  fallbackIcon={item.icon || "cube-outline"}
+                  style={styles.itemImage}
+                  iconSize={24}
+                  iconColor={colors.iconBrown}
                 />
               </View>
               <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>{item.name}</Text>
+                <Text style={styles.itemName}>{item.productName}</Text>
                 <Text style={styles.itemDetail}>Quantity: {item.quantity}</Text>
               </View>
-              <Text style={styles.itemPrice}>{formatRupiah(item.price)}</Text>
+              <Text style={styles.itemPrice}>
+                {formatRupiah(item.pricePerUnit || item.price)}
+              </Text>
             </View>
           ))}
           <View style={styles.summarySection}>
@@ -102,12 +261,14 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Shipping</Text>
-              <Text style={styles.summaryValue}>{formatRupiah(shipping)}</Text>
+              <Text style={styles.summaryValue}>
+                {formatRupiah(shipping > 0 ? shipping : 0)}
+              </Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalValue}>
-                {formatRupiah(orderData.total)}
+                {formatRupiah(orderData.totalAmount)}
               </Text>
             </View>
           </View>
@@ -197,6 +358,15 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   itemIcon: {
+    marginRight: 15,
+    width: 50,
+    height: 50,
+    borderRadius: 8,
+    backgroundColor: colors.buttonSecondaryBg,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  itemImage: {
     width: 50,
     height: 50,
     borderRadius: 8,

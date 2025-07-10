@@ -40,6 +40,20 @@ export default function App() {
     return null;
   }
 
+  const linking = {
+    prefixes: ["pawtner://"],
+    config: {
+      screens: {
+        OrderSuccess: {
+          path: "payment/success/:order_id",
+          parse: {
+            order_id: (order_id) => order_id,
+          },
+        },
+      },
+    },
+  };
+
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>

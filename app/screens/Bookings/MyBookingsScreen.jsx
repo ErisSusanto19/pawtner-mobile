@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,8 +13,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useBookings } from "../../context/BookingContext";
 import { colors } from "../../constants/colors";
-import TopBar from "../../components/TopBar/TopBar";
-import DynamicImage from "../../components/DynamicImage"; 
+import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
+import DynamicImage from "../../components/DynamicImage";
+import { formatRupiah } from "../../utils/formatters";
 
 const formatBookingStatus = (status) => {
   switch (status?.toUpperCase()) {
@@ -53,7 +54,7 @@ const BookingCard = ({ booking, onPress }) => (
   <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
     <View style={styles.cardHeader}>
       <DynamicImage
-        imageUrl={booking.service.imageUrl}
+        imageUrl={booking.serviceImageUrl}
         fallbackIcon={booking.service.icon}
         style={styles.serviceImage}
         placeholderColor={booking.service.bgColor}
@@ -63,13 +64,30 @@ const BookingCard = ({ booking, onPress }) => (
         <Text style={styles.cardTitle} numberOfLines={2}>
           {booking.service.name}
         </Text>
-        <Text style={styles.cardSubtitle}>For {booking.pet}</Text>
+        <Text style={styles.cardSubtitle}>For {booking.pet.name}</Text>
       </View>
     </View>
     <View style={styles.divider} />
     <View style={styles.cardBody}>
+      {/* Add Booking Number */}
       <Text style={styles.cardDetailText}>
-        Date: {booking.bookingDate} at {booking.bookingTime}
+        Booking No: {booking.bookingNumber || "N/A"}
+      </Text>
+      {/* Display Business Name */}
+      <Text style={styles.cardDetailText}>
+        Business: {booking.businessName || "N/A"}
+      </Text>
+      {/* Adjust Date and Time display */}
+      <Text style={styles.cardDetailText}>
+        Date: {new Date(booking.createdAt).toLocaleDateString()} at{" "}
+        {new Date(booking.startTime).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+      </Text>
+      {/* Add Total Price */}
+      <Text style={styles.cardDetailText}>
+        Total: {formatRupiah(booking.totalPrice || 0)}
       </Text>
       <View style={styles.statusRow}>
         <Text style={styles.cardDetailText}>Status:</Text>
@@ -92,12 +110,32 @@ const MyBookingsScreen = ({ navigation }) => {
   const { bookings, isLoading, fetchBookingsForUser } = useBookings();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const sortedBookings = React.useMemo(() => {
+    if (!bookings) return [];
+    return [...bookings].sort((a, b) => {
+      return new Date(b.bookingDate) - new Date(a.bookingDate);
+    });
+  }, [bookings]);
+
+  React.useEffect(() => {
+    if (bookings) {
+      console.log("My Bookings:", JSON.stringify(bookings, null, 2));
+    }
+  }, [bookings]);
+
+  React.useEffect(() => {
+    console.log("MyBookingsScreen mounted");
+    return () => {
+      console.log("MyBookingsScreen unmounted");
+    };
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
-      if (fetchBookingsForUser) {
+      if (bookings.length === 0 && !isLoading) {
         fetchBookingsForUser();
       }
-    }, [fetchBookingsForUser])
+    }, [fetchBookingsForUser, bookings, isLoading])
   );
 
   const onRefresh = useCallback(async () => {
@@ -116,16 +154,22 @@ const MyBookingsScreen = ({ navigation }) => {
     }
     return (
       <FlatList
-        data={bookings}
+        data={sortedBookings} // Use sorted bookings
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <BookingCard
-            booking={item}
-            onPress={() =>
-              navigation.navigate("BookingDetails", { bookingData: item })
-            }
-          />
-        )}
+        renderItem={({ item }) => {
+          console.log(
+            "Booking object in MyBookingsScreen:",
+            JSON.stringify(item, null, 2)
+          );
+          return (
+            <BookingCard
+              booking={item}
+              onPress={() =>
+                navigation.navigate("BookingDetails", { bookingData: item })
+              }
+            />
+          );
+        }}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
@@ -151,20 +195,34 @@ const MyBookingsScreen = ({ navigation }) => {
       />
     );
   };
+  const memoizedLeftComponent = useMemo(
+    () => (
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={() => navigation.goBack()}
+      >
+        <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+      </TouchableOpacity>
+    ),
+    [navigation]
+  );
+
+  const memoizedCenterComponent = useMemo(
+    () => <Text style={headerTitleStyle}>My Bookings</Text>,
+    []
+  );
+
+  const memoizedRightComponent = useMemo(
+    () => <View style={{ width: 40 }} />,
+    []
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       <TopBar
-        leftComponent={
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-        }
-        title="My Bookings"
-        rightComponent={<View style={{ width: 40 }} />}
+        leftComponent={memoizedLeftComponent}
+        centerComponent={memoizedCenterComponent}
+        rightComponent={memoizedRightComponent}
       />
       {renderContent()}
     </SafeAreaView>
