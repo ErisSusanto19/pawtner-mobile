@@ -22,28 +22,18 @@ import PawscriptionModal from "../Menu/PawscriptionModal";
 import TopBar from "../../components/TopBar/TopBar";
 import DynamicImage from "../../components/DynamicImage";
 import { colors } from "../../constants/colors";
-import { formatRupiah, formatRupiahShort } from "../../utils/formatters";
+import { formatRupiahShort } from "../../utils/formatters";
 
-const ActivityStatCard = memo(({ icon, label, value, onPress }) => (
+const ActivityStatCard = memo(({ label, value, onPress }) => (
   <TouchableOpacity
     style={styles.activityCard}
     onPress={onPress}
     disabled={!onPress}
   >
-    <Icon name={icon} size={22} color={colors.accent} />
     <Text style={styles.activityValue} numberOfLines={1} adjustsFontSizeToFit>
       {value}
     </Text>
     <Text style={styles.activityLabel}>{label}</Text>
-  </TouchableOpacity>
-));
-
-const ProfileAction = memo(({ icon, label, onPress }) => (
-  <TouchableOpacity style={styles.actionButton} onPress={onPress}>
-    <View style={styles.actionIconContainer}>
-      <Icon name={icon} size={24} color={colors.textPrimary} />
-    </View>
-    <Text style={styles.actionLabel}>{label}</Text>
   </TouchableOpacity>
 ));
 
@@ -90,7 +80,7 @@ const Section = memo(({ title, children, onViewAll, style }) => (
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
-  const { user, logout, refreshUserProfile } = useAuth();
+  const { user, refreshUserProfile } = useAuth();
   const { pets, refreshPets, deletePet, fetchPrescriptionForPet } = usePets();
   const { orders, fetchOrdersForUser } = useOrders();
   const { bookings, fetchBookingsForUser } = useBookings();
@@ -196,13 +186,6 @@ const ProfileScreen = () => {
     }
     handleCloseDetailsModal();
     setPawscriptionModalVisible(true);
-  };
-
-  const handleLogout = () => {
-    Alert.alert("Logout", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Logout", onPress: logout, style: "destructive" },
-    ]);
   };
 
   return (
@@ -313,30 +296,6 @@ const ProfileScreen = () => {
             />
           </View>
         </Section>
-
-        <Section title="Quick Actions">
-          <View style={styles.actionsContainer}>
-            <ProfileAction
-              icon="calendar-outline"
-              label="Book a Service"
-              onPress={() =>
-                navigation.navigate("Shop", { initialTab: "Services" })
-              }
-            />
-            <ProfileAction
-              icon="bag-handle-outline"
-              label="Shop Products"
-              onPress={() =>
-                navigation.navigate("Shop", { initialTab: "Products" })
-              }
-            />
-            <ProfileAction
-              icon="log-out-outline"
-              label="Logout"
-              onPress={handleLogout}
-            />
-          </View>
-        </Section>
       </ScrollView>
 
       <PetDetailsModal
@@ -408,7 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     backgroundColor: "white",
     borderRadius: 12,
-    paddingVertical: 16,
+    paddingVertical: 15,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
@@ -416,41 +375,18 @@ const styles = StyleSheet.create({
   statsDivider: {
     width: 1,
     backgroundColor: colors.inputBorder,
-    marginVertical: 8,
+    marginVertical: -5,
   },
   activityValue: {
     fontFamily: "Besley_700Bold",
-    fontSize: 18,
+    fontSize: 20,
     color: colors.textBrown,
-    marginVertical: 4,
   },
   activityLabel: {
     fontFamily: "Nunito_400Regular",
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
     textAlign: "center",
-  },
-  actionsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 10,
-  },
-  actionButton: { alignItems: "center", flex: 1 },
-  actionIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "white",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-  },
-  actionLabel: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginTop: 8,
   },
   petListCard: { alignItems: "center", marginRight: 16, width: 80 },
   petListImage: {
