@@ -55,10 +55,6 @@ const AccountSettingScreen = () => {
     ]);
   };
 
-  const handleDeletePress = () => {
-    setWarningModalVisible(true);
-  };
-
   const handleFinalDeletion = async () => {
     const result = await deleteAccount(password);
     if (result.success) {
@@ -130,13 +126,6 @@ const AccountSettingScreen = () => {
             iconName="log-out-outline"
             text="Logout"
             onPress={handleLogout}
-          />
-          <View style={styles.divider} />
-          <MenuItem
-            iconName="trash-bin-outline"
-            text="Delete Account"
-            onPress={handleDeletePress}
-            isDestructive={true}
           />
         </View>
       </View>
