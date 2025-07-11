@@ -280,31 +280,32 @@ export const apiCheckoutBooking = async (bookingData, token) => {
   }
 };
 
-export const apiGetPrescriptionsForPet = async (petId, token) => {
-  try {
-    console.log(`[API] Fetching prescriptions for pet ID: ${petId}`);
-    const response = await fetch(`${API_BASE_URL}/prescriptions/pet/${petId}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+// export const apiGetPrescriptionByBookingId = async (bookingId, token) => {
+//   try {
+//     console.log(`[API] Fetching prescription for booking ID: ${bookingId}`);
+//     const response = await fetch(
+//       `${API_BASE_URL}/prescriptions/booking/${bookingId}`,
+//       {
+//         headers: {
+//           Authorization: `Bearer ${token}`,
+//         },
+//       }
+//     );
 
-    if (!response.ok) {
-      console.log(
-        `[API] No prescription found or error for pet ${petId}. Status: ${response.status}`
-      );
-      return null;
-    }
+//     if (response.status === 404) {
+//       console.log(`[API] No prescription found for booking ${bookingId}.`);
+//       return null;
+//     }
 
-    return await handleApiResponse(response);
-  } catch (error) {
-    console.error(
-      `[API] Network error fetching prescriptions for pet ${petId}:`,
-      error.message
-    );
-    return null;
-  }
-};
+//     return await handleApiResponse(response);
+//   } catch (error) {
+//     console.error(
+//       `[API] Error fetching prescription for booking ${bookingId}:`,
+//       error.message
+//     );
+//     return null;
+//   }
+// };
 
 export const apiGetAllProducts = async (params = {}) => {
   const queryParams = { ...params };
