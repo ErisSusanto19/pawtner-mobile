@@ -73,12 +73,22 @@ const ServiceAvailability = ({ capacity, isActive }) => {
   );
 };
 
-const ItemDetailView = ({ item, onScroll, ctaButton }) => {
+
+const ItemDetailView = ({ item, onScroll, ctaButton, navigation }) => {
   const [isReviewsModalVisible, setReviewsModalVisible] = useState(false);
 
   if (!item) {
     return null;
   }
+
+  const handleBusinessPress = () => {
+    if (navigation && item.businessId) {
+      navigation.navigate('Business', { businessId: item.businessId });
+    } else {
+      console.warn("Navigation or businessId is missing.");
+    }
+  };
+
   return (
     <>
       <Animated.ScrollView
@@ -100,9 +110,13 @@ const ItemDetailView = ({ item, onScroll, ctaButton }) => {
         />
         <View style={styles.detailsContainer}>
           <Text style={styles.title}>{item.name}</Text>
+          
           {item.businessName && (
-            <Text style={styles.businessName}>by {item.businessName}</Text>
+            <TouchableOpacity onPress={handleBusinessPress}>
+              <Text style={styles.businessName}>by {item.businessName}</Text>
+            </TouchableOpacity>
           )}
+
           <Text style={styles.description}>{item.description}</Text>
 
           <View style={styles.availabilitySection}>
@@ -182,7 +196,8 @@ const styles = StyleSheet.create({
   businessName: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    color: colors.textSecondary,
+    color: colors.textLink,
+    textDecorationLine: 'underline', 
     marginBottom: 12,
   },
   description: {

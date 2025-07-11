@@ -22,6 +22,7 @@ import BookingSuccessScreen from "../screens/BookingSuccess/BookingSuccessScreen
 import BookingDetailsScreen from "../screens/Bookings/BookingDetailsScreen";
 import MyPetsScreen from "../screens/Profile/MyPetsScreen";
 import AddPetScreen from "../screens/Profile/AddPetScreen";
+import BusinessScreen from "../screens/BusinessScreen/BusinessScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -45,6 +46,10 @@ const AppNavigator = () => {
       <Stack.Screen
         name="ServiceDetailScreen"
         component={ServiceDetailScreen}
+      />
+      <Stack.Screen
+        name="Business"
+        component={BusinessScreen}
       />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
