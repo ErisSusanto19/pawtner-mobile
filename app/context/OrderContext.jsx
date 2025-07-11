@@ -34,7 +34,7 @@ export const OrderProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [token, user?.id]); // Use user.id for stability
+  }, [token, user?.id]);
 
   useEffect(() => {
     if (user?.id && token) {

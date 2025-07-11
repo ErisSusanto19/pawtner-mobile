@@ -116,20 +116,14 @@ const CartScreen = ({ navigation }) => {
     setIsRefreshing(false);
   }, [fetchCart]);
 
-  // ==========================================================
-  // ## FUNGSI INI TELAH DIPERBAIKI ##
-  // ==========================================================
   const handleCheckoutForShop = () => {
-    // 1. Ambil item mentah yang dicentang
     const rawCheckedItems = rawCartItems.filter((item) => item.checked);
-  
-    // 2. Cek apakah ada item yang dipilih
+
     if (rawCheckedItems.length === 0) {
       Alert.alert("Please select items to checkout.");
       return;
     }
-  
-    // 3. Perkaya item-item tersebut dengan data dari enrichedItemsMap
+
     const enrichedCheckedItems = rawCheckedItems.map(item => {
       const details = enrichedItemsMap.get(item.productId);
       return {
@@ -137,17 +131,15 @@ const CartScreen = ({ navigation }) => {
         imageUrl: details?.imageUrl || null,
       };
     });
-  
-    // 4. Hitung subtotal dari item yang sudah diperkaya
+
     const subtotal = enrichedCheckedItems.reduce(
       (acc, item) => acc + item.productPrice * item.quantity,
       0
     );
     const baseShipping = 12000;
-  
-    // 5. Kirim data yang SUDAH LENGKAP ke halaman Checkout
+
     navigation.navigate("Checkout", {
-      items: enrichedCheckedItems, // Data ini sekarang DIJAMIN sudah ada imageUrl
+      items: enrichedCheckedItems,
       subtotal: subtotal,
       shipping: baseShipping,
     });
@@ -364,7 +356,7 @@ const CartScreen = ({ navigation }) => {
           renderSectionFooter={({ section }) => {
             const sectionSubtotal = section.data
               .filter((item) => item.checked)
-              .reduce((acc, item) => acc + item.productPrice * item.quantity, 0); // Corrected subtotal calculation
+              .reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
             const isSectionCheckoutDisabled = sectionSubtotal === 0;
             return (
               <View style={styles.sectionFooter}>

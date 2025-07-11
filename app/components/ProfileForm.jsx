@@ -94,13 +94,12 @@ const ProfileForm = ({
       </View>
 
       <View style={styles.inputGroup}>
-        {/* [MODIFIED] Added disabledInput style when not registering */}
         <TextInput
           placeholder="Email *"
           placeholderTextColor={colors.textSecondary}
           style={[
             styles.input,
-            !isRegistering && styles.disabledInput, // Apply disabled style
+            !isRegistering && styles.disabledInput,
             focusedInput === "email" && styles.inputFocused,
             touched.email && errors.email && styles.inputError,
           ]}
@@ -110,7 +109,7 @@ const ProfileForm = ({
           onBlur={() => handleBlur("email")}
           keyboardType="email-address"
           autoCapitalize="none"
-          editable={isRegistering} // This already prevents editing
+          editable={isRegistering}
         />
         {touched.email && errors.email && (
           <Text style={styles.errorText}>{errors.email}</Text>
@@ -256,7 +255,6 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
   },
-  // [NEW] Style for disabled inputs
   disabledInput: {
     backgroundColor: colors.buttonSecondaryBg,
     color: colors.textSecondary,

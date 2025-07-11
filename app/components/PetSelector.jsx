@@ -111,7 +111,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginLeft: 4,
     marginTop: 15,
-    // paddingBottom: 8,
   },
 });
 

@@ -46,8 +46,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const [error, setError] = useState(null);
   const { token } = useAuth();
 
-  // console.log("BookingData in BookingDetailsScreen:", JSON.stringify(bookingData, null, 2));
-
   const bookingId = initialBookingData?.id || routeBookingId;
 
   const getStatusDisplay = (status) => {
@@ -88,7 +86,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         }
       };
 
-      fetchBookingDetails(); // Always fetch on focus
+      fetchBookingDetails();
     }, [bookingId, token])
   );
 
@@ -110,9 +108,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           onPress={() => {
             setError(null);
             setIsLoading(true);
-            // Trigger re-fetch
             if (bookingId && token) {
-              // This will trigger the first useEffect
               setBookingData(null);
             }
           }}
@@ -170,7 +166,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           valueColor={statusDisplay.color}
         />
 
-        {/* Add Total Price */}
         <InfoRow
           label="Total Price"
           value={formatRupiah(bookingData.totalPrice || 0)}
@@ -210,7 +205,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
                 label="Price"
                 value={formatRupiah(bookingData.totalPrice || 0)}
               />
-              {/* Duration is not available in the provided bookingData, so it's omitted for now. */}
             </>
           ) : (
             <Text style={styles.cardText}>Service details not available.</Text>

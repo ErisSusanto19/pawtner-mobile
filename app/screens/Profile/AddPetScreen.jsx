@@ -236,7 +236,6 @@ const AddPetScreen = ({ navigation, route }) => {
               </View>
             </TouchableOpacity>
 
-            {/* Form Inputs */}
             <View style={styles.inputGroup}>
               <TextInput
                 placeholder="Pet Name *"

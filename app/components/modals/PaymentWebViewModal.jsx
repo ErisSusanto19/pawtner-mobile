@@ -13,7 +13,6 @@ import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 
-// URL ini harus SAMA PERSIS dengan yang Anda set di backend `callbacks.finish`
 const FINISH_URL = "https://pawtner.app/payment/finish";
 
 const PaymentWebViewModal = ({
@@ -25,30 +24,25 @@ const PaymentWebViewModal = ({
   const [hasHandledResult, setHasHandledResult] = useState(false);
   const webViewRef = useRef(null);
 
-  // Efek untuk mereset state saat modal ditutup/dibuka
   useEffect(() => {
     if (isVisible) {
       console.log("Opening WebView with URL:", paymentUrl);
     } else {
-      // Reset state ketika modal tidak terlihat
       setHasHandledResult(false);
     }
   }, [isVisible, paymentUrl]);
 
-  // Fungsi utama yang memantau perubahan URL
   const handleNavigationStateChange = (navState) => {
     const { url } = navState;
     console.log("WebView URL is now:", url);
 
-    // Hentikan proses jika hasil sudah ditangani
     if (hasHandledResult) {
       return;
     }
 
-    // [FIX UTAMA] Cek apakah URL adalah URL `finish` yang kita tentukan
     if (url && url.startsWith(FINISH_URL)) {
       console.log("SUCCESS: FINISH_URL DETECTED!", url);
-      setHasHandledResult(true); // Tandai agar tidak berjalan lagi
+      setHasHandledResult(true);
 
       try {
         const urlObject = new URL(url);
@@ -59,9 +53,8 @@ const PaymentWebViewModal = ({
           `Parsed result from finish URL: status=${status}, orderId=${orderId}`
         );
 
-        // Kirim hasil kembali ke CheckoutScreen dan tutup modal
         onPaymentResult({ status, orderId });
-        onClose(); // Tutup modal setelah berhasil
+        onClose();
       } catch (error) {
         console.error("Failed to parse finish URL:", error);
         onPaymentResult({ status: "unknown", orderId: null });
@@ -109,13 +102,11 @@ const PaymentWebViewModal = ({
                 color={colors.accent}
               />
             )}
-            // Properti penting untuk kebersihan & kompatibilitas
             cacheEnabled={false}
             javaScriptEnabled={true}
             domStorageEnabled={true}
             thirdPartyCookiesEnabled={true}
             userAgent="Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Mobile Safari/537.36"
-            // [FIX SINTAKS] Memperbaiki sintaks injectedJavaScript yang salah
             injectedJavaScript={`
               (function() {
                 const meta = document.createElement('meta'); 
@@ -159,7 +150,7 @@ const styles = StyleSheet.create({
   closeButton: {
     position: "absolute",
     right: 16,
-    padding: 5, // Area sentuh lebih besar
+    padding: 5,
   },
   loader: {
     ...StyleSheet.absoluteFillObject,

@@ -220,7 +220,7 @@ const LoginScreen = () => {
               styles.googleButton,
               isGoogleRequestLoading && styles.disabledButton,
             ]}
-            onPress={handleGoogleLogin} // [MODIFIED] Use new handler
+            onPress={handleGoogleLogin}
             disabled={isGoogleRequestLoading}
           >
             <Ionicons

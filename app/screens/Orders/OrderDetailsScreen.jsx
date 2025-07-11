@@ -70,7 +70,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         setIsLoading(false);
         return;
       }
-      // No need to set loading to true here if we already have initial data
       try {
         const fetchedOrder = await apiGetOrderById(orderId, token);
         setOrderData(fetchedOrder);
@@ -81,7 +80,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
       }
     };
 
-    // Fetch data if we don't have it, or if only the ID was passed
     if (!orderData || !orderData.items) {
       fetchOrder();
     }
@@ -91,15 +89,14 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     let pollInterval;
 
     const startPolling = async () => {
-      const currentOrderId = initialOrderData?.id; // Use initialOrderData.id directly
+      const currentOrderId = initialOrderData?.id;
       const currentToken = token;
 
       if (!currentOrderId || !currentToken) {
-        setIsPolling(false); // Ensure polling is off if no ID/token
+        setIsPolling(false);
         return;
       }
 
-      // Only start polling if the current order status is PENDING or PENDING_PAYMENT
       if (
         orderData &&
         (orderData.status === "PENDING" ||
@@ -117,12 +114,10 @@ const OrderDetailsScreen = ({ route, navigation }) => {
               updatedOrder.status !== "PENDING" &&
               updatedOrder.status !== "PENDING_PAYMENT"
             ) {
-              // Stop polling if status changes
               clearInterval(pollInterval);
               setIsPolling(false);
-              setOrderData(updatedOrder); // Update state, this will cause a re-render, but the interval is cleared
+              setOrderData(updatedOrder);
             } else {
-              // Update orderData even if still pending, to reflect any other changes
               setOrderData(updatedOrder);
             }
           } catch (err) {
@@ -134,13 +129,12 @@ const OrderDetailsScreen = ({ route, navigation }) => {
               "Could not update order details during polling."
             );
           }
-        }, 5000); // Poll every 5 seconds
+        }, 5000);
       } else {
-        setIsPolling(false); // Ensure polling is off if status is not pending
+        setIsPolling(false);
       }
     };
 
-    // Clear any existing interval when dependencies change or component unmounts
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };

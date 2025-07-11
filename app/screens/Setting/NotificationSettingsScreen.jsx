@@ -32,7 +32,6 @@ const NotificationSettingsScreen = ({ navigation }) => {
   const [pawscription, setPawscription] = useState(true);
   const [promotions, setPromotions] = useState(false);
 
-  // TODO: Create API call to update these settings on the backend
   const handleValueChange = (setter, value) => {
     console.log(`Setting changed to: ${value}. Need to call API.`);
     setter(value);

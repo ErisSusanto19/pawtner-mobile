@@ -130,7 +130,6 @@ const DateTimePickerModal = ({
               <Text style={styles.headerTitle}>Select Date & Time</Text>
             </View>
 
-            {/* Calendar Header */}
             <View style={styles.calendarHeader}>
               <TouchableOpacity
                 onPress={() => changeMonth(-1)}
@@ -160,7 +159,6 @@ const DateTimePickerModal = ({
               </TouchableOpacity>
             </View>
 
-            {/* Day Names */}
             <View style={styles.dayNamesContainer}>
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                 <Text key={day} style={styles.dayNameText}>
@@ -169,7 +167,6 @@ const DateTimePickerModal = ({
               ))}
             </View>
 
-            {/* Calendar Grid */}
             <FlatList
               data={calendarDays}
               keyExtractor={(item, index) => index.toString()}

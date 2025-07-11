@@ -62,7 +62,6 @@ const OrderSuccessScreen = ({ route, navigation }) => {
         const order = await apiGetOrderById(currentOrderId, token);
         setOrderData(order);
 
-        // If status is pending, start polling
         if (order.status === "pending" || order.status === "created") {
           const pollInterval = setInterval(async () => {
             try {
@@ -76,12 +75,10 @@ const OrderSuccessScreen = ({ route, navigation }) => {
               }
             } catch (pollError) {
               console.error("Polling error:", pollError);
-              // Stop polling on error
               clearInterval(pollInterval);
             }
-          }, 5000); // Poll every 5 seconds
+          }, 5000);
 
-          // Stop polling after a timeout (e.g., 1 minute)
           setTimeout(() => {
             clearInterval(pollInterval);
           }, 60000);
@@ -97,8 +94,6 @@ const OrderSuccessScreen = ({ route, navigation }) => {
     if (order_id) {
       fetchAndPollOrderStatus(order_id);
     } else if (initialOrderData) {
-      // If we have initial data but it might be stale (e.g., from a previous screen)
-      // We can re-fetch to get the latest status
       fetchAndPollOrderStatus(initialOrderData.id);
     } else {
       setError("Order ID not found.");

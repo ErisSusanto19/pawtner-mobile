@@ -69,15 +69,12 @@ const BookingCard = ({ booking, onPress }) => (
     </View>
     <View style={styles.divider} />
     <View style={styles.cardBody}>
-      {/* Add Booking Number */}
       <Text style={styles.cardDetailText}>
         Booking No: {booking.bookingNumber || "N/A"}
       </Text>
-      {/* Display Business Name */}
       <Text style={styles.cardDetailText}>
         Business: {booking.businessName || "N/A"}
       </Text>
-      {/* Adjust Date and Time display */}
       <Text style={styles.cardDetailText}>
         Date: {new Date(booking.createdAt).toLocaleDateString()} at{" "}
         {new Date(booking.startTime).toLocaleTimeString([], {
@@ -85,7 +82,6 @@ const BookingCard = ({ booking, onPress }) => (
           minute: "2-digit",
         })}
       </Text>
-      {/* Add Total Price */}
       <Text style={styles.cardDetailText}>
         Total: {formatRupiah(booking.totalPrice || 0)}
       </Text>
@@ -154,7 +150,7 @@ const MyBookingsScreen = ({ navigation }) => {
     }
     return (
       <FlatList
-        data={sortedBookings} // Use sorted bookings
+        data={sortedBookings}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => {
           console.log(

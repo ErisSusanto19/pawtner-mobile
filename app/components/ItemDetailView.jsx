@@ -161,7 +161,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   scrollContentContainer: {
-    // --- MODIFICATION: Increased paddingBottom for scroll buffer ---
     paddingBottom: 120,
   },
   imageContainer: {

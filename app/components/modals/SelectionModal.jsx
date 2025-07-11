@@ -22,7 +22,7 @@ const SelectionModal = ({
   title,
   selectedValue,
 }) => {
-  const slideAnim = useRef(new Animated.Value(300)).current; // Start off-screen
+  const slideAnim = useRef(new Animated.Value(300)).current;
 
   useEffect(() => {
     if (isVisible) {

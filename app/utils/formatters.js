@@ -1,5 +1,3 @@
-// pawtner-mobile-develop/app/utils/formatters.js
-
 export const formatRupiah = (number) => {
   if (isNaN(number) || number === null || number === undefined) {
     number = 0;
@@ -15,7 +13,25 @@ export const formatRupiah = (number) => {
   return formatter.format(number);
 };
 
-// ADD THIS NEW FUNCTION
+export const formatRupiahShort = (number) => {
+  if (isNaN(number) || number === null || number === undefined) {
+    return "Rp0";
+  }
+
+  if (number < 1000) {
+    return `Rp${number}`;
+  } else if (number < 1000000) {
+    const value = number / 1000;
+    return `Rp${value.toFixed(1).replace(/\.0$/, "")}K`;
+  } else if (number < 1000000000) {
+    const value = number / 1000000;
+    return `Rp${value.toFixed(1).replace(/\.0$/, "")}M`;
+  } else {
+    const value = number / 1000000000;
+    return `Rp${value.toFixed(1).replace(/\.0$/, "")}B`;
+  }
+};
+
 export const timeUntil = (dateString) => {
   if (!dateString) return "N/A";
 

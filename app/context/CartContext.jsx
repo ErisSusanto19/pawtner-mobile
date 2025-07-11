@@ -90,7 +90,6 @@ export const CartProvider = ({ children }) => {
       setCart({ ...updatedCart, items: itemsWithChecked });
     } else {
       await apiDeleteCartItem(cartItemId, token);
-      // Optimistically remove from local state before a full refetch
       setCart((prevCart) => {
         if (!prevCart) return null;
         return {
@@ -98,7 +97,6 @@ export const CartProvider = ({ children }) => {
           items: prevCart.items.filter((item) => item.id !== cartItemId),
         };
       });
-      // Optionally, you can call fetchCart() here for perfect consistency
     }
   };
 
@@ -106,7 +104,7 @@ export const CartProvider = ({ children }) => {
     if (!token) return;
     try {
       await apiClearCart(token);
-      setCart(null); 
+      setCart(null);
     } catch (error) {
       console.error("Failed to clear cart:", error);
     }

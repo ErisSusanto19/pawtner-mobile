@@ -13,7 +13,7 @@ import { useNavigation } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { colors } from "../../constants/colors";
 import PetDetailsModal from "../../components/modals/PetDetailsModal";
-import ActionModal from "../../components/modals/ActionModal"; // Import ActionModal
+import ActionModal from "../../components/modals/ActionModal";
 import { usePets } from "../../context/PetContext";
 import TopBar from "../../components/TopBar/TopBar";
 import DynamicImage from "../../components/DynamicImage";

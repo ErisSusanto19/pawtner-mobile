@@ -241,10 +241,9 @@ const styles = StyleSheet.create({
   orderItem: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center", // Diubah ke center agar sejajar
+    alignItems: "center",
     marginBottom: 15,
   },
-  // 3. STYLE INI DITAMBAHKAN
   itemImage: {
     width: 50,
     height: 50,

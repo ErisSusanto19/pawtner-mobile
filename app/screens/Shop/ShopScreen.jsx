@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, memo } from "react";
 import {
   View,
   Text,
@@ -25,6 +25,8 @@ import { mapDataToView } from "../../utils/mappers";
 import DynamicImage from "../../components/DynamicImage";
 import { useUserLocation } from "../../context/LocationContext";
 
+const PAGE_SIZE = 10;
+
 const sortOptions = {
   distance_asc: { label: "Recommended (Nearest)" },
   rating_desc: { label: "Rating (High to Low)" },
@@ -34,7 +36,7 @@ const sortOptions = {
   price_desc: { label: "Price (High to Low)" },
 };
 
-const ProductCard = React.memo(({ item, onPress }) => (
+const ProductCard = memo(({ item, onPress }) => (
   <TouchableOpacity style={styles.cardContainer} onPress={() => onPress(item)}>
     <DynamicImage
       imageUrl={item.imageUrl}
@@ -52,9 +54,13 @@ const ProductCard = React.memo(({ item, onPress }) => (
   </TouchableOpacity>
 ));
 
-const ShopScreen = ({ navigation }) => {
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+const ShopScreen = ({ navigation, route }) => {
+  const [activeFilter, setActiveFilter] = useState(
+    route.params?.initialTab || "All"
+  );
+  const [searchQuery, setSearchQuery] = useState(
+    route.params?.preFilledSearch || ""
+  );
   const { cartItemCount } = useCart();
   const { location } = useUserLocation();
   const [isSortModalVisible, setSortModalVisible] = useState(false);
@@ -73,78 +79,64 @@ const ShopScreen = ({ navigation }) => {
   const fetchData = useCallback(
     async (currentPage, isRefresh = false) => {
       if (isLoadingMore && !isRefresh) return;
-      
-      if (isRefresh) {
-        setIsRefreshing(true);
-      } else if (currentPage === 0) {
-        setIsLoading(true);
-      } else {
-        setIsLoadingMore(true);
-      }
+
+      if (isRefresh) setIsRefreshing(true);
+      else if (currentPage === 0) setIsLoading(true);
+      else setIsLoadingMore(true);
 
       setError(null);
 
-      const params = {
-        page: currentPage,
-        size: 10,
-      };
-
-      // --- FIX: Dynamically set the sortBy field based on the active filter ---
       let sortByField = sortOption.split("_")[0];
       const direction = sortOption.split("_")[1];
+      if (sortByField === "price" && activeFilter === "Services")
+        sortByField = "basePrice";
 
-      // If sorting by price, use the correct field name for services
-      if (sortByField === 'price' && activeFilter === 'Services') {
-        sortByField = 'basePrice';
-      }
-
-      // The backend does not support sorting by 'distance'
-      if (sortByField !== 'distance') {
+      const params = { page: currentPage, size: PAGE_SIZE };
+      if (sortByField !== "distance") {
         params.sortBy = sortByField;
         params.direction = direction;
       }
-
       if (location) {
         params.userLat = location.coords.latitude;
         params.userLon = location.coords.longitude;
       }
-      if (searchQuery) {
-        params.name = searchQuery;
-      }
+      if (searchQuery) params.name = searchQuery;
 
       try {
-        let productPromise = Promise.resolve({ content: [], last: true });
-        let servicePromise = Promise.resolve({ content: [], last: true });
+        let productsResponse = { content: [], last: true };
+        let servicesResponse = { content: [], last: true };
 
         if (activeFilter === "All" || activeFilter === "Products") {
-          // When fetching products, use 'price' for sorting if applicable
-          const productParams = {...params};
-          if (productParams.sortBy === 'basePrice') productParams.sortBy = 'price';
-          productPromise = apiGetAllProducts(productParams);
+          const productParams = { ...params };
+          if (productParams.sortBy === "basePrice")
+            productParams.sortBy = "price";
+          productsResponse = await apiGetAllProducts(productParams);
         }
         if (activeFilter === "All" || activeFilter === "Services") {
-           // When fetching services, use 'basePrice' for sorting if applicable
-          const serviceParams = {...params};
-          if (serviceParams.sortBy === 'price') serviceParams.sortBy = 'basePrice';
-          servicePromise = apiGetAllServices(serviceParams);
+          const serviceParams = { ...params };
+          if (serviceParams.sortBy === "price")
+            serviceParams.sortBy = "basePrice";
+          servicesResponse = await apiGetAllServices(serviceParams);
         }
-
-        const [productsResponse, servicesResponse] = await Promise.all([
-          productPromise,
-          servicePromise,
-        ]);
 
         const newProducts = (productsResponse.content || []).map(mapDataToView);
         const newServices = (servicesResponse.content || []).map(mapDataToView);
-        
-        const combinedNewItems = [...newProducts, ...newServices];
-        const uniqueNewItems = Array.from(new Map(combinedNewItems.map(item => [item.id, item])).values());
+        const combinedNewItems = Array.from(
+          new Map(
+            [...newProducts, ...newServices].map((item) => [item.id, item])
+          ).values()
+        );
 
-        setItems(prevItems => (currentPage === 0 ? uniqueNewItems : [...prevItems, ...uniqueNewItems]));
-        
-        setHasMore(!productsResponse.last || !servicesResponse.last);
+        const receivedItemCount = combinedNewItems.length;
+        const newHasMore = receivedItemCount >= PAGE_SIZE;
+        setHasMore(newHasMore);
+
+        setItems((prevItems) =>
+          currentPage === 0
+            ? combinedNewItems
+            : [...prevItems, ...combinedNewItems]
+        );
         setPage(currentPage);
-
       } catch (e) {
         setError(e.message || "Failed to fetch data. Please try again.");
         setErrorModalVisible(true);
@@ -165,6 +157,8 @@ const ShopScreen = ({ navigation }) => {
   }, [activeFilter, sortOption, searchQuery]);
 
   const handleRefresh = useCallback(() => {
+    setPage(0);
+    setHasMore(true);
     fetchData(0, true);
   }, [fetchData]);
 
@@ -176,11 +170,12 @@ const ShopScreen = ({ navigation }) => {
 
   const handleProductPress = useCallback(
     (item) => {
-      if (item.type === "product") {
-        navigation.navigate("ProductDetailScreen", { product: item });
-      } else {
-        navigation.navigate("ServiceDetailScreen", { service: item });
-      }
+      const screen =
+        item.type === "product" ? "ProductDetailScreen" : "ServiceDetailScreen";
+      navigation.navigate(
+        screen,
+        item.type === "product" ? { product: item } : { service: item }
+      );
     },
     [navigation]
   );
@@ -189,16 +184,26 @@ const ShopScreen = ({ navigation }) => {
     ({ item }) => <ProductCard item={item} onPress={handleProductPress} />,
     [handleProductPress]
   );
-
   const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const renderFooter = () => {
-    if (!isLoadingMore) return null;
-    return (
-      <View style={{ paddingVertical: 20 }}>
-        <ActivityIndicator animating size="large" color={colors.accent} />
-      </View>
-    );
+    if (isLoadingMore) {
+      return (
+        <View style={styles.footerLoader}>
+          <ActivityIndicator animating size="large" color={colors.accent} />
+        </View>
+      );
+    }
+    if (!hasMore && items.length > 0) {
+      return (
+        <View style={styles.footerMessageContainer}>
+          <Text style={styles.footerText}>
+            You've reached the end of the list!
+          </Text>
+        </View>
+      );
+    }
+    return null;
   };
 
   const renderContent = () => {
@@ -221,9 +226,7 @@ const ShopScreen = ({ navigation }) => {
         contentContainerStyle={styles.listContentContainer}
         ListEmptyComponent={
           !isLoading && (
-            <Text style={styles.emptyListText}>
-              No items found.
-            </Text>
+            <Text style={styles.emptyListText}>No items found.</Text>
           )
         }
         refreshControl={
@@ -439,7 +442,13 @@ const styles = StyleSheet.create({
     marginTop: 20,
     fontStyle: "italic",
   },
-  fallbackContainer: { justifyContent: "center", alignItems: "center" },
+  footerLoader: { paddingVertical: 20 },
+  footerMessageContainer: { paddingVertical: 20, alignItems: "center" },
+  footerText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
 });
 
 export default ShopScreen;

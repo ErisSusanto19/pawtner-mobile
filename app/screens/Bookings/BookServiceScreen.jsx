@@ -24,7 +24,7 @@ import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import SelectionModal from "../../components/modals/SelectionModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import DateTimePickerModal from "../../components/modals/DateTimePickerModal";
-import DynamicImage from "../../components/DynamicImage"; // <-- 1. IMPORT DITAMBAHKAN
+import DynamicImage from "../../components/DynamicImage";
 
 const SelectionButton = ({ label, value, onPress, placeholder }) => (
   <TouchableOpacity style={styles.selectionButton} onPress={onPress}>
@@ -230,10 +230,8 @@ const BookServiceScreen = ({ route, navigation }) => {
   const handleClosePaymentModal = () => {
     setPaymentModalVisible(false);
     if (currentBooking?.id) {
-      // Navigate to BookingDetails to allow it to fetch the latest status
       navigation.replace("BookingDetails", { bookingId: currentBooking.id });
     } else {
-      // Fallback if currentBooking is not set, navigate to MyBookings
       navigation.navigate("MyBookings");
     }
   };
@@ -482,7 +480,7 @@ const styles = StyleSheet.create({
     marginLeft: 15,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.placeholder, 
+    backgroundColor: colors.placeholder,
   },
   selectionButton: {
     backgroundColor: "white",
