@@ -47,7 +47,8 @@ const PetListCard = memo(({ pet, onPress }) => (
     />
     <View>
       <Text style={styles.petListName}>{pet.name}</Text>
-      <Text style={styles.petListBreed}>{pet.species}</Text>
+      <Text style={styles.petListSpeciesBreed}>{pet.species}</Text>
+      <Text style={styles.petListSpeciesBreed}>{pet.breed}</Text>
     </View>
   </TouchableOpacity>
 ));
@@ -388,7 +389,11 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: "center",
   },
-  petListCard: { alignItems: "center", marginRight: 16, width: 80 },
+  petListCard: {
+    alignItems: "center",
+    marginRight: 16,
+    width: 80,
+  },
   petListImage: {
     width: 70,
     height: 70,
@@ -402,11 +407,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 14,
     color: colors.textBrown,
+    textAlign: "center",
   },
-  petListBreed: {
+  petListSpeciesBreed: {
     fontFamily: "Nunito_400Regular",
     fontSize: 12,
     color: colors.textSecondary,
+    textAlign: "center",
   },
   addPetCard: { justifyContent: "center" },
   addPetIconCircle: {
