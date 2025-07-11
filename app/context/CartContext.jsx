@@ -38,7 +38,7 @@ export const CartProvider = ({ children }) => {
         }));
         setCart({ ...cartData, items: itemsWithChecked });
       } else {
-        setCart(null); // Explicitly set to null if cart is empty or invalid
+        setCart(null);
       }
     } catch (error) {
       console.error("Failed to fetch cart:", error);
@@ -55,9 +55,17 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product) => {
     if (!token) return;
     try {
-      await apiAddToCart(product.id, 1, product.businessId, token);
-
-      await fetchCart();
+      const updatedCart = await apiAddToCart(
+        product.id,
+        1,
+        product.businessId,
+        token
+      );
+      const itemsWithChecked = updatedCart.items.map((item) => ({
+        ...item,
+        checked: true,
+      }));
+      setCart({ ...updatedCart, items: itemsWithChecked });
     } catch (error) {
       console.error("Failed to add to cart:", error);
       throw error;
@@ -84,11 +92,10 @@ export const CartProvider = ({ children }) => {
       await apiDeleteCartItem(cartItemId, token);
       setCart((prevCart) => {
         if (!prevCart) return null;
-        const remainingItems = prevCart.items.filter(
-          (item) => item.id !== cartItemId
-        );
-        if (remainingItems.length === 0) return null;
-        return { ...prevCart, items: remainingItems };
+        return {
+          ...prevCart,
+          items: prevCart.items.filter((item) => item.id !== cartItemId),
+        };
       });
     }
   };
