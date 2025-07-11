@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, memo } from "react";
+import React, { useState, useCallback, memo, useEffect } from "react";
 import {
   View,
   Text,
@@ -19,13 +19,13 @@ import { colors } from "../../constants/colors";
 import SegmentedControl from "../../components/SegmentedControl/SegmentedControl";
 import SortModal from "../../components/modals/SortModal";
 import ActionModal from "../../components/modals/ActionModal";
-import { apiGetAllProducts, apiGetAllServices } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
-import { mapDataToView } from "../../utils/mappers";
 import DynamicImage from "../../components/DynamicImage";
 import { useUserLocation } from "../../context/LocationContext";
+import { useShopData } from "../../hooks/useShopData";
+import SkeletonCard from "../../components/SkeletonCard";
 
-const PAGE_SIZE = 10;
+const SKELETON_DATA = Array(6).fill({});
 
 const sortOptions = {
   distance_asc: { label: "Recommended (Nearest)" },
@@ -55,118 +55,47 @@ const ProductCard = memo(({ item, onPress }) => (
 ));
 
 const ShopScreen = ({ navigation, route }) => {
+  const { cartItemCount } = useCart();
+  const { location } = useUserLocation();
+
+  // UI State remains in the component
   const [activeFilter, setActiveFilter] = useState(
     route.params?.initialTab || "All"
+  );
+  const [searchTerm, setSearchTerm] = useState(
+    route.params?.preFilledSearch || ""
   );
   const [searchQuery, setSearchQuery] = useState(
     route.params?.preFilledSearch || ""
   );
-  const { cartItemCount } = useCart();
-  const { location } = useUserLocation();
   const [isSortModalVisible, setSortModalVisible] = useState(false);
   const [sortOption, setSortOption] = useState("distance_asc");
-
-  const [items, setItems] = useState([]);
-  const [page, setPage] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const [error, setError] = useState(null);
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
-  const fetchData = useCallback(
-    async (currentPage, isRefresh = false) => {
-      if (isLoadingMore && !isRefresh) return;
+  // Debounce effect for search
+  useEffect(() => {
+    const handler = setTimeout(() => setSearchQuery(searchTerm), 500);
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
 
-      if (isRefresh) setIsRefreshing(true);
-      else if (currentPage === 0) setIsLoading(true);
-      else setIsLoadingMore(true);
-
-      setError(null);
-
-      let sortByField = sortOption.split("_")[0];
-      const direction = sortOption.split("_")[1];
-      if (sortByField === "price" && activeFilter === "Services")
-        sortByField = "basePrice";
-
-      const params = { page: currentPage, size: PAGE_SIZE };
-      if (sortByField !== "distance") {
-        params.sortBy = sortByField;
-        params.direction = direction;
-      }
-      if (location) {
-        params.userLat = location.coords.latitude;
-        params.userLon = location.coords.longitude;
-      }
-      if (searchQuery) params.name = searchQuery;
-
-      try {
-        let productsResponse = { content: [], last: true };
-        let servicesResponse = { content: [], last: true };
-
-        if (activeFilter === "All" || activeFilter === "Products") {
-          const productParams = { ...params };
-          if (productParams.sortBy === "basePrice")
-            productParams.sortBy = "price";
-          productsResponse = await apiGetAllProducts(productParams);
-        }
-        if (activeFilter === "All" || activeFilter === "Services") {
-          const serviceParams = { ...params };
-          if (serviceParams.sortBy === "price")
-            serviceParams.sortBy = "basePrice";
-          servicesResponse = await apiGetAllServices(serviceParams);
-        }
-
-        const newProducts = (productsResponse.content || []).map(mapDataToView);
-        const newServices = (servicesResponse.content || []).map(mapDataToView);
-        const combinedNewItems = Array.from(
-          new Map(
-            [...newProducts, ...newServices].map((item) => [item.id, item])
-          ).values()
-        );
-
-        const receivedItemCount = combinedNewItems.length;
-        const newHasMore = receivedItemCount >= PAGE_SIZE;
-        setHasMore(newHasMore);
-
-        setItems((prevItems) =>
-          currentPage === 0
-            ? combinedNewItems
-            : [...prevItems, ...combinedNewItems]
-        );
-        setPage(currentPage);
-      } catch (e) {
-        setError(e.message || "Failed to fetch data. Please try again.");
-        setErrorModalVisible(true);
-      } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
-        setIsRefreshing(false);
-      }
-    },
-    [activeFilter, sortOption, location, searchQuery, isLoadingMore]
-  );
+  // All data logic is now in the hook
+  const {
+    items,
+    isLoading,
+    isRefreshing,
+    isRefiltering,
+    isLoadingMore,
+    hasMore,
+    error,
+    handleRefresh,
+    handleLoadMore,
+  } = useShopData(activeFilter, sortOption, searchQuery, location);
 
   useEffect(() => {
-    setItems([]);
-    setPage(0);
-    setHasMore(true);
-    fetchData(0);
-  }, [activeFilter, sortOption, searchQuery]);
-
-  const handleRefresh = useCallback(() => {
-    setPage(0);
-    setHasMore(true);
-    fetchData(0, true);
-  }, [fetchData]);
-
-  const handleLoadMore = () => {
-    if (!isLoadingMore && hasMore) {
-      fetchData(page + 1);
+    if (error) {
+      setErrorModalVisible(true);
     }
-  };
+  }, [error]);
 
   const handleProductPress = useCallback(
     (item) => {
@@ -184,35 +113,39 @@ const ShopScreen = ({ navigation, route }) => {
     ({ item }) => <ProductCard item={item} onPress={handleProductPress} />,
     [handleProductPress]
   );
-  const keyExtractor = useCallback((item) => item.id.toString(), []);
+  const renderSkeleton = useCallback(() => <SkeletonCard />, []);
+  const keyExtractor = useCallback(
+    (item, index) => (item.id ? item.id.toString() : `skeleton-${index}`),
+    []
+  );
 
   const renderFooter = () => {
-    if (isLoadingMore) {
+    if (isLoadingMore)
       return (
-        <View style={styles.footerLoader}>
-          <ActivityIndicator animating size="large" color={colors.accent} />
-        </View>
+        <ActivityIndicator
+          style={styles.footerLoader}
+          size="large"
+          color={colors.accent}
+        />
       );
-    }
-    if (!hasMore && items.length > 0) {
+    if (!hasMore && items.length > 0)
       return (
         <View style={styles.footerMessageContainer}>
-          <Text style={styles.footerText}>
-            You've reached the end of the list!
-          </Text>
+          <Text style={styles.footerText}>You've reached the end!</Text>
         </View>
       );
-    }
     return null;
   };
 
   const renderContent = () => {
-    if (isLoading && !isRefreshing) {
+    if (isLoading) {
       return (
-        <ActivityIndicator
-          style={styles.loader}
-          size="large"
-          color={colors.accent}
+        <FlatList
+          data={SKELETON_DATA}
+          renderItem={renderSkeleton}
+          keyExtractor={keyExtractor}
+          numColumns={2}
+          contentContainerStyle={styles.listContentContainer}
         />
       );
     }
@@ -285,8 +218,8 @@ const ShopScreen = ({ navigation, route }) => {
             style={styles.searchInput}
             placeholder="dry foods, toys, obedience, grooming, etc..."
             placeholderTextColor={colors.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
+            value={searchTerm}
+            onChangeText={setSearchTerm}
           />
         </View>
         <View style={styles.filterRow}>
@@ -309,7 +242,16 @@ const ShopScreen = ({ navigation, route }) => {
           </TouchableOpacity>
         </View>
       </View>
-      {renderContent()}
+
+      <View style={styles.listWrapper}>
+        {renderContent()}
+        {isRefiltering && (
+          <View style={styles.refilteringOverlay}>
+            <ActivityIndicator size="large" color={colors.accent} />
+          </View>
+        )}
+      </View>
+
       <SortModal
         isVisible={isSortModalVisible}
         onClose={() => setSortModalVisible(false)}
@@ -347,6 +289,7 @@ const ShopScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  // Keep all your existing styles...
   container: { flex: 1, backgroundColor: colors.appBackground, paddingTop: 30 },
   headerContentContainer: {
     paddingHorizontal: 20,
@@ -404,6 +347,14 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     fontSize: 15,
     color: colors.textSecondary,
+  },
+  listWrapper: { flex: 1 },
+  refilteringOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(248, 249, 250, 0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1,
   },
   listContentContainer: { paddingHorizontal: 12, paddingTop: 10, flexGrow: 1 },
   loader: { flex: 1, justifyContent: "center", alignItems: "center" },
