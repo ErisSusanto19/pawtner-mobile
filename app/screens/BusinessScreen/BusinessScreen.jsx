@@ -11,20 +11,22 @@ import {
     FlatList,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { apiGetBusinessById } from '../../services/api';
+import {
+    apiGetBusinessById,
+    apiGetAllProducts,
+    apiGetAllServices,
+} from '../../services/api';
+import { formatRupiah } from '../../utils/formatters';
 
 const formatOperationHours = (hoursObject) => {
-    if (!hoursObject || typeof hoursObject !== 'object') {
-        return 'Not available';
-    }
+    if (!hoursObject || typeof hoursObject !== 'object') return 'Not available';
     return Object.entries(hoursObject)
-        .map(([day, hours]) => {
-            const formattedDay = day.charAt(0).toUpperCase() + day.slice(1);
-            return `${formattedDay}: ${hours || 'Closed'}`;
-        })
-        .join('\n'); 
+        .map(
+        ([day, hours]) =>
+            `${day.charAt(0).toUpperCase() + day.slice(1)}: ${hours || 'Closed'}`
+        )
+        .join('\n');
 };
-
 
 const InfoRow = ({ icon, text }) => (
     <View style={styles.infoRow}>
@@ -33,130 +35,203 @@ const InfoRow = ({ icon, text }) => (
     </View>
 );
 
-const ProductCard = ({ product }) => (
-    <View style={styles.productCard}>
-        <Image source={{ uri: product.imageUrl }} style={styles.productImage} />
-        <Text style={styles.productName}>{product.name}</Text>
-        <Text style={styles.productPrice}>${product.price.toFixed(2)}</Text>
-    </View>
+const ProductCard = ({ product, onPress }) => (
+    <TouchableOpacity style={styles.card} onPress={onPress}>
+        <Image source={{ uri: product.imageUrl }} style={styles.cardImage} />
+        <Text style={styles.cardName} numberOfLines={2}>
+        {product.name}
+        </Text>
+        <Text style={styles.cardPrice}>{formatRupiah(product.price)}</Text>
+    </TouchableOpacity>
+);
+
+const ServiceCard = ({ service, onPress }) => (
+    <TouchableOpacity style={styles.card} onPress={onPress}>
+        <Image source={{ uri: service.imageUrl }} style={styles.cardImage} />
+        <Text style={styles.cardName} numberOfLines={2}>
+        {service.name}
+        </Text>
+        <Text style={styles.cardPrice}>{formatRupiah(service.price)}</Text>
+    </TouchableOpacity>
 );
 
 const BusinessDetailScreen = ({ route, navigation }) => {
     const { businessId } = route.params;
 
     const [business, setBusiness] = useState(null);
+    const [products, setProducts] = useState([]);
+    const [services, setServices] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isItemsLoading, setIsItemsLoading] = useState(true);
     const [error, setError] = useState(null);
 
     useEffect(() => {
         const fetchBusinessData = async () => {
-            if (!businessId) {
-                setError('Business ID not provided.');
-                setIsLoading(false);
-                return;
-            }
-            try {
-                setIsLoading(true);
-                const data = await apiGetBusinessById(businessId);
-                setBusiness(data);
-                setError(null);
-            } catch (err) {
-                setError(err.message || 'Failed to fetch business details.');
-                console.error(err);
-            } finally {
-                setIsLoading(false);
-            }
-        };
+        if (!businessId) {
+            setError('Business ID not provided.');
+            setIsLoading(false);
+            return;
+        }
+        try {
+            setIsLoading(true);
+            setIsItemsLoading(true);
 
-        fetchBusinessData();
+            const businessData = await apiGetBusinessById(businessId);
+            setBusiness(businessData);
+
+            const [productsResponse, servicesResponse] = await Promise.all([
+            apiGetAllProducts({ businessId }),
+            apiGetAllServices({ businessId }),
+            ]);
+
+            setProducts(productsResponse.content || []);
+            setServices(servicesResponse.content || []);
+            setError(null);
+        } catch (err) {
+            setError(err.message || 'Failed to fetch details.');
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+            setIsItemsLoading(false);
+        }
+    };
+
+    fetchBusinessData();
     }, [businessId]);
 
     if (isLoading) {
         return (
-            <View style={styles.centered}>
-                <ActivityIndicator size="large" color="#8A5B45" />
-            </View>
+        <View style={styles.centered}>
+            <ActivityIndicator size="large" color="#8A5B45" />
+        </View>
         );
     }
 
     if (error) {
         return (
-            <View style={styles.centered}>
-                <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Text style={styles.backButtonText}>Go Back</Text>
-                </TouchableOpacity>
-            </View>
+        <View style={styles.centered}>
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={styles.backButtonText}>Go Back</Text>
+            </TouchableOpacity>
+        </View>
         );
     }
 
     if (!business) {
         return (
-            <View style={styles.centered}>
-                <Text>No business data found.</Text>
-            </View>
+        <View style={styles.centered}>
+            <Text>No business data found.</Text>
+        </View>
         );
     }
 
+    const renderContent = () => (
+        <>
+        <View style={styles.infoContainer}>
+            <Image source={{ uri: business.logoUrl }} style={styles.logo} />
+            <Text style={styles.businessName}>{business.businessName}</Text>
+            <Text style={styles.tagline}>{business.tagline}</Text>
+            <View style={styles.ratingContainer}>
+            <Ionicons name="star" size={16} color="#FFC107" />
+            <Text style={styles.ratingText}>
+                {business.rating} • {business.reviewCount} reviews
+            </Text>
+            </View>
+        </View>
+
+        <View style={styles.detailsContainer}>
+            <Text style={styles.sectionTitle}>About</Text>
+            <Text style={styles.aboutText}>{business.about}</Text>
+            <View style={styles.divider} />
+            <InfoRow icon="location-outline" text={business.address} />
+            <InfoRow
+            icon="time-outline"
+            text={formatOperationHours(business.operationHours)}
+            />
+            <InfoRow icon="call-outline" text={business.phoneNumber} />
+        </View>
+
+        {isItemsLoading ? (
+            <View style={styles.itemsLoadingContainer}>
+            <ActivityIndicator color="#8A5B45" />
+            </View>
+        ) : (
+            <>
+            <View style={styles.detailsContainer}>
+                <Text style={styles.sectionTitle}>Featured Products</Text>
+                <FlatList
+                data={products}
+                renderItem={({ item }) => (
+                    <ProductCard
+                    product={item}
+                    onPress={() =>
+                        navigation.navigate('ProductDetailScreen', { product: item })
+                    }
+                    />
+                )}
+                keyExtractor={(item) => `product-${item.id}`}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingVertical: 10 }}
+                ListEmptyComponent={
+                    <Text style={styles.emptyText}>No products available.</Text>
+                }
+                />
+            </View>
+
+            <View style={styles.detailsContainer}>
+                <Text style={styles.sectionTitle}>Available Services</Text>
+                <FlatList
+                data={services}
+                renderItem={({ item }) => (
+                    <ServiceCard
+                    service={item}
+                    onPress={() =>
+                        navigation.navigate('ServiceDetailScreen', { service: item })
+                    }
+                    />
+                )}
+                keyExtractor={(item) => `service-${item.id}`}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingVertical: 10 }}
+                ListEmptyComponent={
+                    <Text style={styles.emptyText}>No services available.</Text>
+                }
+                />
+            </View>
+            </>
+        )}
+        </>
+    );
+
     return (
         <SafeAreaView style={styles.container}>
-            <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.header}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#333" />
-                    </TouchableOpacity>
-                </View>
-
-                <View style={styles.infoContainer}>
-                    <Image
-                        source={{ uri: business.logoUrl }}
-                        style={styles.logo}
-                    />
-                    <Text style={styles.businessName}>{business.businessName}</Text>
-                    <Text style={styles.tagline}>{business.tagline}</Text>
-                    <View style={styles.ratingContainer}>
-                        <Ionicons name="star" size={16} color="#FFC107" />
-                        <Text style={styles.ratingText}>{business.rating} • {business.reviewCount} reviews</Text>
-                    </View>
-                </View>
-
-                <View style={styles.detailsContainer}>
-                    <Text style={styles.sectionTitle}>About</Text>
-                    <Text style={styles.aboutText}>{business.about}</Text>
-                    <View style={styles.divider} />
-                    <InfoRow icon="location-outline" text={business.address} />
-                    <InfoRow icon="time-outline" text={formatOperationHours(business.operationHours)} />
-                    <InfoRow icon="call-outline" text={business.phoneNumber} />
-                </View>
-
-                <View style={styles.detailsContainer}>
-                    <Text style={styles.sectionTitle}>Featured Products</Text>
-                    <FlatList
-                        data={business.products}
-                        renderItem={({ item }) => <ProductCard product={item} />}
-                        keyExtractor={(item) => item.id.toString()}
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ paddingVertical: 10 }}
-                        ListEmptyComponent={<Text style={{color: '#888'}}>No products available.</Text>}
-                    />
-                </View>
-            </ScrollView>
+        <View style={styles.header}>
+            <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+            >
+            <Ionicons name="arrow-back" size={24} color="#495057" />
+            </TouchableOpacity>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+            {renderContent()}
+        </ScrollView>
         </SafeAreaView>
-    );
-};
+        );
+    };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F8F8F8',
-    },
+    container: { flex: 1, backgroundColor: '#F8F8F8' },
     centered: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 20,
     },
+    itemsLoadingContainer: { padding: 40, alignItems: 'center' },
     errorText: {
         color: 'red',
         fontSize: 16,
@@ -176,15 +251,12 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
     },
     backButton: {
-        padding: 5,
-    },
-    headerTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#333',
-        flex: 1,
-        textAlign: 'center',
-        marginHorizontal: 10,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#E9ECEF',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     infoContainer: {
         alignItems: 'center',
@@ -244,7 +316,7 @@ const styles = StyleSheet.create({
     },
     infoRow: {
         flexDirection: 'row',
-        alignItems: 'flex-start', 
+        alignItems: 'flex-start',
         marginBottom: 16,
     },
     infoIcon: {
@@ -254,35 +326,41 @@ const styles = StyleSheet.create({
     infoText: {
         fontSize: 15,
         color: '#555',
-        flex: 1, 
-        lineHeight: 22, 
+        flex: 1,
+        lineHeight: 22,
     },
-    productCard: {
+    card: {
         width: 150,
         marginRight: 16,
         backgroundColor: 'white',
         borderRadius: 12,
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: '#eee'
+        borderColor: '#eee',
+        paddingBottom: 10,
     },
-    productImage: {
+    cardImage: {
         width: '100%',
         height: 120,
         backgroundColor: '#F0F0F0',
     },
-    productName: {
+    cardName: {
         fontSize: 14,
         fontWeight: '600',
         color: '#333',
         marginTop: 8,
         marginHorizontal: 10,
+        minHeight: 34,
     },
-    productPrice: {
+    cardPrice: {
         fontSize: 14,
         color: '#8A5B45',
         fontWeight: 'bold',
-        margin: 10,
+        marginTop: 4,
+        marginHorizontal: 10,
+    },
+    emptyText: {
+        color: '#888',
     },
 });
 
