@@ -122,11 +122,7 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
     phone: updatedData.phone_number,
   };
 
-  formData.append("user", {
-    string: JSON.stringify(userData),
-    type: "application/json",
-    name: "user",
-  });
+  formData.append("user", JSON.stringify(userData));
 
   if (updatedData.image_url && updatedData.image_url.startsWith("file://")) {
     const uri = updatedData.image_url;
@@ -171,13 +167,9 @@ const createPetFormData = (petData) => {
     gender: petData.gender,
   };
 
-  formData.append("pet", {
-    string: JSON.stringify(petJson),
-    type: "application/json",
-    name: "pet",
-  });
+  formData.append("pet", JSON.stringify(petJson));
 
-  if (petData.imageUri) {
+  if (petData.imageUri && petData.imageUri.startsWith("file://")) {
     const uri = petData.imageUri;
     const fileType = uri.split(".").pop();
     const fileName = `photo.${fileType}`;
@@ -296,7 +288,7 @@ export const apiGetPrescriptionsForPet = async (petId, token) => {
         Authorization: `Bearer ${token}`,
       },
     });
-  
+
     if (!response.ok) {
       console.log(
         `[API] No prescription found or error for pet ${petId}. Status: ${response.status}`
