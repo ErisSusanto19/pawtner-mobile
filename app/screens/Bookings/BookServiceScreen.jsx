@@ -109,7 +109,7 @@ const BookServiceScreen = ({ route, navigation }) => {
           console.error("Error reverse geocoding:", error);
           setDisplayAddress("Could not get address.");
         } finally {
-          // setIsLoading(false); // This line was commented out in the original code
+          // setIsLoading(false);
         }
       } else {
         setDisplayAddress("Getting address...");

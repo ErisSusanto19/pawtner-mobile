@@ -58,7 +58,6 @@ const ShopScreen = ({ navigation, route }) => {
   const { cartItemCount } = useCart();
   const { location } = useUserLocation();
 
-  // UI State remains in the component
   const [activeFilter, setActiveFilter] = useState(
     route.params?.initialTab || "All"
   );
@@ -72,13 +71,11 @@ const ShopScreen = ({ navigation, route }) => {
   const [sortOption, setSortOption] = useState("distance_asc");
   const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
-  // Debounce effect for search
   useEffect(() => {
     const handler = setTimeout(() => setSearchQuery(searchTerm), 500);
     return () => clearTimeout(handler);
   }, [searchTerm]);
 
-  // All data logic is now in the hook
   const {
     items,
     isLoading,
@@ -289,7 +286,6 @@ const ShopScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  // Keep all your existing styles...
   container: { flex: 1, backgroundColor: colors.appBackground, paddingTop: 30 },
   headerContentContainer: {
     paddingHorizontal: 20,
