@@ -346,7 +346,6 @@ export const apiGetBusinessById = async (businessId) => {
     const response = await fetch(`${API_BASE_URL}/business/${businessId}`);
     const businessData = await handleApiResponse(response);
 
-    // Menampilkan data mentah dari API
     console.log(
       'Data Mentah dari API:',
       JSON.stringify(businessData, null, 2)

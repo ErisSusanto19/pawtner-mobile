@@ -12,6 +12,7 @@ import { CartProvider } from "./app/context/CartContext";
 import { BookingProvider } from "./app/context/BookingContext";
 import { PetProvider } from "./app/context/PetContext";
 import { NotificationProvider } from "./app/context/NotificationContext";
+import { BusinessProvider } from "./app/context/BusinessContext"; 
 import RootNavigator from "./app/navigation/RootNavigator";
 
 ExpoSplashScreen.preventAutoHideAsync();
@@ -57,22 +58,23 @@ export default function App() {
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>
-        <LocationProvider>
-          {/* BookingProvider must now wrap PetProvider */}
-          <BookingProvider>
-            <PetProvider>
-              <OrderProvider>
-                <CartProvider>
-                  <NotificationProvider>
-                    <NavigationContainer>
-                      <RootNavigator />
-                    </NavigationContainer>
-                  </NotificationProvider>
-                </CartProvider>
-              </OrderProvider>
-            </PetProvider>
-          </BookingProvider>
-        </LocationProvider>
+        <BusinessProvider>
+          <LocationProvider>
+            <BookingProvider>
+              <PetProvider>
+                <OrderProvider>
+                  <CartProvider>
+                    <NotificationProvider>
+                      <NavigationContainer linking={linking}>
+                        <RootNavigator />
+                      </NavigationContainer>
+                    </NotificationProvider>
+                  </CartProvider>
+                </OrderProvider>
+              </PetProvider>
+            </BookingProvider>
+          </LocationProvider>
+        </BusinessProvider>
       </AuthProvider>
     </View>
   );
