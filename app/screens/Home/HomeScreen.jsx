@@ -1,4 +1,11 @@
-import React, { useState, useCallback, useEffect, useMemo, memo } from "react";
+import React, {
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  memo,
+} from "react";
 import {
   StyleSheet,
   View,
@@ -11,6 +18,7 @@ import {
   ScrollView,
   SafeAreaView,
   Alert,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -55,9 +63,33 @@ const getStatusColor = (status) => {
   return colors.placeholder;
 };
 
+const ADJECTIVES = ["better", "easier", "nicer", "happier", "safer", "warmer"];
+
 const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
+  const [adjectiveIndex, setAdjectiveIndex] = useState(0);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }).start(() => {
+        setAdjectiveIndex((prevIndex) => (prevIndex + 1) % ADJECTIVES.length);
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 400,
+          useNativeDriver: true,
+        }).start();
+      });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [fadeAnim]);
+
   const renderGreeting = () => {
-    const name = user?.name || "Pawtner";
+    const name = user?.name || "Pawner";
     const words = name.split(" ");
     if (
       words.length > 1 &&
@@ -100,9 +132,21 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
     <View style={styles.greetingContainer}>
       <View style={{ flex: 1 }}>
         {renderGreeting()}
-        <Text style={styles.greetingSubheader}>
-          Your {selectedPetName}'s day just got better.
-        </Text>
+        <View style={styles.subheaderContainer} numberOfLines={3}>
+          <Text style={styles.greetingSubheader}>
+            Your{" "}
+          </Text>
+          <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
+            {selectedPetName}
+          </Text>
+          <Text style={styles.greetingSubheader}>'s day just got{" "}</Text>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
+              {ADJECTIVES[adjectiveIndex]}
+            </Text>
+          </Animated.View>
+          <Text style={styles.greetingSubheader}>.</Text>
+        </View>
       </View>
       <TouchableOpacity
         onPress={() => navigation.navigate("Profile")}
@@ -322,7 +366,7 @@ const useHomeData = () => {
               nextUpcomingTask: {
                 id: `task-${mostRecentPrescription.id}`,
                 title: `${firstMedItem.medicationName} for ${mostRecentPrescription.pet.name}!`,
-                subtitle: `Dosage: ${firstMedItem.dosage}\nFrequency: ${firstMedItem.frequency}\nDuration: ${firstMedItem.durationDays} days`,
+                subtitle: `Dosage: ${firstMedItem.dosage}\nFrequency: ${firstMedItem.frequency}\nClick to see more!`,
                 prescription: mostRecentPrescription,
                 type: "prescription",
               },
@@ -771,11 +815,19 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flexShrink: 1,
   },
+  subheaderContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+  },
+  dynamicWord: {
+    color: colors.accent,
+    fontFamily: "Nunito_700Bold",
+  },
   greetingSubheader: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textSecondary,
-    marginTop: 2,
   },
   profileImageContainer: {
     width: 44,
