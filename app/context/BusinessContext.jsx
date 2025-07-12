@@ -26,8 +26,15 @@ export const BusinessProvider = ({ children }) => {
             apiGetAllServices({ businessId }), 
         ]);
 
-        setProducts(productsResponse.content || []);
-        setServices(servicesResponse.content || []);
+        const productsData = productsResponse.content || [];
+        
+        const transformedServices = (servicesResponse.content || []).map(service => ({
+        ...service, // Salin semua properti asli
+        price: service.basePrice || service.serviceCost || 0
+        }));
+
+        setProducts(productsData);
+        setServices(transformedServices); 
 
         } catch (err) {
         console.error("Failed to fetch business data:", err);

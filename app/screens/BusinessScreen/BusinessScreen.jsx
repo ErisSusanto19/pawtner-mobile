@@ -11,14 +11,11 @@ import {
     Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-// Hapus import API item, karena sudah di dalam context
 import { apiGetBusinessById } from '../../services/api'; 
-// Impor hook useBusiness
 import { useBusiness } from '../../context/BusinessContext'; 
 import { colors } from '../../constants/colors';
 import { formatRupiah } from '../../utils/formatters';
 
-// --- Komponen-komponen kecil (Tidak ada perubahan) ---
 const SkeletonLoader = ({ style }) => <View style={[styles.skeleton, style]} />;
 const CardSkeleton = () => (
     <View style={styles.card}>
@@ -130,11 +127,13 @@ const BusinessDetailScreen = ({ route, navigation }) => {
         </>
     );
 
-    // renderItems sekarang menggunakan state dari context
     const renderItems = () => {
         if (areItemsLoading) {
             return (
-                <Section title="Loading Products & Services..."><FlatList data={[1, 2, 3]} renderItem={() => <CardSkeleton />} keyExtractor={(_, index) => `skel-item-${index}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 10, paddingLeft: 24 }} /></Section>
+                <Section title="Loading Products & Services...">
+                    <FlatList data={[1, 2, 3]} renderItem={() => 
+                        <CardSkeleton />} keyExtractor={(_, index) => `skel-item-${index}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 10, paddingLeft: 24 }} />
+                </Section>
             );
         }
 
@@ -173,7 +172,6 @@ const BusinessDetailScreen = ({ route, navigation }) => {
     );
 };
 
-// --- Stylesheet (Tidak ada perubahan) ---
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.appBackground },
     contentContainer: { paddingBottom: 24 },

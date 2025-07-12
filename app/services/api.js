@@ -346,10 +346,10 @@ export const apiGetBusinessById = async (businessId) => {
     const response = await fetch(`${API_BASE_URL}/business/${businessId}`);
     const businessData = await handleApiResponse(response);
 
-    console.log(
-      'Data Mentah dari API:',
-      JSON.stringify(businessData, null, 2)
-    );
+    // console.log(
+    //   'Data Mentah dari API:',
+    //   JSON.stringify(businessData, null, 2)
+    // );
 
     if (businessData) {
       const transformedData = {
@@ -361,10 +361,10 @@ export const apiGetBusinessById = async (businessId) => {
         emergencyPhoneNumber: businessData.emergencyPhone,
       };
 
-      console.log(
-        'Data Setelah Transformasi:',
-        JSON.stringify(transformedData, null, 2)
-      );
+      // console.log(
+      //   'Data Setelah Transformasi:',
+      //   JSON.stringify(transformedData, null, 2)
+      // );
 
       return transformedData; 
     }
