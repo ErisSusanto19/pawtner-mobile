@@ -38,8 +38,11 @@ const PetSelectorCard = memo(({ pet, isSelected, onPress, style }) => (
 ));
 
 const AddPetButton = memo(({ onPress }) => (
-  <TouchableOpacity style={styles.addPetButton} onPress={onPress}>
-    <Ionicons name="add" size={24} color={colors.textSecondary} />
+  <TouchableOpacity
+    style={[styles.petCard, styles.addPetButton]}
+    onPress={onPress}
+  >
+    <Ionicons name="add" size={24} color={colors.accent} />
   </TouchableOpacity>
 ));
 
@@ -135,10 +138,9 @@ const styles = StyleSheet.create({
   },
   addPetButton: {
     justifyContent: "center",
+    width: 60,
     alignItems: "center",
-    paddingHorizontal: 12,
-    marginLeft: 4,
-    marginTop: 15,
+    backgroundColor: colors.appBackground,
   },
 });
 
