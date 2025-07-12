@@ -57,25 +57,25 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
-      <AuthProvider>
-        <BusinessProvider>
-          <LocationProvider>
-            <BookingProvider>
-              <PetProvider>
-                <OrderProvider>
-                  <CartProvider>
-                    <NotificationProvider>
-                      <NavigationContainer linking={linking}>
+      <NavigationContainer linking={linking}>
+        <AuthProvider>
+          <BusinessProvider>
+            <LocationProvider>
+              <BookingProvider>
+                <PetProvider>
+                  <OrderProvider>
+                    <CartProvider>
+                      <NotificationProvider>
                         <RootNavigator />
-                      </NavigationContainer>
-                    </NotificationProvider>
-                  </CartProvider>
-                </OrderProvider>
-              </PetProvider>
-            </BookingProvider>
-          </LocationProvider>
-        </BusinessProvider>
-      </AuthProvider>
+                      </NotificationProvider>
+                    </CartProvider>
+                  </OrderProvider>
+                </PetProvider>
+              </BookingProvider>
+            </LocationProvider>
+          </BusinessProvider>
+        </AuthProvider>
+      </NavigationContainer>
     </View>
   );
 }
