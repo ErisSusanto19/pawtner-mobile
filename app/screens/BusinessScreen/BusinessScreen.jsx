@@ -29,10 +29,10 @@ const formatOperationHours = (hoursObject) => {
 };
 
 const InfoRow = ({ icon, text }) => (
-    <View style={styles.infoRow}>
-        <Ionicons name={icon} size={22} color="#555" style={styles.infoIcon} />
-        <Text style={styles.infoText}>{text || 'N/A'}</Text>
-    </View>
+  <View style={styles.infoRow}>
+    <Ionicons name={icon} size={22} color="#555" style={styles.infoIcon} />
+    <Text style={styles.infoText}>{text || 'N/A'}</Text>
+  </View>
 );
 
 const ProductCard = ({ product, onPress }) => (
@@ -94,9 +94,9 @@ const BusinessDetailScreen = ({ route, navigation }) => {
             setIsLoading(false);
             setIsItemsLoading(false);
         }
-    };
+        };
 
-    fetchBusinessData();
+        fetchBusinessData();
     }, [businessId]);
 
     if (isLoading) {
@@ -129,7 +129,7 @@ const BusinessDetailScreen = ({ route, navigation }) => {
     const renderContent = () => (
         <>
         <View style={styles.infoContainer}>
-            <Image source={{ uri: business.logoUrl }} style={styles.logo} />
+            <Image source={{ uri: business.businessImageUrl }} style={styles.logo} />
             <Text style={styles.businessName}>{business.businessName}</Text>
             <Text style={styles.tagline}>{business.tagline}</Text>
             <View style={styles.ratingContainer}>
@@ -144,12 +144,22 @@ const BusinessDetailScreen = ({ route, navigation }) => {
             <Text style={styles.sectionTitle}>About</Text>
             <Text style={styles.aboutText}>{business.about}</Text>
             <View style={styles.divider} />
+            
             <InfoRow icon="location-outline" text={business.address} />
+            
             <InfoRow
             icon="time-outline"
             text={formatOperationHours(business.operationHours)}
             />
+            
             <InfoRow icon="call-outline" text={business.phoneNumber} />
+
+            {business.hasEmergencyServices && business.emergencyPhoneNumber && (
+            <InfoRow
+                icon="alert-circle-outline"
+                text={business.emergencyPhoneNumber}
+            />
+            )}
         </View>
 
         {isItemsLoading ? (
@@ -220,8 +230,8 @@ const BusinessDetailScreen = ({ route, navigation }) => {
             {renderContent()}
         </ScrollView>
         </SafeAreaView>
-        );
-    };
+    );
+};
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F8F8F8' },
