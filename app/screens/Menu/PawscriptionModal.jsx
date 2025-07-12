@@ -9,29 +9,49 @@ import {
   ScrollView,
   Animated,
   Easing,
+  FlatList,
+  TouchableOpacity,
 } from "react-native";
 import { colors } from "../../constants/colors";
-
-const InfoRow = ({ label, value }) => (
-  <Text style={styles.infoText}>
-    <Text style={styles.infoLabel}>{label}: </Text>
-    <Text style={styles.infoValue}>{value}</Text>
-  </Text>
-);
+import { Ionicons } from "@expo/vector-icons";
 
 const MedicationItem = ({ item }) => (
   <View style={styles.medicationItem}>
-    <Text style={styles.medicationName}>{item.medication_name}</Text>
-    <InfoRow label="Dosage" value={item.dosage} />
-    <InfoRow label="Frequency" value={item.frequency} />
-    <InfoRow label="Duration" value={`${item.duration_days} days`} />
+    <Text style={styles.medicationName}>{item.medicationName}</Text>
+    <Text style={styles.medicationDetail}>Dosage: {item.dosage}</Text>
+    <Text style={styles.medicationDetail}>Frequency: {item.frequency}</Text>
+    <Text style={styles.medicationDetail}>
+      Duration: {item.durationDays} days
+    </Text>
     {item.instructions && (
-      <InfoRow label="Instructions" value={item.instructions} />
+      <Text style={styles.medicationDetail}>Notes: {item.instructions}</Text>
     )}
   </View>
 );
 
-const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
+const PrescriptionCard = ({ prescription }) => (
+  <View style={styles.prescriptionCard}>
+    <View style={styles.prescriptionCardHeader}>
+      <Text style={styles.prescriptionDate}>
+        Issued on: {new Date(prescription.issueDate).toLocaleDateString()}
+      </Text>
+      <Text style={styles.prescriptionClinic}>
+        by {prescription.issuingBusiness.businessName}
+      </Text>
+    </View>
+    {prescription.notes && (
+      <Text style={styles.prescriptionNotes}>{prescription.notes}</Text>
+    )}
+
+    <View style={styles.medicationsContainer}>
+      {prescription.prescriptionItems.map((item) => (
+        <MedicationItem key={item.id} item={item} />
+      ))}
+    </View>
+  </View>
+);
+
+const PawscriptionModal = ({ isVisible, onClose, prescriptions }) => {
   const slideAnim = useRef(new Animated.Value(800)).current;
 
   useEffect(() => {
@@ -52,11 +72,11 @@ const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
     }
   }, [isVisible]);
 
-  if (!prescriptionData) {
+  if (!prescriptions || prescriptions.length === 0) {
     return null;
   }
 
-  const { pet } = prescriptionData;
+  const { pet } = prescriptions[0];
 
   return (
     <Modal
@@ -73,45 +93,27 @@ const PawscriptionModal = ({ isVisible, onClose, prescriptionData }) => {
           ]}
         >
           <Pressable>
-            <SafeAreaView>
-              <View style={styles.header}>
-                <Text style={styles.title}>Pawscription</Text>
-              </View>
+            <View style={styles.header}>
+              <Text style={styles.title}>Pawscription for {pet.name}</Text>
+              <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+                <Ionicons
+                  name="close-circle"
+                  size={28}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
 
-              <Text style={styles.issuedText}>
-                *issued at{" "}
-                {new Date(prescriptionData.issue_date).toLocaleDateString()}
-              </Text>
-
-              <ScrollView
-                style={styles.card}
-                showsVerticalScrollIndicator={false}
-              >
-                <Text style={styles.sectionTitle}>Pet Information</Text>
-                <View style={styles.infoGrid}>
-                  <View style={styles.infoColumn}>
-                    <InfoRow label="Name" value={pet.name} />
-                    <InfoRow label="Species" value={pet.species} />
-                    <InfoRow label="Breed" value={pet.breed} />
-                    <InfoRow label="Gender" value={pet.gender} />
-                  </View>
-                </View>
-
-                <Text style={styles.sectionTitle}>Medications</Text>
-                {prescriptionData.items.map((item) => (
-                  <MedicationItem key={item.id} item={item} />
-                ))}
-
-                {prescriptionData.notes && (
-                  <>
-                    <Text style={styles.sectionTitle}>Notes from Vet</Text>
-                    <Text style={styles.notesText}>
-                      {prescriptionData.notes}
-                    </Text>
-                  </>
-                )}
-              </ScrollView>
-            </SafeAreaView>
+            <FlatList
+              data={prescriptions}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={({ item }) => (
+                <PrescriptionCard prescription={item} />
+              )}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 40 }}
+              ListEmptyComponent={<Text>No prescriptions found.</Text>}
+            />
           </Pressable>
         </Animated.View>
       </Pressable>
@@ -129,66 +131,76 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 40,
-    maxHeight: "85%",
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    height: "85%",
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  header: { alignItems: "center", marginBottom: 10 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
   title: {
     fontFamily: "Besley_700Bold",
-    fontSize: 32,
+    fontSize: 24,
     color: colors.textBrown,
-  },
-  issuedText: {
-    fontFamily: "Nunito_400Regular",
-    fontStyle: "italic",
-    color: colors.textSecondary,
-    marginBottom: 15,
     textAlign: "center",
   },
-  card: {
+  closeButton: { position: "absolute", right: 0, top: -5 },
+
+  prescriptionCard: {
     backgroundColor: "white",
     borderRadius: 12,
-    padding: 20,
+    padding: 16,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.inputBorder,
-    maxHeight: "80%",
   },
-  sectionTitle: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 22,
+  prescriptionCardHeader: {
+    borderBottomWidth: 1,
+    borderColor: colors.buttonSecondaryBg,
+    paddingBottom: 10,
+    marginBottom: 10,
+  },
+  prescriptionDate: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  prescriptionClinic: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  prescriptionNotes: {
+    fontFamily: "Nunito_400Regular",
+    fontStyle: "italic",
+    fontSize: 15,
     color: colors.textPrimary,
     marginBottom: 15,
+    backgroundColor: `${colors.cream}50`,
+    padding: 10,
+    borderRadius: 6,
   },
-  infoGrid: { marginBottom: 20 },
-  infoColumn: {},
-  infoText: {
-    fontSize: 16,
-    fontFamily: "Nunito_400Regular",
-    marginBottom: 8,
-    lineHeight: 24,
-  },
-  infoLabel: { color: colors.accent, fontFamily: "Nunito_700Bold" },
-  infoValue: { color: colors.textBrown, fontWeight: "600" },
+  medicationsContainer: {},
   medicationItem: {
-    marginBottom: 20,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.buttonSecondaryBg,
+    marginBottom: 10,
   },
   medicationName: {
-    fontSize: 18,
     fontFamily: "Nunito_700Bold",
-    color: colors.textPrimary,
-    marginBottom: 8,
-  },
-  notesText: {
     fontSize: 16,
-    fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
-    lineHeight: 22,
+    marginBottom: 4,
+  },
+  medicationDetail: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
   },
 });
 

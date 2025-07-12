@@ -251,7 +251,7 @@ export const apiCheckoutOrder = async (token, latitude, longitude) => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({}), // Empty body as params are in URL
+      body: JSON.stringify({}),
     });
     console.log(
       "[API] Checkout Order Request URL:",
@@ -572,4 +572,13 @@ export const apiGetNearbyBusinesses = async (
     headers,
   });
   return handleApiResponse(response);
+};
+
+export const apiGetPetById = async (petId, token) => {
+  const response = await fetch(`${API_BASE_URL}/pets/${petId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await handleApiResponse(response);
 };
