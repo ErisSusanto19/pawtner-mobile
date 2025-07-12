@@ -344,10 +344,35 @@ export const apiGetBusinessById = async (businessId) => {
   try {
     console.log(`[API] Fetching business details for ID: ${businessId}`);
     const response = await fetch(`${API_BASE_URL}/business/${businessId}`);
-    return await handleApiResponse(response);
+    const businessData = await handleApiResponse(response);
+
+    // console.log(
+    //   'Data Mentah dari API:',
+    //   JSON.stringify(businessData, null, 2)
+    // );
+
+    if (businessData) {
+      const transformedData = {
+        ...businessData, 
+        businessName: businessData.businessName,
+        about: businessData.description,
+        phoneNumber: businessData.businessPhone,
+        address: businessData.businessAddress, 
+        emergencyPhoneNumber: businessData.emergencyPhone,
+      };
+
+      // console.log(
+      //   'Data Setelah Transformasi:',
+      //   JSON.stringify(transformedData, null, 2)
+      // );
+
+      return transformedData; 
+    }
+
+    return businessData; 
   } catch (error) {
     console.error(`[API] Failed to fetch business ${businessId}:`, error);
-    return { businessName: "Unknown Shop" };
+    return { businessName: 'Unknown Shop', about: 'N/A', phoneNumber: 'N/A' };
   }
 };
 

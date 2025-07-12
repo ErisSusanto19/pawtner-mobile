@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   SafeAreaView,
-  ActivityIndicator,
   Alert,
   Animated,
   Dimensions,
@@ -112,6 +111,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
       <ItemDetailView
         item={product}
+        navigation={navigation}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }

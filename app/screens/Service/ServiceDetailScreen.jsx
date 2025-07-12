@@ -77,6 +77,7 @@ const ServiceDetailScreen = ({ route, navigation }) => {
       />
       <ItemDetailView
         item={serviceItem}
+        navigation={navigation}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }

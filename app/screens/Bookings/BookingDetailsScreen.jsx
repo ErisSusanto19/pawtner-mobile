@@ -13,8 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetBookingById } from "../../services/api";
-
+import { apiGetBusinessById } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
 
 const InfoRow = ({ label, value, valueColor }) => (
