@@ -38,6 +38,7 @@ const AddPetScreen = ({ navigation, route }) => {
   const [errors, setErrors] = useState({});
   const [focusedInput, setFocusedInput] = useState(null);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
+  const [imageWasDeleted, setImageWasDeleted] = useState(false);
 
   const [modalState, setModalState] = useState({
     isVisible: false,
@@ -67,6 +68,7 @@ const AddPetScreen = ({ navigation, route }) => {
       gender,
       notes,
       imageUri: localImageUri,
+      deleteImage: imageWasDeleted,
     };
 
     const result = isEditing
@@ -176,6 +178,7 @@ const AddPetScreen = ({ navigation, route }) => {
   };
 
   const handleDeleteImage = () => {
+    setImageWasDeleted(true);
     setLocalImageUri(null);
   };
 

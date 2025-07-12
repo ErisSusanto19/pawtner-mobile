@@ -28,6 +28,7 @@ const EditProfileScreen = () => {
   const [localImage, setLocalImage] = useState(user?.imageUrl);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerLaunching, setIsPickerLaunching] = useState(false);
+  const [imageWasDeleted, setImageWasDeleted] = useState(false);
 
   const [modalState, setModalState] = useState({
     isVisible: false,
@@ -40,6 +41,7 @@ const EditProfileScreen = () => {
     const result = await updateUserProfile({
       ...formData,
       image_url: localImage,
+      deleteImage: imageWasDeleted,
     });
     setIsSubmitting(false);
 
@@ -197,24 +199,11 @@ const EditProfileScreen = () => {
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: "Remove Photo",
           style: "destructive",
-          onPress: async () => {
-            setIsPickerLaunching(true);
+          onPress: () => {
             setLocalImage(null);
-            const success = await updateUserProfile({
-              name: user.name,
-              address: user.address,
-              phone: user.phone,
-              image_url: null,
-            });
-            setIsPickerLaunching(false);
-
-            if (success) {
-              Alert.alert("Success", "Profile photo removed.");
-            } else {
-              Alert.alert("Error", "Could not remove photo. Please try again.");
-            }
+            setImageWasDeleted(true);
           },
         },
       ]

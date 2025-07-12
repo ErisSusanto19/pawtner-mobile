@@ -128,6 +128,10 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
     name: "user",
   });
 
+  if (updatedData.deleteImage) {
+    formData.append("deleteImage", "true");
+  }
+
   if (updatedData.image_url && updatedData.image_url.startsWith("file://")) {
     const uri = updatedData.image_url;
     const fileType = uri.split(".").pop();
@@ -176,6 +180,10 @@ const createPetFormData = (petData) => {
     type: "application/json",
     name: "pet",
   });
+
+  if (petData.deleteImage) {
+    formData.append("deleteImage", "true");
+  }
 
   if (petData.imageUri && petData.imageUri.startsWith("file://")) {
     const uri = petData.imageUri;
@@ -353,11 +361,11 @@ export const apiGetBusinessById = async (businessId) => {
 
     if (businessData) {
       const transformedData = {
-        ...businessData, 
+        ...businessData,
         businessName: businessData.businessName,
         about: businessData.description,
         phoneNumber: businessData.businessPhone,
-        address: businessData.businessAddress, 
+        address: businessData.businessAddress,
         emergencyPhoneNumber: businessData.emergencyPhone,
       };
 
@@ -366,13 +374,13 @@ export const apiGetBusinessById = async (businessId) => {
       //   JSON.stringify(transformedData, null, 2)
       // );
 
-      return transformedData; 
+      return transformedData;
     }
 
-    return businessData; 
+    return businessData;
   } catch (error) {
     console.error(`[API] Failed to fetch business ${businessId}:`, error);
-    return { businessName: 'Unknown Shop', about: 'N/A', phoneNumber: 'N/A' };
+    return { businessName: "Unknown Shop", about: "N/A", phoneNumber: "N/A" };
   }
 };
 
