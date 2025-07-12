@@ -78,11 +78,12 @@ const DateTimePickerModal = ({
       weekday: "long",
     });
     const dayKey = dayOfWeek.toLowerCase();
-    const dayHoursString = operatingHours[dayKey];
+    const dayHours = operatingHours[dayKey];
 
-    if (!dayHoursString || dayHoursString.toLowerCase() === "closed") return [];
+    if (!dayHours || dayHours.open === null || dayHours.close === null) return [];
 
-    const [openStr, closeStr] = dayHoursString.split("-");
+    const openStr = dayHours.open;
+    const closeStr = dayHours.close;
     const [openHour, openMinute] = openStr.split(":").map(Number);
     const [closeHour, closeMinute] = closeStr.split(":").map(Number);
 

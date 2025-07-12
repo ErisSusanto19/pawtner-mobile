@@ -35,6 +35,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
   const isOutOfStock = product.stockQuantity <= 0;
 
   const handleAddToCart = async () => {
+    console.log("[ProductDetailScreen] handleAddToCart: Triggered.");
     if (isOutOfStock) {
       Alert.alert("Out of Stock", "This item is currently unavailable.");
       return;
@@ -45,13 +46,16 @@ const ProductDetailScreen = ({ route, navigation }) => {
     }
     setIsAdding(true);
     try {
+      console.log("[ProductDetailScreen] handleAddToCart: Calling addToCart from context with product:", product);
       await addToCart(product);
+      console.log("[ProductDetailScreen] handleAddToCart: addToCart call finished.");
       setModalState({
         isVisible: true,
         title: "Success! ✨",
         message: `1 x ${product.name} has been added to your cart.`,
       });
     } catch (error) {
+      console.error("[ProductDetailScreen] handleAddToCart: Error:", error);
       setModalState({
         isVisible: true,
         title: "Error",

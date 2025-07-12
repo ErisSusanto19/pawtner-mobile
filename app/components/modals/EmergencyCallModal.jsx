@@ -117,6 +117,7 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     try {
       const location = await Location.getCurrentPositionAsync({});
       const { latitude, longitude } = location.coords;
+      console.log("[EmergencyCallModal] Fetching emergency contacts with lat:", latitude, "lon:", longitude, "and default radiusKm: 15");
       const fetchedBusinesses = await apiGetNearbyEmergencyBusinesses(
         latitude,
         longitude,

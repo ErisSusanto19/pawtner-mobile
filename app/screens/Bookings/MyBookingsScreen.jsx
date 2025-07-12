@@ -16,12 +16,16 @@ import { colors } from "../../constants/colors";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import DynamicImage from "../../components/DynamicImage";
 import { formatRupiah } from "../../utils/formatters";
+import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 
 const formatBookingStatus = (status) => {
   switch (status?.toUpperCase()) {
     case "REQUESTED":
       return "Requested";
+    case "PENDING_APPROVAL":
+      return "Pending Approval";
     case "AWAITING_PAYMENT":
+    case "PENDING_PAYMENT":
       return "Awaiting Payment";
     case "CONFIRMED":
       return "Confirmed";
@@ -43,15 +47,25 @@ const getStatusColor = (status) => {
     case "CONFIRMED":
       return colors.accent;
     case "AWAITING_PAYMENT":
-    case "REQUESTED":
+    case "PENDING_PAYMENT":
+    case "REQUESTED": // Assuming REQUESTED also means awaiting payment initially or similar visual status
       return colors.cream;
+    case "PENDING_APPROVAL":
+      return colors.placeholder; // Or another appropriate color for pending approval
     default:
       return colors.placeholder;
   }
 };
 
-const BookingCard = ({ booking, onPress }) => (
-  <TouchableOpacity style={styles.cardContainer} onPress={onPress}>
+const BookingCard = ({ booking, onContinuePayment, navigation }) => (
+  <TouchableOpacity
+    style={styles.cardContainer}
+    onPress={() => {
+      if (booking.status !== "AWAITING_PAYMENT") {
+        navigation.navigate("BookingDetails", { bookingData: booking });
+      }
+    }}
+  >
     <View style={styles.cardHeader}>
       <DynamicImage
         imageUrl={booking.serviceImageUrl}
@@ -99,12 +113,28 @@ const BookingCard = ({ booking, onPress }) => (
         </View>
       </View>
     </View>
+    {booking.status === "AWAITING_PAYMENT" && (
+      <>
+        <View style={styles.divider} />
+        <View style={styles.actionSection}>
+          <TouchableOpacity
+            style={styles.continueButton}
+            onPress={() => onContinuePayment(booking)}
+          >
+            <Text style={styles.detailsButtonText}>Pay Now</Text>
+          </TouchableOpacity>
+        </View>
+      </>
+    )}
   </TouchableOpacity>
 );
 
 const MyBookingsScreen = ({ navigation }) => {
   const { bookings, isLoading, fetchBookingsForUser } = useBookings();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [currentBooking, setCurrentBooking] = useState(null);
 
   const sortedBookings = React.useMemo(() => {
     if (!bookings) return [];
@@ -128,10 +158,9 @@ const MyBookingsScreen = ({ navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      if (bookings.length === 0 && !isLoading) {
-        fetchBookingsForUser();
-      }
-    }, [fetchBookingsForUser, bookings, isLoading])
+      console.log("MyBookingsScreen focused, fetching bookings.");
+      fetchBookingsForUser();
+    }, [fetchBookingsForUser])
   );
 
   const onRefresh = useCallback(async () => {
@@ -139,6 +168,31 @@ const MyBookingsScreen = ({ navigation }) => {
     await fetchBookingsForUser();
     setIsRefreshing(false);
   }, [fetchBookingsForUser]);
+
+  const handleContinuePayment = (booking) => {
+    if (booking.redirectUrl) {
+      setPaymentUrl(booking.redirectUrl);
+      setPaymentModalVisible(true);
+      setCurrentBooking(booking);
+    } else if (booking.snapToken) {
+      setPaymentUrl(
+        `https://app.sandbox.midtrans.com/snap/v1/pay?token=${booking.snapToken}`
+      );
+      setPaymentModalVisible(true);
+      setCurrentBooking(booking);
+    } else {
+      console.error("Error: Payment information is missing for booking", booking.id);
+      Alert.alert(
+        "Payment Unavailable",
+        "Payment information for this booking is not available. Please contact support if the issue persists."
+      );
+    }
+  };
+
+  const handlePaymentResult = () => {
+    setPaymentModalVisible(false);
+    fetchBookingsForUser(); // Refresh bookings after payment attempt
+  };
 
   const renderContent = () => {
     if (isLoading && !isRefreshing) {
@@ -160,9 +214,8 @@ const MyBookingsScreen = ({ navigation }) => {
           return (
             <BookingCard
               booking={item}
-              onPress={() =>
-                navigation.navigate("BookingDetails", { bookingData: item })
-              }
+              onContinuePayment={handleContinuePayment}
+              navigation={navigation} // Meneruskan prop navigation
             />
           );
         }}
@@ -221,6 +274,12 @@ const MyBookingsScreen = ({ navigation }) => {
         rightComponent={memoizedRightComponent}
       />
       {renderContent()}
+      <PaymentWebViewModal
+        isVisible={isPaymentModalVisible}
+        paymentUrl={paymentUrl}
+        onClose={() => setPaymentModalVisible(false)}
+        onPaymentResult={handlePaymentResult}
+      />
     </SafeAreaView>
   );
 };
@@ -318,6 +377,31 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: "center",
     marginTop: 8,
+  },
+  actionSection: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    padding: 16,
+    paddingTop: 12,
+  },
+  detailsButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+  },
+  continueButton: {
+    backgroundColor: colors.cream,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.textBrown,
+  },
+  detailsButtonText: {
+    color: colors.textBrown,
+    fontFamily: "Nunito_700Bold",
+    fontSize: 14,
   },
 });
 

@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useCallback } from "react";
 import {
   StyleSheet,
   View,
@@ -9,9 +9,11 @@ import {
   Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import TopBar from "../../components/TopBar/TopBar";
 import ItemDetailView from "../../components/ItemDetailView";
 import { colors } from "../../constants/colors";
+import { useBookings } from "../../context/BookingContext";
 
 const { width } = Dimensions.get("window");
 const FULL_BUTTON_WIDTH = width - 40;
@@ -19,8 +21,16 @@ const ICON_BUTTON_WIDTH = 60;
 
 const ServiceDetailScreen = ({ route, navigation }) => {
   const { service } = route.params;
+  const { clearBookingStatus } = useBookings();
   const scrollY = useRef(new Animated.Value(0)).current;
   const isServiceInactive = !service.isActive;
+
+  useFocusEffect(
+    useCallback(() => {
+      console.log("ServiceDetailScreen focused, clearing booking status.");
+      clearBookingStatus();
+    }, [clearBookingStatus])
+  );
 
   const handleBooking = () => {
     navigation.navigate("BookService", {

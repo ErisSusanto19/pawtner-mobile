@@ -32,13 +32,31 @@ export const LocationProvider = ({ children }) => {
 
   const fetchUserLocation = async () => {
     console.log("[LocationContext] Fetching location...");
+    setIsLoading(true); // Ensure loading is true when fetching starts
     try {
-      const userLocation = await Location.getCurrentPositionAsync({});
+      const locationPromise = Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+        timeInterval: 5000, // Minimum time between updates
+        distanceInterval: 10, // Minimum distance to trigger an update
+      });
+
+      const timeoutPromise = new Promise((resolve, reject) =>
+        setTimeout(() => reject(new Error("Location fetch timed out")), 15000) // 15 seconds timeout
+      );
+
+      const userLocation = await Promise.race([
+        locationPromise,
+        timeoutPromise,
+      ]);
+
       setLocation(userLocation);
-      console.log("[LocationContext] Location fetched:", userLocation.coords);
+      console.log("[LocationContext] Location fetched successfully:", userLocation.coords);
     } catch (error) {
       console.error("[LocationContext] Error fetching location:", error);
       setLocation(null);
+    } finally {
+      setIsLoading(false);
+      console.log("[LocationContext] setIsLoading(false) called.");
     }
   };
 
@@ -67,6 +85,8 @@ export const LocationProvider = ({ children }) => {
     permissionStatus,
     isLoading,
     checkAndRequestPermission,
+    fetchUserLocation,
+    reverseGeocodeAsync: Location.reverseGeocodeAsync,
   };
 
   return (

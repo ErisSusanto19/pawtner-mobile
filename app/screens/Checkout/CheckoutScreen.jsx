@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,12 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
+import { useNavigation } from "@react-navigation/native";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import { useUserLocation } from "../../context/LocationContext";
+import { useOrders } from "../../context/OrderContext";
 import { formatRupiah } from "../../utils/formatters";
 import { apiCheckoutOrder } from "../../services/api";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
@@ -19,204 +23,248 @@ import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import DynamicImage from "../../components/DynamicImage";
 
-const CheckoutScreen = ({ route, navigation }) => {
+const CheckoutScreen = ({ route }) => {
   const { items, subtotal, shipping } = route.params;
-  const { user, token } = useAuth();
+  const { user } = useAuth();
+  const navigation = useNavigation();
+  const {
+    location: userLocation,
+    checkAndRequestPermission,
+    fetchUserLocation,
+  } = useUserLocation();
   const { removePurchasedItems } = useCart();
+  const { fetchOrdersForUser } = useOrders();
+
   const total = subtotal + shipping;
+
   const [isLoading, setIsLoading] = useState(false);
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
-  const [currentOrder, setCurrentOrder] = useState(null);
+  const [currentOrder, setCurrentOrder] = useState(null); // DITAMBAHKAN: Untuk menyimpan data order
+  const [displayAddress, setDisplayAddress] = useState("Getting address...");
+
+  useEffect(() => {
+    console.log("[CheckoutScreen] reverseGeocode useEffect triggered. Current userLocation:", userLocation, "Current user.address:", user?.address);
+    const reverseGeocode = async () => {
+      console.log("[CheckoutScreen] Starting reverseGeocode function.");
+      // Prioritas 1: Gunakan GPS jika ada
+      if (userLocation?.coords) {
+        console.log("[CheckoutScreen] UserLocation coords available. Attempting reverse geocoding.");
+        try {
+          const geocodedAddress = await Location.reverseGeocodeAsync({
+            latitude: userLocation.coords.latitude,
+            longitude: userLocation.coords.longitude,
+          });
+          if (geocodedAddress && geocodedAddress.length > 0) {
+            const address = geocodedAddress[0];
+            const formattedAddress = [address.name, address.street, address.city, address.region].filter(Boolean).join(", ");
+            setDisplayAddress(formattedAddress);
+            console.log("[CheckoutScreen] Address set from GPS:", formattedAddress);
+          } else {
+            // Fallback ke alamat profil jika geocode gagal
+            setDisplayAddress(user?.address || "Address not found from GPS.");
+            console.log("[CheckoutScreen] Address not found from geocoding, falling back to profile address. displayAddress:", user?.address || "Address not found from GPS.");
+          }
+        } catch (error) {
+          console.error("[CheckoutScreen] Error reverse geocoding:", error);
+          // Fallback ke alamat profil jika ada error
+          setDisplayAddress(user?.address || "Could not get address.");
+          console.log("[CheckoutScreen] Error geocoding, falling back to profile address. displayAddress:", user?.address || "Could not get address.");
+        }
+      }
+      // Prioritas 2: Gunakan alamat dari profil jika GPS tidak tersedia
+      else if (user?.address) {
+        setDisplayAddress(user.address);
+        console.log("[CheckoutScreen] Address set from profile. displayAddress:", user.address);
+      }
+      // Jika tidak ada sama sekali
+      else {
+        setDisplayAddress("No address available. Please set one in your profile.");
+        console.log("[CheckoutScreen] No address available. displayAddress: No address available. Please set one in your profile.");
+      }
+      console.log("[CheckoutScreen] Finished reverseGeocode function.");
+    };
+
+    reverseGeocode();
+  }, [userLocation, user?.address]);
 
   const handleInitiateCheckout = async () => {
+    console.log("[CheckoutScreen] handleInitiateCheckout: Initiating checkout. Current isLoading:", isLoading);
     setIsLoading(true);
+    console.log("[CheckoutScreen] handleInitiateCheckout: isLoading set to true.");
     try {
-      const orderResponse = await apiCheckoutOrder(token);
-      console.log("Checkout Response:", JSON.stringify(orderResponse, null, 2));
-      if (orderResponse && orderResponse.snapToken) {
-        setCurrentOrder(orderResponse);
+      if (!userLocation?.coords) {
+        Alert.alert("Location Error", "Could not determine your location. Please enable location services.");
+        console.log("[CheckoutScreen] handleInitiateCheckout: Location not available. Aborting checkout.");
+        setIsLoading(false);
+        console.log("[CheckoutScreen] handleInitiateCheckout: isLoading set to false due to location error.");
+        return;
+      }
+      const { latitude, longitude } = userLocation.coords;
+      console.log("[CheckoutScreen] handleInitiateCheckout: Location coords:", { latitude, longitude });
+      console.log("[CheckoutScreen] handleInitiateCheckout: Calling apiCheckoutOrder...");
+      const orderResponse = await apiCheckoutOrder(latitude, longitude);
+      console.log("[CheckoutScreen] handleInitiateCheckout: apiCheckoutOrder response received:", orderResponse);
+
+      if (orderResponse && orderResponse.redirectUrl) {
+        setCurrentOrder(orderResponse); // Simpan data order
         setPaymentUrl(orderResponse.redirectUrl);
         setPaymentModalVisible(true);
+        console.log("[CheckoutScreen] handleInitiateCheckout: Payment modal set to visible. paymentUrl:", orderResponse.redirectUrl);
       } else {
-        Alert.alert(
-          "Checkout Error",
-          "Could not initiate payment. Please try again."
-        );
+        Alert.alert("Checkout Error", "Could not initiate payment. Please try again.");
+        console.log("[CheckoutScreen] handleInitiateCheckout: No redirectUrl in orderResponse. OrderResponse:", orderResponse);
       }
     } catch (error) {
-      Alert.alert(
-        "Checkout Error",
-        error.message || "An unexpected error occurred."
-      );
+      Alert.alert("Checkout Error", error.message || "An unexpected error occurred.");
+      console.error("[CheckoutScreen] handleInitiateCheckout: Error during checkout:", error);
     } finally {
       setIsLoading(false);
+      console.log("[CheckoutScreen] handleInitiateCheckout: Loading set to false in finally block.");
     }
   };
 
-  const handleClosePaymentModal = async () => {
+  // DIPERBAIKI: Fungsi ini sekarang HANYA menutup modal. Tidak ada logika lain.
+  // Ini memberi UX yang lebih baik jika pengguna ingin membatalkan pembayaran dan kembali ke checkout.
+  const handleClosePaymentModal = () => {
     setPaymentModalVisible(false);
-    if (!currentOrder || !token) {
-      return;
-    }
-    navigation.replace("OrderDetails", { orderData: currentOrder });
   };
 
-  const handlePaymentResult = ({ status, orderId }) => {
+  const handlePaymentResult = async ({ status }) => { // Jadikan fungsi ini async
+    if (!currentOrder) {
+      setPaymentModalVisible(false);
+      return; // Ignore if no active order is being processed
+    }
+    if (!isPaymentModalVisible) {
+      return; // Mencegah eksekusi ganda jika modal sudah ditutup
+    }
+
     setPaymentModalVisible(false);
+
     if (status === "settlement" || status === "capture") {
-      Alert.alert(
-        "Payment Success",
-        "Your order has been successfully processed!"
-      );
-      const purchasedItemIds = items.map((item) => item.id);
-      removePurchasedItems(purchasedItemIds);
-      navigation.replace("OrderDetails", { orderData: currentOrder });
+      try {
+        const purchasedItemIds = items.map((item) => item.id);
+        await removePurchasedItems(purchasedItemIds); // GUNAKAN 'await' DI SINI
+
+        Alert.alert(
+          "Payment Success",
+          "Your order has been successfully processed!",
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                fetchOrdersForUser(); // Refresh orders list
+                navigation.replace("MyOrders");
+              },
+            },
+          ]
+        );
+      } catch (error) {
+        console.error("Error after successful payment:", error);
+        Alert.alert(
+          "Order Update Failed",
+          "Your payment was successful, but we couldn't clear your cart. Please check your orders.",
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                fetchOrdersForUser(); // Refresh orders list even on cart clear failure
+                navigation.replace("MyOrders");
+              },
+            },
+          ]
+        );
+      }
     } else if (status === "pending") {
       Alert.alert(
         "Waiting for Payment",
-        "Please scan the QR code to complete your payment within 15 minutes.",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.navigate("MyOrders"),
-          },
-        ]
+        "Your payment is pending. You can check the status in 'My Orders'."
       );
-    } else if (
-      status === "expire" ||
-      status === "cancel" ||
-      status === "deny"
-    ) {
+      fetchOrdersForUser(); // Refresh orders list on pending status
+      navigation.replace("MyOrders"); // Navigate to MyOrders on pending
+    } else { // Mencakup 'expire', 'cancel', 'deny', dll.
       Alert.alert(
         "Payment Failed",
         "Your payment could not be processed. Please try again."
       );
-      navigation.navigate("Checkout", { items, subtotal, shipping });
-    } else if (status === "completed_on_midtrans" || status === "timeout") {
-      Alert.alert(
-        "Payment Status Pending",
-        "Your payment is being processed. Please check the status in My Orders.",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.navigate("MyOrders"),
-          },
-        ]
-      );
-    } else {
-      Alert.alert(
-        "Unknown Payment Status",
-        "Payment process did not complete as expected. Please check the status in My Orders.",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.navigate("MyOrders"),
-          },
-        ]
-      );
+      fetchOrdersForUser(); // Refresh orders list on payment failure
+      navigation.replace("MyOrders"); // Navigate to MyOrders on failure
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <TopBar
-        leftComponent={
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-        }
-        centerComponent={<Text style={headerTitleStyle}>Checkout</Text>}
-        rightComponent={<View style={{ width: 40 }} />}
-      />
-      <ScrollView>
-        <View style={styles.content}>
-          <Text style={styles.sectionTitle}>Order Summary</Text>
+      <SafeAreaView style={styles.container}>
+        <TopBar
+            leftComponent={
+              <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+                <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+            }
+            centerComponent={<Text style={headerTitleStyle}>Checkout</Text>}
+            rightComponent={<View style={{ width: 40 }} />}
+        />
+
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <Text style={styles.mainSectionTitle}>Order Summary</Text>
           <View style={styles.orderSummaryContainer}>
             {items.map((item) => (
-              <View key={item.id} style={styles.orderItem}>
-                <DynamicImage
-                  imageUrl={item.imageUrl}
-                  style={styles.itemImage}
-                  fallbackIcon="cube-outline"
-                />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.itemName}>{item.productName}</Text>
-                  <Text style={styles.itemQuantity}>
-                    Quantity: {item.quantity}
-                  </Text>
+                <View key={item.id} style={styles.orderItem}>
+                  <DynamicImage imageUrl={item.imageUrl} style={styles.itemImage} fallbackIcon="cube-outline" />
+                  <View style={styles.itemDetails}>
+                    <Text style={styles.itemName} numberOfLines={2}>{item.productName}</Text>
+                    <Text style={styles.itemPrice}>{formatRupiah(item.productPrice * item.quantity)}</Text>
+                    <Text style={styles.itemQuantity}>Quantity: {item.quantity}</Text>
+                  </View>
                 </View>
-                <Text style={styles.itemPrice}>
-                  {formatRupiah(item.productPrice * item.quantity)}
-                </Text>
-              </View>
             ))}
           </View>
-          
-          <Text style={styles.sectionTitle}>Shipping Address</Text>
-          <View style={styles.card}>
-            <View style={styles.addressDetails}>
-              <Text style={styles.addressLine}>
-                {user?.address || "No address on file"}
-              </Text>
-              <TouchableOpacity
-                onPress={() => navigation.navigate("EditProfileScreen")}
-              >
-                <Text style={styles.changeLink}>Change</Text>
+
+          <Text style={styles.mainSectionTitle}>Details</Text>
+          <View style={styles.summaryCardCombined}>
+            <Text style={styles.cardTitleCombined}>Customer Location</Text>
+            <View style={styles.addressDetailsCombined}>
+              <Text style={styles.addressLineCombined} numberOfLines={3}>{displayAddress}</Text>
+            </View>
+            <View style={styles.locationActionsContainer}>
+              <TouchableOpacity style={styles.useCurrentLocationButton} onPress={async () => { await checkAndRequestPermission(); await fetchUserLocation(); }}>
+                <Ionicons name="locate-outline" size={20} color={colors.accent} />
+                <Text style={styles.useCurrentLocationButtonText}>Use Current GPS</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.editLocationButton} onPress={() => navigation.navigate("Profile", { screen: "EditProfileScreen" })}>
+                <Ionicons name="pencil" size={24} color={colors.accent} />
               </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={styles.editButton}
-              onPress={() => navigation.navigate("EditProfileScreen")}
-            >
-              <Ionicons name="pencil" size={20} color={colors.textSecondary} />
+            <View style={styles.totalsContainerCombined}>
+              <View style={styles.totalRowCombined}>
+                <Text style={styles.totalLabelCombined}>Subtotal</Text>
+                <Text style={styles.totalValueCombined}>{formatRupiah(subtotal)}</Text>
+              </View>
+              <View style={styles.totalRowCombined}>
+                <Text style={styles.totalLabelCombined}>Shipping Fee</Text>
+                <Text style={styles.totalValueCombined}>{formatRupiah(shipping)}</Text>
+              </View>
+              <View style={[styles.totalRowCombined, styles.finalTotalRowCombined]}>
+                <Text style={[styles.totalLabelCombined, styles.finalTotalCombinedLabel]}>Total</Text>
+                <Text style={[styles.totalValueCombined, styles.finalTotalValueCombined]}>{formatRupiah(total)}</Text>
+              </View>
+            </View>
+            <TouchableOpacity style={[styles.confirmButton, isLoading && styles.disabledButton]} onPress={handleInitiateCheckout} disabled={isLoading}>
+              {isLoading ? (
+                  <ActivityIndicator color="#fff" />
+              ) : (
+                  <Text style={styles.confirmButtonText}>Proceed to Payment</Text>
+              )}
             </TouchableOpacity>
           </View>
-          
-          <View style={styles.totalsContainer}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Subtotal</Text>
-              <Text style={styles.totalValue}>{formatRupiah(subtotal)}</Text>
-            </View>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Shipping</Text>
-              <Text style={styles.totalValue}>{formatRupiah(shipping)}</Text>
-            </View>
-            <View style={[styles.totalRow, styles.finalTotalRow]}>
-              <Text style={[styles.totalLabel, styles.finalTotalLabel]}>
-                Total
-              </Text>
-              <Text style={[styles.totalValue, styles.finalTotalValue]}>
-                {formatRupiah(total)}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
 
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.checkoutButton, isLoading && styles.disabledButton]}
-          onPress={handleInitiateCheckout}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.checkoutButtonText}>Proceed to Payment</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-      <PaymentWebViewModal
-        isVisible={isPaymentModalVisible}
-        paymentUrl={paymentUrl}
-        onClose={handleClosePaymentModal}
-        onPaymentResult={handlePaymentResult}
-      />
-    </SafeAreaView>
+        <PaymentWebViewModal
+            isVisible={isPaymentModalVisible}
+            paymentUrl={paymentUrl}
+            onClose={handleClosePaymentModal}
+            onPaymentResult={handlePaymentResult}
+        />
+      </SafeAreaView>
   );
 };
 
@@ -230,118 +278,163 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  content: { paddingHorizontal: 20, paddingBottom: 20 },
-  sectionTitle: {
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
+  mainSectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,
-    color: colors.textPrimary,
+    color: colors.textBrown,
+    marginBottom: 15,
+    marginTop: 10,
+  },
+  orderSummaryContainer: {
+    backgroundColor: "white",
+    borderRadius: 12,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
     marginBottom: 20,
   },
-  orderSummaryContainer: { marginBottom: 30 },
   orderItem: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 15,
+    paddingVertical: 5,
   },
   itemImage: {
-    width: 50,
-    height: 50,
+    width: 60,
+    height: 60,
     borderRadius: 8,
     backgroundColor: colors.placeholder,
+  },
+  itemDetails: {
+    flex: 1,
+    marginLeft: 12,
   },
   itemName: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
+    color: colors.textPrimary,
+  },
+  itemPrice: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
     color: colors.textSecondary,
+    marginTop: 4,
   },
   itemQuantity: {
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
-    color: colors.textPrimary,
-  },
-  itemPrice: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
     color: colors.textSecondary,
+    marginTop: 4,
   },
-  card: {
+  summaryCardCombined: {
     backgroundColor: "white",
     borderRadius: 15,
     padding: 20,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 30,
+    marginBottom: 25,
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  addressDetails: { flex: 1 },
-  addressLine: {
+  cardTitleCombined: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 20,
+    color: colors.textBrown,
+    marginBottom: 15,
+  },
+  addressDetailsCombined: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+    gap: 15,
+  },
+  addressLineCombined: {
     fontFamily: "Nunito_700Bold",
     fontSize: 16,
-    color: colors.textSecondary,
-    marginBottom: 4,
+    color: colors.textPrimary,
+    flex: 1,
   },
-  changeLink: {
+  locationActionsContainer: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  useCurrentLocationButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.buttonSecondaryBg,
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    gap: 5,
+  },
+  useCurrentLocationButtonText: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 14,
     color: colors.accent,
-    textDecorationLine: "underline",
-    marginTop: 8,
   },
-  editButton: { marginLeft: 10 },
-  totalsContainer: {
+  editLocationButton: {
+    backgroundColor: colors.buttonSecondaryBg,
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  totalsContainerCombined: {
     backgroundColor: colors.buttonSecondaryBg,
     borderRadius: 15,
     padding: 20,
   },
-  totalRow: {
+  totalRowCombined: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 15,
   },
-  finalTotalRow: {
+  finalTotalRowCombined: {
     borderTopWidth: 1,
     borderColor: "#C8CDD0",
     paddingTop: 15,
     marginBottom: 0,
   },
-  totalLabel: {
+  totalLabelCombined: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textPrimary,
   },
-  finalTotalLabel: {
+  finalTotalCombinedLabel: {
     fontFamily: "Besley_700Bold",
     fontSize: 22,
-    color: colors.textSecondary,
+    color: colors.textBrown,
   },
-  totalValue: {
+  totalValueCombined: {
     fontFamily: "Nunito_700Bold",
-    fontSize: 16,
+    fontSize: 18,
     color: colors.textPrimary,
   },
-  finalTotalValue: {
+  finalTotalValueCombined: {
     fontFamily: "Besley_700Bold",
     fontSize: 24,
-    color: colors.textSecondary,
+    color: colors.textBrown,
   },
-  footer: { padding: 20 },
-  checkoutButton: {
+  confirmButton: {
+    marginTop: 20,
     backgroundColor: colors.accent,
-    padding: 18,
-    borderRadius: 15,
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: "center",
     minHeight: 58,
     justifyContent: "center",
   },
-  checkoutButtonText: {
+  confirmButtonText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 18,
     color: "white",
   },
-  disabledButton: { backgroundColor: colors.buttonSecondaryBg },
+  disabledButton: {
+    backgroundColor: colors.buttonSecondaryBg,
+  },
 });
 
 export default CheckoutScreen;

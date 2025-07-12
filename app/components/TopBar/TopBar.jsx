@@ -38,21 +38,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   left: {
-    width: 60,
     justifyContent: "center",
     alignItems: "flex-start",
+    paddingHorizontal: 5,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginHorizontal: 10,
   },
   right: {
-    width: 60,
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
+    paddingHorizontal: 5,
   },
 });
 
