@@ -71,23 +71,17 @@ const RootNavigator = () => {
     return <AuthNavigator />;
   }
 
-  if (isLocationLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
-        <Text style={styles.loadingText}>Checking permissions...</Text>
-      </View>
-    );
+  if (user) {
+    if (permissionStatus === "denied") {
+      return <LocationPermissionScreen onRetry={checkAndRequestPermission} />;
+    } else {
+      // If user is logged in and permission is not denied, always show AppNavigator.
+      // Location loading state should be handled within AppNavigator or specific screens.
+      return <AppNavigator />;
+    }
   }
 
-  if (permissionStatus === "denied") {
-    return <LocationPermissionScreen onRetry={checkAndRequestPermission} />;
-  }
-
-  if (permissionStatus === "granted") {
-    return <AppNavigator />;
-  }
-
+  // Fallback for any unhandled state, though ideally covered by above conditions
   return (
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={colors.accent} />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Modal,
   SafeAreaView,
@@ -7,13 +7,12 @@ import {
   TouchableOpacity,
   Text,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 
-const FINISH_URL = "https://pawtner.app/payment/finish";
+const FINISH_URL_BASE = "https://pawtner.app/payment/finish";
 
 const PaymentWebViewModal = ({
   isVisible,
@@ -21,68 +20,54 @@ const PaymentWebViewModal = ({
   onClose,
   onPaymentResult,
 }) => {
-  const [hasHandledResult, setHasHandledResult] = useState(false);
   const webViewRef = useRef(null);
+  const hasHandledResult = useRef(false); // Use ref to persist across re-renders without causing them
 
   useEffect(() => {
     if (isVisible) {
-      console.log("Opening WebView with URL:", paymentUrl);
+      hasHandledResult.current = false; // Reset on modal open
     } else {
-      setHasHandledResult(false);
+      // When modal is closing, if no result has been handled, treat as pending
+      if (!hasHandledResult.current) {
+        console.log("Modal closed by user, treating as pending.");
+        onPaymentResult({ status: "pending", orderId: null });
+      }
     }
-  }, [isVisible, paymentUrl]);
+  }, [isVisible]);
 
   const handleNavigationStateChange = (navState) => {
     const { url } = navState;
-    console.log("WebView URL is now:", url);
+    if (hasHandledResult.current) return;
 
-    if (hasHandledResult) {
-      return;
-    }
-
-    if (url && url.startsWith(FINISH_URL)) {
-      console.log("SUCCESS: FINISH_URL DETECTED!", url);
-      setHasHandledResult(true);
-
+    if (url && url.startsWith(FINISH_URL_BASE)) {
+      hasHandledResult.current = true;
       try {
         const urlObject = new URL(url);
         const status = urlObject.searchParams.get("transaction_status");
         const orderId = urlObject.searchParams.get("order_id");
-
-        console.log(
-          `Parsed result from finish URL: status=${status}, orderId=${orderId}`
-        );
-
         onPaymentResult({ status, orderId });
-        onClose();
       } catch (error) {
         console.error("Failed to parse finish URL:", error);
         onPaymentResult({ status: "unknown", orderId: null });
-        onClose();
       }
+      onClose(); // Close modal after handling result
     }
   };
 
-  const handleError = (syntheticEvent) => {
-    const { nativeEvent } = syntheticEvent;
-    console.warn("WebView error:", nativeEvent);
-    if (!hasHandledResult) {
-      setHasHandledResult(true);
-      onPaymentResult({ status: "error", orderId: null });
-      Alert.alert(
-        "Error",
-        "Failed to load payment page. Please check your connection and try again."
-      );
-      onClose();
+  const handleClose = () => {
+    if (!hasHandledResult.current) {
+      hasHandledResult.current = true;
+      onPaymentResult({ status: "pending", orderId: null });
     }
+    onClose();
   };
 
   return (
-    <Modal visible={isVisible} onRequestClose={onClose} animationType="slide">
+    <Modal visible={isVisible} onRequestClose={handleClose} animationType="slide">
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Complete Your Payment</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
             <Ionicons name="close" size={28} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -92,8 +77,6 @@ const PaymentWebViewModal = ({
             ref={webViewRef}
             source={{ uri: paymentUrl }}
             onNavigationStateChange={handleNavigationStateChange}
-            onError={handleError}
-            onHttpError={handleError}
             startInLoadingState={true}
             renderLoading={() => (
               <ActivityIndicator
@@ -103,19 +86,6 @@ const PaymentWebViewModal = ({
               />
             )}
             cacheEnabled={false}
-            javaScriptEnabled={true}
-            domStorageEnabled={true}
-            thirdPartyCookiesEnabled={true}
-            userAgent="Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Mobile Safari/537.36"
-            injectedJavaScript={`
-              (function() {
-                const meta = document.createElement('meta'); 
-                meta.setAttribute('name', 'viewport'); 
-                meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'); 
-                document.getElementsByTagName('head')[0].appendChild(meta);
-              })();
-              true;
-            `}
           />
         ) : (
           <View style={styles.errorContainer}>

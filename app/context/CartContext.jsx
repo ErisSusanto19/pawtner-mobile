@@ -13,24 +13,25 @@ import {
   apiUpdateCartItem,
   apiDeleteCartItem,
   apiClearCart,
+  apiRemoveItemsFromCart,
 } from "../services/api";
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [cart, setCart] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchCart = useCallback(async () => {
-    if (!token) {
+    if (!user) {
       setCart(null);
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
     try {
-      const cartData = await apiGetCart(token);
+      const cartData = await apiGetCart();
       if (cartData && cartData.items) {
         const itemsWithChecked = cartData.items.map((item) => ({
           ...item,
@@ -41,33 +42,44 @@ export const CartProvider = ({ children }) => {
         setCart(null);
       }
     } catch (error) {
-      console.error("Failed to fetch cart:", error);
-      setCart(null);
+      if (error.status === 404) {
+        setCart(null);
+      } else {
+        console.error("[CartContext] Failed to fetch cart:", error);
+        setCart(null);
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, [user]);
 
   useEffect(() => {
     fetchCart();
-  }, [token, fetchCart]);
+  }, [user, fetchCart]);
+
+  const updateLocalCart = (updatedCart) => {
+    if (updatedCart && updatedCart.items) {
+      const itemsWithChecked = updatedCart.items.map((item) => ({
+        ...item,
+        checked: cart?.items.find((i) => i.id === item.id)?.checked ?? true,
+      }));
+      setCart({ ...updatedCart, items: itemsWithChecked });
+    } else {
+      setCart(null);
+    }
+  };
 
   const addToCart = async (product) => {
-    if (!token) return;
+    if (!user) return;
     try {
       const updatedCart = await apiAddToCart(
         product.id,
         1,
-        product.businessId,
-        token
+        product.businessId
       );
-      const itemsWithChecked = updatedCart.items.map((item) => ({
-        ...item,
-        checked: true,
-      }));
-      setCart({ ...updatedCart, items: itemsWithChecked });
+      updateLocalCart(updatedCart);
     } catch (error) {
-      console.error("Failed to add to cart:", error);
+      console.error("[CartContext] Failed to add to cart:", error);
       throw error;
     }
   };
@@ -77,50 +89,42 @@ export const CartProvider = ({ children }) => {
     if (!item) return;
     const newQuantity = item.quantity + amount;
 
-    if (newQuantity > 0) {
-      const updatedCart = await apiUpdateCartItem(
-        cartItemId,
-        newQuantity,
-        token
-      );
-      const itemsWithChecked = updatedCart.items.map((item) => ({
-        ...item,
-        checked: cart.items.find((i) => i.id === item.id)?.checked || true,
-      }));
-      setCart({ ...updatedCart, items: itemsWithChecked });
-    } else {
-      await apiDeleteCartItem(cartItemId, token);
-      setCart((prevCart) => {
-        if (!prevCart) return null;
-        return {
-          ...prevCart,
-          items: prevCart.items.filter((item) => item.id !== cartItemId),
-        };
-      });
+    try {
+      if (newQuantity > 0) {
+        const updatedCart = await apiUpdateCartItem(cartItemId, newQuantity);
+        updateLocalCart(updatedCart);
+      } else {
+        await apiDeleteCartItem(cartItemId);
+        await fetchCart();
+      }
+    } catch (error) {
+      console.error("[CartContext] Failed to adjust quantity:", error);
+      await fetchCart();
     }
   };
 
   const handleDeleteAll = async () => {
-    if (!token) return;
+    if (!user) return;
     try {
-      await apiClearCart(token);
+      await apiClearCart();
       setCart(null);
     } catch (error) {
-      console.error("Failed to clear cart:", error);
+      console.error("[CartContext] Failed to clear cart:", error);
     }
   };
 
-  const removePurchasedItems = (purchasedItemIds) => {
-    setCart((prevCart) => {
-      if (!prevCart) return null;
-      const remainingItems = prevCart.items.filter(
-        (item) => !purchasedItemIds.includes(item.id)
-      );
-      if (remainingItems.length === 0) {
-        return null;
-      }
-      return { ...prevCart, items: remainingItems };
-    });
+  const removePurchasedItems = async (purchasedItemIds) => {
+    if (!purchasedItemIds || purchasedItemIds.length === 0) return;
+
+    try {
+      await apiRemoveItemsFromCart(purchasedItemIds);
+      await fetchCart();
+    } catch (error) {
+      console.error("[CartContext] Failed to remove purchased items:", error);
+      // Optionally, re-fetch cart to ensure UI consistency despite error
+      await fetchCart();
+      throw error; // Re-throw to be caught by the calling function if needed
+    }
   };
 
   const toggleCheckbox = (itemId) => {

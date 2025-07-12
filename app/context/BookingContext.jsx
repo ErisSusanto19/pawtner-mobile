@@ -59,9 +59,21 @@ export const BookingProvider = ({ children }) => {
     return bookingPayload;
   };
 
+  const clearBookingStatus = useCallback(() => {
+    // This function can be expanded later if there's a specific status state to clear.
+    // For now, its existence in the context is what's important.
+    console.log("Booking status cleared.");
+  }, []);
+
   return (
     <BookingContext.Provider
-      value={{ bookings, addBooking, isLoading, fetchBookingsForUser }}
+      value={{
+        bookings,
+        addBooking,
+        isLoading,
+        fetchBookingsForUser,
+        clearBookingStatus,
+      }}
     >
       {children}
     </BookingContext.Provider>

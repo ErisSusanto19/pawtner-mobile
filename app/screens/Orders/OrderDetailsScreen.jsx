@@ -17,15 +17,23 @@ import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { apiGetOrderById } from "../../services/api";
 import DynamicImage from "../../components/DynamicImage";
+import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
+import { useOrders } from "../../context/OrderContext";
 
-const InfoRow = ({ label, value, valueColor }) => (
+const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
     <Text style={styles.infoLabel}>{label}</Text>
-    <Text
-      style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
-    >
-      {value}
-    </Text>
+    {isBadge ? (
+      <View style={[styles.statusBadge, { backgroundColor: valueColor }]}>
+        <Text style={styles.statusBadgeText}>{value}</Text>
+      </View>
+    ) : (
+      <Text
+        style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
+      >
+        {value}
+      </Text>
+    )}
   </View>
 );
 
@@ -44,10 +52,43 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   const [orderData, setOrderData] = useState(initialOrderData);
   const [isLoading, setIsLoading] = useState(!initialOrderData);
   const [isPolling, setIsPolling] = useState(false);
+  const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState("");
   const { token } = useAuth();
   const { removePurchasedItems } = useCart();
+  const { fetchOrdersForUser } = useOrders();
 
   const orderId = initialOrderData?.id || routeOrderId;
+
+  const handleContinuePayment = (order) => {
+    if (order.redirectUrl) {
+      setPaymentUrl(order.redirectUrl);
+      setPaymentModalVisible(true);
+    } else if (order.snapToken) {
+      setPaymentUrl(
+        `https://app.sandbox.midtrans.com/snap/v1/pay?token=${order.snapToken}`
+      );
+      setPaymentModalVisible(true);
+    } else {
+      console.error("Error: Payment information is missing for order", order.id);
+      Alert.alert(
+        "Payment Unavailable",
+        "Payment information for this order is not available. Please contact support if the issue persists."
+      );
+    }
+  };
+
+  const handlePaymentResult = () => {
+    setPaymentModalVisible(false);
+    fetchOrdersForUser(); // Refresh orders list
+    // Optionally, refetch current order details to update status immediately
+    // if the polling hasn't caught up or if polling is not active.
+    if (orderId && token) {
+      apiGetOrderById(orderId, token)
+        .then(setOrderData)
+        .catch(err => console.error("Failed to refetch order after payment result:", err));
+    }
+  };
 
   console.log(
     "OrderData in OrderDetailsScreen:",
@@ -156,7 +197,7 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     if (isPolling) {
       return { text: "Verifying Payment...", color: colors.cream };
     }
-    switch (orderData.status) {
+    switch (orderData.status?.toUpperCase()) {
       case "SETTLEMENT":
       case "COMPLETED":
         return { text: "Completed", color: colors.alertPositive };
@@ -167,8 +208,12 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         return { text: "Cancelled", color: colors.alertNegative };
       case "FAILED":
         return { text: "Failed", color: colors.alertNegative };
+      case "PROCESSING":
+        return { text: "Processing", color: colors.placeholder };
+      case "SHIPPED":
+        return { text: "Shipped", color: colors.accent };
       default:
-        return { text: orderData.status, color: colors.placeholder };
+        return { text: orderData.status || "Unknown", color: colors.placeholder };
     }
   };
 
@@ -209,17 +254,12 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           label="Status"
           value={statusDisplay.text}
           valueColor={statusDisplay.color}
+          isBadge={true}
         />
 
         <DetailCard icon="location-outline" title="Shipping Address">
           <Text style={styles.cardText}>
             {orderData.customer?.address || "Not available"}
-          </Text>
-        </DetailCard>
-
-        <DetailCard icon="card-outline" title="Payment Method">
-          <Text style={styles.cardText}>
-            {orderData.paymentMethod || "Awaiting Payment"}
           </Text>
         </DetailCard>
 
@@ -270,21 +310,38 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         </DetailCard>
       </ScrollView>
       <View style={styles.footer}>
-        <TouchableOpacity
-          style={styles.footerButton}
-          onPress={() => navigation.navigate("Main", { screen: "Shop" })}
-        >
-          <Text style={styles.footerButtonText}>Shop More</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.footerButton, styles.secondaryFooterButton]}
-          onPress={() => navigation.navigate("Main", { screen: "Home" })}
-        >
-          <Text style={[styles.footerButtonText, styles.secondaryButtonText]}>
-            Go Home
-          </Text>
-        </TouchableOpacity>
+        {orderData.status === "PENDING_PAYMENT" || orderData.status === "PENDING" ? (
+          <TouchableOpacity
+            style={[styles.footerButton, styles.payNowButton]}
+            onPress={() => handleContinuePayment(orderData)}
+          >
+            <Text style={styles.footerButtonText}>Pay Now</Text>
+          </TouchableOpacity>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={styles.footerButton}
+              onPress={() => navigation.navigate("Main", { screen: "Shop" })}
+            >
+              <Text style={styles.footerButtonText}>Shop More</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.footerButton, styles.secondaryFooterButton]}
+              onPress={() => navigation.navigate("Main", { screen: "Home" })}
+            >
+              <Text style={[styles.footerButtonText, styles.secondaryButtonText]}>
+                Go Home
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
+      <PaymentWebViewModal
+        isVisible={isPaymentModalVisible}
+        paymentUrl={paymentUrl}
+        onClose={() => setPaymentModalVisible(false)}
+        onPaymentResult={handlePaymentResult}
+      />
     </SafeAreaView>
   );
 };
@@ -319,6 +376,17 @@ const styles = StyleSheet.create({
   infoValue: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 18,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: "flex-start",
+  },
+  statusBadgeText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 14,
+    color: colors.textBrown,
   },
   card: {
     backgroundColor: "#FFFFFF",
@@ -443,6 +511,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
     borderRadius: 25,
     alignItems: "center",
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  payNowButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    minHeight: 58,
+    justifyContent: "center",
     flex: 1,
     marginHorizontal: 5,
   },

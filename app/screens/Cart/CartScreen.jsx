@@ -12,14 +12,18 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useCart } from "../../context/CartContext";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import { formatRupiah } from "../../utils/formatters";
 import DynamicImage from "../../components/DynamicImage";
 import ActionModal from "../../components/modals/ActionModal";
-import { apiGetProductById } from "../../services/api";
+import { apiGetProductById, apiCalculateOrderPrice } from "../../services/api";
 import { mapDataToView } from "../../utils/mappers";
+import { useAuth } from "../../context/AuthContext";
+import { useUserLocation } from "../../context/LocationContext";
+import * as Location from "expo-location";
 
 const ShopHeader = ({ businessName }) => {
   return <Text style={styles.shopName}>{businessName || "Unknown Shop"}</Text>;
@@ -34,8 +38,22 @@ const CartScreen = ({ navigation }) => {
     isLoading,
     fetchCart,
   } = useCart();
+  const { user, token } = useAuth();
+  const { location: userLocation, isLoading: isLocationLoading } =
+    useUserLocation();
+
+  useFocusEffect(
+    useCallback(() => {
+      console.log("CartScreen focused, fetching cart...");
+      fetchCart();
+    }, [fetchCart])
+  );
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [enrichedItemsMap, setEnrichedItemsMap] = useState(new Map());
+  const [displayAddress, setDisplayAddress] = useState("Getting address...");
+  const [calculatedShippingFee, setCalculatedShippingFee] = useState(0);
+  const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
 
   const [modalConfig, setModalConfig] = useState({
     isVisible: false,
@@ -43,6 +61,10 @@ const CartScreen = ({ navigation }) => {
     message: "",
     buttons: [],
   });
+
+  useEffect(() => {
+    console.log("[CartScreen] Cart state from context:", JSON.stringify(cart, null, 2));
+  }, [cart]);
 
   const rawCartItems = cart?.items || [];
   const productIdsKey = useMemo(() => {
@@ -89,6 +111,84 @@ const CartScreen = ({ navigation }) => {
     enrichItems();
   }, [productIdsKey]);
 
+  useEffect(() => {
+    const reverseGeocode = async () => {
+      if (userLocation?.coords) {
+        try {
+          const geocodedAddress = await Location.reverseGeocodeAsync({
+            latitude: userLocation.coords.latitude,
+            longitude: userLocation.coords.longitude,
+          });
+
+          if (geocodedAddress && geocodedAddress.length > 0) {
+            const address = geocodedAddress[0];
+            const formattedAddress = [
+              address.name,
+              address.street,
+              address.city,
+              address.region,
+              address.postalCode,
+              address.country,
+            ]
+              .filter(Boolean)
+              .join(", ");
+            setDisplayAddress(formattedAddress);
+          } else {
+            setDisplayAddress("Address not found.");
+          }
+        } catch (error) {
+          console.error("Error reverse geocoding:", error);
+          setDisplayAddress("Could not get address.");
+        }
+      } else {
+        setDisplayAddress("Getting address...");
+      }
+    };
+
+    reverseGeocode();
+  }, [userLocation]);
+
+  useEffect(() => {
+    const calculateShipping = async () => {
+      if (userLocation?.coords && rawCartItems.length > 0) {
+        setIsCalculatingShipping(true);
+        try {
+          const priceCalculationResponse = await apiCalculateOrderPrice(
+            userLocation.coords.latitude,
+            userLocation.coords.longitude
+          );
+          setCalculatedShippingFee(priceCalculationResponse.shippingFee || 0);
+        } catch (error) {
+          console.error("Error calculating shipping fee:", error);
+          if (
+            error.response &&
+            error.response.data &&
+            error.response.data.message ===
+              "Shopping cart not found for this customer"
+          ) {
+            console.log(
+              "Cart not found on server, re-fetching to sync state."
+            );
+            fetchCart();
+          } else {
+            Alert.alert(
+              "Error",
+              "Could not calculate shipping fee. Please try again."
+            );
+          }
+          setCalculatedShippingFee(0);
+        } finally {
+          setIsCalculatingShipping(false);
+        }
+      } else {
+        setCalculatedShippingFee(0);
+        setIsCalculatingShipping(false);
+      }
+    };
+
+    calculateShipping();
+  }, [userLocation, rawCartItems.length, fetchCart]);
+
   const groupedCart = useMemo(() => {
     if (!cart || rawCartItems.length === 0) return [];
 
@@ -124,6 +224,19 @@ const CartScreen = ({ navigation }) => {
       return;
     }
 
+    if (!userLocation || isLocationLoading) {
+      Alert.alert(
+        "Location Error",
+        "Please wait while we get your location, or ensure location services are enabled."
+      );
+      return;
+    }
+
+    if (isCalculatingShipping) {
+      Alert.alert("Please Wait", "Calculating shipping fee...");
+      return;
+    }
+
     const enrichedCheckedItems = rawCheckedItems.map(item => {
       const details = enrichedItemsMap.get(item.productId);
       return {
@@ -136,12 +249,11 @@ const CartScreen = ({ navigation }) => {
       (acc, item) => acc + item.productPrice * item.quantity,
       0
     );
-    const baseShipping = 12000;
 
     navigation.navigate("Checkout", {
       items: enrichedCheckedItems,
       subtotal: subtotal,
-      shipping: baseShipping,
+      shipping: calculatedShippingFee,
     });
   };
 
@@ -357,13 +469,33 @@ const CartScreen = ({ navigation }) => {
             const sectionSubtotal = section.data
               .filter((item) => item.checked)
               .reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
-            const isSectionCheckoutDisabled = sectionSubtotal === 0;
+
+            const totalAmount = sectionSubtotal + calculatedShippingFee;
+
+            const isSectionCheckoutDisabled = sectionSubtotal === 0 || isCalculatingShipping || !userLocation;
+
             return (
               <View style={styles.sectionFooter}>
-                <View style={styles.subtotalRow}>
-                  <Text style={styles.subtotalLabel}>Subtotal</Text>
-                  <Text style={styles.subtotalValue}>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Subtotal</Text>
+                  <Text style={styles.totalValue}>
                     {formatRupiah(sectionSubtotal)}
+                  </Text>
+                </View>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Shipping Fee</Text>
+                  {isCalculatingShipping ? (
+                    <ActivityIndicator size="small" color={colors.accent} />
+                  ) : (
+                    <Text style={styles.totalValue}>
+                      {formatRupiah(calculatedShippingFee)}
+                    </Text>
+                  )}
+                </View>
+                <View style={[styles.totalRow, styles.finalTotalRow]}>
+                  <Text style={[styles.totalLabel, styles.finalTotalLabel]}>Total</Text>
+                  <Text style={[styles.totalValue, styles.finalTotalValue]}>
+                    {formatRupiah(totalAmount)}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -374,12 +506,16 @@ const CartScreen = ({ navigation }) => {
                   disabled={isSectionCheckoutDisabled}
                   onPress={handleCheckoutForShop}
                 >
-                  <Text style={styles.checkoutButtonText}>Checkout</Text>
+                  {isCalculatingShipping ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.checkoutButtonText}>Checkout</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             );
           }}
-          contentContainerStyle={styles.scrollContainer}
+          contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -508,6 +644,7 @@ const styles = StyleSheet.create({
     color: colors.textBrown,
   },
   checkoutButton: {
+    marginTop: 10,
     backgroundColor: colors.accent,
     paddingVertical: 14,
     borderRadius: 12,
@@ -550,6 +687,91 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     color: "white",
     fontSize: 16,
+  },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
+  
+  sectionTitle: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 24,
+    color: colors.textBrown,
+    marginBottom: 15,
+    marginTop: 20,
+  },
+  addressCard: {
+    backgroundColor: "white",
+    borderRadius: 12,
+    padding: 20,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    marginBottom: 25,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  addressButtonsRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    marginBottom: 15,
+  },
+  addressDetails: {
+    paddingTop: 10,
+  },
+  addressLine: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: colors.textBrown,
+    marginBottom: 4,
+  },
+  addressLineSmall: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  actionButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 8,
+    backgroundColor: colors.buttonSecondaryBg,
+    marginRight: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  actionButtonText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.accent,
+  },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 15,
+  },
+  finalTotalRow: {
+    borderTopWidth: 1,
+    borderColor: "#C8CDD0",
+    paddingTop: 15,
+    marginBottom: 0,
+  },
+  totalLabel: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  finalTotalLabel: {
+    fontFamily: "Besley_700Bold",
+    fontSize: 22,
+    color: colors.textBrown,
+  },
+  totalValue: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 18,
+    color: colors.textPrimary,
+  },
+  finalTotalValue: {
+    fontFamily: "Besley_700Bold",
+    fontSize: 24,
+    color: colors.textBrown,
   },
 });
 

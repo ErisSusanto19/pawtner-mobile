@@ -9,6 +9,7 @@ import * as SecureStore from "expo-secure-store";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
 import * as Notifications from "expo-notifications";
+import apiClient from "../services/apiClient";
 import {
   apiLogin,
   apiRegister,
@@ -40,8 +41,8 @@ export const AuthProvider = ({ children }) => {
     webClientId: "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
   });
 
-  const registerForPushNotificationsAsync = useCallback(async (authToken) => {
-    if (!authToken) return;
+  const registerForPushNotificationsAsync = useCallback(async () => {
+    if (!token) return;
     let pushToken;
     const { status: existingStatus } =
       await Notifications.getPermissionsAsync();
@@ -58,9 +59,9 @@ export const AuthProvider = ({ children }) => {
     console.log("[Auth] Expo Push Token:", pushToken);
 
     if (pushToken) {
-      await apiUpdatePushToken(pushToken, authToken);
+      await apiUpdatePushToken(pushToken);
     }
-  }, []);
+  }, [token]);
 
   const handleGoogleSignIn = useCallback(
     async (idToken) => {
@@ -78,7 +79,7 @@ export const AuthProvider = ({ children }) => {
         setToken(responseData.token);
         await SecureStore.setItemAsync("user_token", responseData.token);
         await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
-        await registerForPushNotificationsAsync(responseData.token);
+        await registerForPushNotificationsAsync();
         return { success: true };
       } catch (error) {
         console.error("Failed to sign in with Google:", error);
@@ -101,10 +102,11 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const loginResponse = await apiLogin(email, password);
-      const fullUserProfile = await apiGetUserProfile(
-        loginResponse.userId,
-        loginResponse.token
-      );
+      await SecureStore.setItemAsync("user_token", loginResponse.token);
+      // Set token for subsequent requests
+      apiClient.defaults.headers.common['Authorization'] = `Bearer ${loginResponse.token}`;
+      
+      const fullUserProfile = await apiGetUserProfile(loginResponse.userId);
       const userData = {
         id: loginResponse.userId,
         name: fullUserProfile.name,
@@ -115,9 +117,8 @@ export const AuthProvider = ({ children }) => {
       };
       setUser(userData);
       setToken(loginResponse.token);
-      await SecureStore.setItemAsync("user_token", loginResponse.token);
       await SecureStore.setItemAsync("user_data", JSON.stringify(userData));
-      await registerForPushNotificationsAsync(loginResponse.token);
+      await registerForPushNotificationsAsync();
       return { success: true };
     } catch (error) {
       if (
@@ -133,23 +134,19 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     setUser(null);
     setToken(null);
+    delete apiClient.defaults.headers.common['Authorization'];
     await SecureStore.deleteItemAsync("user_token");
     await SecureStore.deleteItemAsync("user_data");
   };
 
   const refreshUserProfile = useCallback(async () => {
-    const currentToken = await SecureStore.getItemAsync("user_token");
     const currentUserData = await SecureStore.getItemAsync("user_data");
-
-    if (!currentUserData || !currentToken) return;
+    if (!currentUserData) return;
 
     const currentUserObject = JSON.parse(currentUserData);
 
     try {
-      const fullUserProfile = await apiGetUserProfile(
-        currentUserObject.id,
-        currentToken
-      );
+      const fullUserProfile = await apiGetUserProfile(currentUserObject.id);
       const newUserData = {
         id: currentUserObject.id,
         name: fullUserProfile.name,
@@ -159,7 +156,7 @@ export const AuthProvider = ({ children }) => {
         address: fullUserProfile.address,
       };
 
-      if (!isEqual(currentUserObject, newUserData)) {
+      if (!isEqual(user, newUserData)) {
         console.log("[AuthContext] User profile has changed. Updating state.");
         setUser(newUserData);
         await SecureStore.setItemAsync(
@@ -173,7 +170,7 @@ export const AuthProvider = ({ children }) => {
         logout();
       }
     }
-  }, [logout]);
+  }, [user]);
 
   useEffect(() => {
     const loadUserFromStorage = async () => {
@@ -183,7 +180,8 @@ export const AuthProvider = ({ children }) => {
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(JSON.parse(storedUser));
-          registerForPushNotificationsAsync(storedToken);
+          apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+          registerForPushNotificationsAsync();
         }
       } catch (e) {
         console.error("Failed to load user session", e);
@@ -264,11 +262,7 @@ export const AuthProvider = ({ children }) => {
   const updateUserProfile = async (updatedData) => {
     if (!user) return { success: false, error: "No user is logged in." };
     try {
-      const updatedUserFromApi = await apiUpdateUserProfile(
-        user.id,
-        updatedData,
-        token
-      );
+      const updatedUserFromApi = await apiUpdateUserProfile(updatedData);
       const newUserData = { ...user, ...updatedUserFromApi };
       setUser(newUserData);
       await SecureStore.setItemAsync("user_data", JSON.stringify(newUserData));
@@ -280,7 +274,7 @@ export const AuthProvider = ({ children }) => {
 
   const changePassword = async (oldPassword, newPassword) => {
     try {
-      await apiChangePassword(oldPassword, newPassword, token);
+      await apiChangePassword(oldPassword, newPassword);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };

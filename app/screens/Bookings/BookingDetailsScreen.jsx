@@ -16,14 +16,20 @@ import { useAuth } from "../../context/AuthContext";
 import { apiGetBusinessById } from "../../services/api";
 import { formatRupiah } from "../../utils/formatters";
 
-const InfoRow = ({ label, value, valueColor }) => (
+const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
     <Text style={styles.infoLabel}>{label}</Text>
-    <Text
-      style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
-    >
-      {value}
-    </Text>
+    {isBadge ? (
+      <View style={[styles.statusBadge, { backgroundColor: valueColor }]}>
+        <Text style={styles.statusBadgeText}>{value}</Text>
+      </View>
+    ) : (
+      <Text
+        style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}
+      >
+        {value}
+      </Text>
+    )}
   </View>
 );
 
@@ -48,19 +54,24 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const bookingId = initialBookingData?.id || routeBookingId;
 
   const getStatusDisplay = (status) => {
-    switch (status) {
-      case "PENDING":
-        return { text: "Pending Confirmation", color: colors.warning };
+    switch (status?.toUpperCase()) {
+      case "REQUESTED":
+        return { text: "Requested", color: colors.cream };
+      case "PENDING_APPROVAL":
+        return { text: "Pending Approval", color: colors.placeholder };
+      case "AWAITING_PAYMENT":
+      case "PENDING_PAYMENT":
+        return { text: "Awaiting Payment", color: colors.cream };
       case "CONFIRMED":
-        return { text: "Confirmed", color: colors.success };
+        return { text: "Confirmed", color: colors.accent };
       case "COMPLETED":
-        return { text: "Completed", color: colors.success };
+        return { text: "Completed", color: colors.alertPositive };
       case "CANCELLED":
-        return { text: "Cancelled", color: colors.danger };
+        return { text: "Cancelled", color: colors.alertNegative };
       case "REJECTED":
-        return { text: "Rejected", color: colors.danger };
+        return { text: "Rejected", color: colors.alertNegative };
       default:
-        return { text: status || "Unknown", color: colors.textPrimary };
+        return { text: status || "Unknown", color: colors.placeholder };
     }
   };
 
@@ -163,6 +174,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           label="Status"
           value={statusDisplay.text}
           valueColor={statusDisplay.color}
+          isBadge={true}
         />
 
         <InfoRow
@@ -170,6 +182,8 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           value={formatRupiah(bookingData.totalPrice || 0)}
           valueColor={colors.textBrown}
         />
+
+        
 
         <DetailCard icon="paw-outline" title="Pet">
           <Text style={styles.cardText}>{bookingData.pet?.name || "N/A"}</Text>
@@ -184,12 +198,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         <DetailCard icon="location-outline" title="Client Address">
           <Text style={styles.cardText}>
             {bookingData.customer?.address || "Not available"}
-          </Text>
-        </DetailCard>
-
-        <DetailCard icon="card-outline" title="Payment Method">
-          <Text style={styles.cardText}>
-            {bookingData.paymentMethod || "Not available"}
           </Text>
         </DetailCard>
 
@@ -209,6 +217,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.cardText}>Service details not available.</Text>
           )}
         </DetailCard>
+
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity
@@ -313,6 +322,17 @@ const styles = StyleSheet.create({
     flex: 1,
     flexWrap: "wrap",
     width: 0,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: "flex-start", // Ensure it doesn't stretch
+  },
+  statusBadgeText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 14,
+    color: colors.textBrown, // Assuming textBrown is a good default for badge text
   },
   card: {
     backgroundColor: "#FFFFFF",
