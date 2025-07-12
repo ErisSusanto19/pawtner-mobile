@@ -16,23 +16,48 @@ import {
     apiGetAllProducts,
     apiGetAllServices,
 } from '../../services/api';
+import { colors } from '../../constants/colors';
 import { formatRupiah } from '../../utils/formatters';
 
-const formatOperationHours = (hoursObject) => {
-    if (!hoursObject || typeof hoursObject !== 'object') return 'Not available';
-    return Object.entries(hoursObject)
-        .map(
-        ([day, hours]) =>
-            `${day.charAt(0).toUpperCase() + day.slice(1)}: ${hours || 'Closed'}`
-        )
-        .join('\n');
+const OperatingHours = ({ hours }) => {
+    if (!hours || typeof hours !== 'object' || Object.keys(hours).length === 0) {
+        return <Text style={styles.infoText}>Not available</Text>;
+    }
+
+    const weekDays = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+    ];
+
+    return (
+        <View style={styles.hoursContainer}>
+        {weekDays.map((day) => (
+            <View key={day} style={styles.hoursRow}>
+            <Text style={styles.dayText}>{day}</Text>
+            <Text
+                style={[
+                styles.hoursText,
+                !hours[day.toLowerCase()] && styles.hoursTextClosed,
+                ]}
+            >
+                {hours[day.toLowerCase()] || 'Closed'}
+            </Text>
+            </View>
+        ))}
+        </View>
+    );
 };
 
-const InfoRow = ({ icon, text }) => (
-  <View style={styles.infoRow}>
-    <Ionicons name={icon} size={22} color="#555" style={styles.infoIcon} />
-    <Text style={styles.infoText}>{text || 'N/A'}</Text>
-  </View>
+const InfoRow = ({ icon, text, children }) => (
+    <View style={styles.infoRow}>
+        <Ionicons name={icon} size={22} color="#555" style={styles.infoIcon} />
+        {text ? <Text style={styles.infoText}>{text}</Text> : children}
+    </View>
 );
 
 const ProductCard = ({ product, onPress }) => (
@@ -131,28 +156,37 @@ const BusinessDetailScreen = ({ route, navigation }) => {
         <View style={styles.infoContainer}>
             <Image source={{ uri: business.businessImageUrl }} style={styles.logo} />
             <Text style={styles.businessName}>{business.businessName}</Text>
-            <Text style={styles.tagline}>{business.tagline}</Text>
+            {business.tagline && <Text style={styles.tagline}>{business.tagline}</Text>}
+            {business.rating && (
             <View style={styles.ratingContainer}>
-            <Ionicons name="star" size={16} color="#FFC107" />
-            <Text style={styles.ratingText}>
+                <Ionicons name="star" size={16} color="#FFC107" />
+                <Text style={styles.ratingText}>
                 {business.rating} • {business.reviewCount} reviews
-            </Text>
+                </Text>
             </View>
+            )}
         </View>
 
         <View style={styles.detailsContainer}>
-            <Text style={styles.sectionTitle}>About</Text>
-            <Text style={styles.aboutText}>{business.about}</Text>
-            <View style={styles.divider} />
-            
+            {business.about && (
+            <>
+                <Text style={styles.sectionTitle}>About</Text>
+                <Text style={styles.aboutText}>{business.about}</Text>
+                <View style={styles.divider} />
+            </>
+            )}
+
+            {business.address && (
             <InfoRow icon="location-outline" text={business.address} />
-            
-            <InfoRow
-            icon="time-outline"
-            text={formatOperationHours(business.operationHours)}
-            />
-            
+            )}
+
+            <InfoRow icon="time-outline">
+            <OperatingHours hours={business.operationHours} />
+            </InfoRow>
+
+            {business.phoneNumber && (
             <InfoRow icon="call-outline" text={business.phoneNumber} />
+            )}
 
             {business.hasEmergencyServices && business.emergencyPhoneNumber && (
             <InfoRow
@@ -168,49 +202,47 @@ const BusinessDetailScreen = ({ route, navigation }) => {
             </View>
         ) : (
             <>
-            <View style={styles.detailsContainer}>
+            {products.length > 0 && (
+                <View style={styles.listContainer}>
                 <Text style={styles.sectionTitle}>Featured Products</Text>
                 <FlatList
-                data={products}
-                renderItem={({ item }) => (
+                    data={products}
+                    renderItem={({ item }) => (
                     <ProductCard
-                    product={item}
-                    onPress={() =>
+                        product={item}
+                        onPress={() =>
                         navigation.navigate('ProductDetailScreen', { product: item })
-                    }
+                        }
                     />
-                )}
-                keyExtractor={(item) => `product-${item.id}`}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingVertical: 10 }}
-                ListEmptyComponent={
-                    <Text style={styles.emptyText}>No products available.</Text>
-                }
+                    )}
+                    keyExtractor={(item) => `product-${item.id}`}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingVertical: 10 }}
                 />
-            </View>
+                </View>
+            )}
 
-            <View style={styles.detailsContainer}>
+            {services.length > 0 && (
+                <View style={styles.listContainer}>
                 <Text style={styles.sectionTitle}>Available Services</Text>
                 <FlatList
-                data={services}
-                renderItem={({ item }) => (
+                    data={services}
+                    renderItem={({ item }) => (
                     <ServiceCard
-                    service={item}
-                    onPress={() =>
+                        service={item}
+                        onPress={() =>
                         navigation.navigate('ServiceDetailScreen', { service: item })
-                    }
+                        }
                     />
-                )}
-                keyExtractor={(item) => `service-${item.id}`}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingVertical: 10 }}
-                ListEmptyComponent={
-                    <Text style={styles.emptyText}>No services available.</Text>
-                }
+                    )}
+                    keyExtractor={(item) => `service-${item.id}`}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingVertical: 10 }}
                 />
-            </View>
+                </View>
+            )}
             </>
         )}
         </>
@@ -234,37 +266,39 @@ const BusinessDetailScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F8F8F8' },
+    container: { flex: 1, backgroundColor: colors.appBackground },
     centered: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
         padding: 20,
+        backgroundColor: colors.appBackground,
     },
     itemsLoadingContainer: { padding: 40, alignItems: 'center' },
     errorText: {
-        color: 'red',
+        color: colors.alertNegative,
         fontSize: 16,
+        fontFamily: 'Nunito_600SemiBold',
         textAlign: 'center',
         marginBottom: 10,
     },
     backButtonText: {
-        color: '#8A5B45',
+        color: colors.textLink,
         fontSize: 16,
-        fontWeight: 'bold',
+        fontFamily: 'Nunito_700Bold',
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
         paddingHorizontal: 16,
         paddingVertical: 12,
+        backgroundColor: colors.appBackground,
     },
     backButton: {
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#E9ECEF',
+        backgroundColor: colors.buttonSecondaryBg,
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -278,20 +312,21 @@ const styles = StyleSheet.create({
         width: 100,
         height: 100,
         borderRadius: 50,
-        backgroundColor: '#EFEBEA',
+        backgroundColor: colors.inputBackground,
         marginBottom: 16,
         borderWidth: 2,
-        borderColor: 'white',
+        borderColor: colors.appBackground,
     },
     businessName: {
         fontSize: 24,
-        fontWeight: 'bold',
-        color: '#333',
+        color: colors.textTitle,
+        fontFamily: 'Besley_700Bold',
         marginBottom: 4,
     },
     tagline: {
         fontSize: 14,
-        color: '#666',
+        color: colors.textPrimary,
+        fontFamily: 'Nunito_500Medium',
         textAlign: 'center',
         marginBottom: 8,
     },
@@ -302,42 +337,71 @@ const styles = StyleSheet.create({
     ratingText: {
         marginLeft: 6,
         fontSize: 14,
-        color: '#555',
+        color: colors.textSecondary,
+        fontFamily: 'Nunito_400Regular',
     },
     detailsContainer: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 24,
+        marginBottom: 16,
+    },
+    listContainer: {
+        paddingLeft: 24,
         marginBottom: 16,
     },
     sectionTitle: {
         fontSize: 20,
-        fontWeight: 'bold',
-        color: '#333',
-        marginBottom: 12,
+        color: colors.textTitle,
+        fontFamily: 'Besley_600SemiBold',
+        marginBottom: 16,
     },
     aboutText: {
         fontSize: 15,
-        lineHeight: 22,
-        color: '#555',
+        lineHeight: 24,
+        color: colors.textPrimary,
+        fontFamily: 'Nunito_400Regular',
     },
     divider: {
         height: 1,
-        backgroundColor: '#EAEAEA',
-        marginVertical: 20,
+        backgroundColor: colors.inputBackground,
+        marginVertical: 24,
     },
     infoRow: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        marginBottom: 16,
+        marginBottom: 20,
     },
     infoIcon: {
-        marginRight: 16,
+        marginRight: 18,
         marginTop: 2,
     },
     infoText: {
         fontSize: 15,
-        color: '#555',
+        color: colors.textPrimary,
         flex: 1,
-        lineHeight: 22,
+        lineHeight: 24,
+        fontFamily: 'Nunito_400Regular',
+    },
+    hoursContainer: {
+        flex: 1,
+    },
+    hoursRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+    },
+    dayText: {
+        fontSize: 15,
+        color: colors.textPrimary,
+        fontFamily: 'Nunito_500Medium',
+    },
+    hoursText: {
+        fontSize: 15,
+        color: colors.textPrimary,
+        fontFamily: 'Nunito_600SemiBold',
+    },
+    hoursTextClosed: {
+        color: colors.textSecondary,
+        fontFamily: 'Nunito_400Regular',
     },
     card: {
         width: 150,
@@ -346,31 +410,33 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: '#eee',
+        borderColor: colors.inputBackground,
         paddingBottom: 10,
     },
     cardImage: {
         width: '100%',
         height: 120,
-        backgroundColor: '#F0F0F0',
+        backgroundColor: colors.inputBackground,
     },
     cardName: {
         fontSize: 14,
-        fontWeight: '600',
-        color: '#333',
+        color: colors.textPrimary,
+        fontFamily: 'Nunito_600SemiBold',
         marginTop: 8,
         marginHorizontal: 10,
         minHeight: 34,
     },
     cardPrice: {
         fontSize: 14,
-        color: '#8A5B45',
-        fontWeight: 'bold',
+        color: colors.textBrown,
+        fontFamily: 'Nunito_700Bold',
         marginTop: 4,
         marginHorizontal: 10,
     },
     emptyText: {
-        color: '#888',
+        color: colors.textSecondary,
+        fontFamily: 'Nunito_400Regular',
+        paddingLeft: 24,
     },
 });
 
