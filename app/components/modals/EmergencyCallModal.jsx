@@ -15,7 +15,6 @@ import {
   Easing,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView, // Kept for the ActionModal if it needs it, but not used for the main modal.
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -78,13 +77,11 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [contacts, setContacts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [permissionStatus, setPermissionStatus] = useState(null);
   const [isPermissionModalVisible, setPermissionModalVisible] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [noResults, setNoResults] = useState(false);
 
   const { token } = useAuth();
-
   const animation = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -92,14 +89,12 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       Animated.timing(animation, {
         toValue: 1,
         duration: 300,
-        easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }).start();
     } else {
       Animated.timing(animation, {
         toValue: 0,
         duration: 200,
-        easing: Easing.in(Easing.ease),
         useNativeDriver: true,
       }).start();
     }
@@ -114,24 +109,19 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
   const fetchEmergencyContacts = async () => {
     setIsLoading(true);
     let { status } = await Location.requestForegroundPermissionsAsync();
-    setPermissionStatus(status);
-
     if (status !== "granted") {
       setIsLoading(false);
       setPermissionModalVisible(true);
       return;
     }
-
     try {
       const location = await Location.getCurrentPositionAsync({});
       const { latitude, longitude } = location.coords;
-
       const fetchedBusinesses = await apiGetNearbyEmergencyBusinesses(
         latitude,
         longitude,
         token
       );
-
       if (fetchedBusinesses && fetchedBusinesses.length > 0) {
         const mappedContacts = fetchedBusinesses.map((biz) => ({
           id: biz.businessId,
@@ -141,16 +131,14 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
           phoneNumber: biz.emergencyPhone || biz.businessPhone,
         }));
         setContacts(mappedContacts);
+        setNoResults(false);
       } else {
         setContacts([]);
         setNoResults(true);
       }
     } catch (error) {
       console.error("Failed to fetch emergency contacts:", error);
-      Alert.alert(
-        "Error",
-        "Could not fetch nearby emergency contacts. Please try again later."
-      );
+      Alert.alert("Error", "Could not fetch nearby emergency contacts.");
       setContacts([]);
       setNoResults(true);
     } finally {
@@ -212,7 +200,6 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
         </View>
       );
     }
-
     if (isLoading) {
       return (
         <View style={styles.centeredContent}>
@@ -220,7 +207,6 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
         </View>
       );
     }
-
     if (noResults) {
       return (
         <View style={styles.centeredContent}>
@@ -233,8 +219,12 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       );
     }
 
+    // THE LIST ITSELF
     return (
       <FlatList
+        // THIS IS THE MOST CRITICAL PROP. It tells the list to expand and fill the remaining space.
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }} // Ensures empty-list content can also fill the space and be centered.
         data={filteredContacts}
         renderItem={({ item }) => <ContactItem item={item} />}
         keyExtractor={(item) => item.id}
@@ -269,46 +259,54 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
-          {/* Use a Pressable as an overlay to close the modal on tap */}
           <Pressable style={styles.overlay} onPress={onClose}>
-            {/* The Animated.View is the modal card itself. 
-                onStartShouldSetResponder prevents a tap on the card from closing it. */}
+            {/* The modal card. Its only job is to be the visual container. */}
             <Animated.View
               style={[styles.modalContent, modalStyle]}
               onStartShouldSetResponder={() => true}
             >
-              <View>
-                <View style={styles.header}>
-                  <Text style={styles.title}>Emergency Contacts</Text>
-                </View>
-                <Text style={styles.subtitle}>
-                  Available Pawtners for Immediate Help
-                </Text>
-                {hasSearched && !noResults && !isLoading && (
-                  <View style={styles.searchContainer}>
-                    <Ionicons
-                      name="search"
-                      size={20}
-                      color={colors.textSecondary}
-                      style={styles.searchIcon}
-                    />
-                    <TextInput
-                      placeholder="Search for clinics or vets..."
-                      style={styles.searchInput}
-                      placeholderTextColor={colors.textSecondary}
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                    />
+              {/*
+                THE SOLUTION: A WRAPPER VIEW.
+                This View has flex: 1, so it expands to fill the `modalContent`.
+                It then acts as a STABLE flex container for the header and the list.
+                This breaks the layout loop.
+              */}
+              <View style={styles.contentWrapper}>
+                {/* 1. Header Area: This part has a natural height. */}
+                <View>
+                  <View style={styles.header}>
+                    <Text style={styles.title}>Emergency Contacts</Text>
                   </View>
-                )}
-              </View>
+                  <Text style={styles.subtitle}>
+                    Available Pawtners for Immediate Help
+                  </Text>
+                  {hasSearched && !noResults && !isLoading && (
+                    <View style={styles.searchContainer}>
+                      <Ionicons
+                        name="search"
+                        size={20}
+                        color={colors.textSecondary}
+                        style={styles.searchIcon}
+                      />
+                      <TextInput
+                        placeholder="Search for clinics or vets..."
+                        style={styles.searchInput}
+                        placeholderTextColor={colors.textSecondary}
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                      />
+                    </View>
+                  )}
+                </View>
 
-              {/* This container ensures the list takes up the remaining available space */}
-              <View style={styles.listContainer}>{renderListContent()}</View>
+                {/* 2. List Area: This part will expand to fill the rest of the space. */}
+                {renderListContent()}
+              </View>
             </Animated.View>
           </Pressable>
         </KeyboardAvoidingView>
       </Modal>
+
       <ActionModal
         isVisible={isPermissionModalVisible}
         onClose={handleCloseAllModals}
@@ -342,26 +340,25 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",
     alignItems: "center",
-    // Use padding to create a "safe zone" for the modal,
-    // pushing it away from screen edges and notches.
-    paddingHorizontal: 20,
-    paddingVertical: 50,
+    padding: 20,
   },
   modalContent: {
     width: "100%",
-    // Use maxHeight to make the modal responsive to content and screen size.
-    // It will grow with content but not exceed 85% of the overlay height.
-    maxHeight: "85%",
+    maxHeight: "85%", // Limits how tall the modal can get on large screens.
     backgroundColor: colors.appBackground,
     borderRadius: 24,
-    padding: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
     elevation: 10,
-    flexDirection: "column",
     flex: 1,
+    overflow: "hidden",
+  },
+  contentWrapper: {
+    flex: 1, // This makes the wrapper expand to fill the modalContent.
+    flexDirection: "column", // This arranges the header and list vertically.
+    padding: 24, // The padding is now here, inside the scrollable boundary.
   },
   header: {
     alignItems: "center",
@@ -399,9 +396,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
-  },
-  listContainer: {
-    flex: 1,
   },
   itemContainer: {
     flexDirection: "row",
@@ -449,7 +443,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingBottom: 20,
   },
   emptyTitle: {
     fontFamily: "Besley_600SemiBold",
