@@ -122,7 +122,11 @@ export const apiUpdateUserProfile = async (userId, updatedData, token) => {
     phone: updatedData.phone_number,
   };
 
-  formData.append("user", JSON.stringify(userData));
+  formData.append("user", {
+    string: JSON.stringify(userData),
+    type: "application/json",
+    name: "user",
+  });
 
   if (updatedData.image_url && updatedData.image_url.startsWith("file://")) {
     const uri = updatedData.image_url;
@@ -167,7 +171,11 @@ const createPetFormData = (petData) => {
     gender: petData.gender,
   };
 
-  formData.append("pet", JSON.stringify(petJson));
+  formData.append("pet", {
+    string: JSON.stringify(petJson),
+    type: "application/json",
+    name: "pet",
+  });
 
   if (petData.imageUri && petData.imageUri.startsWith("file://")) {
     const uri = petData.imageUri;
@@ -230,16 +238,25 @@ export const apiGetUserProfile = async (userId, token) => {
   return await handleApiResponse(response);
 };
 
-export const apiCheckoutOrder = async (token) => {
+export const apiCheckoutOrder = async (token, latitude, longitude) => {
   try {
     console.log("[API] Attempting to checkout order...");
-    const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
+    const params = new URLSearchParams({
+      latitude: latitude,
+      longitude: longitude,
+    }).toString();
+    const response = await fetch(`${API_BASE_URL}/orders/checkout?${params}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
+      body: JSON.stringify({}), // Empty body as params are in URL
     });
+    console.log(
+      "[API] Checkout Order Request URL:",
+      `${API_BASE_URL}/orders/checkout?${params}`
+    );
 
     const data = await handleApiResponse(response);
     console.log("[API] Checkout successful. Received snapToken.");
@@ -251,8 +268,15 @@ export const apiCheckoutOrder = async (token) => {
 };
 
 export const apiCheckoutBooking = async (bookingData, token) => {
-  const { petId, serviceId, startTime, endTime, latitude, longitude } =
-    bookingData;
+  const {
+    petId,
+    serviceId,
+    startTime,
+    endTime,
+    latitude,
+    longitude,
+    totalPrice,
+  } = bookingData;
   try {
     console.log("[API] Attempting to checkout booking...");
     const response = await fetch(`${API_BASE_URL}/bookings`, {
@@ -268,6 +292,7 @@ export const apiCheckoutBooking = async (bookingData, token) => {
         endTime,
         latitude,
         longitude,
+        totalPrice,
       }),
     });
 
@@ -279,33 +304,6 @@ export const apiCheckoutBooking = async (bookingData, token) => {
     throw error;
   }
 };
-
-// export const apiGetPrescriptionByBookingId = async (bookingId, token) => {
-//   try {
-//     console.log(`[API] Fetching prescription for booking ID: ${bookingId}`);
-//     const response = await fetch(
-//       `${API_BASE_URL}/prescriptions/booking/${bookingId}`,
-//       {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//         },
-//       }
-//     );
-
-//     if (response.status === 404) {
-//       console.log(`[API] No prescription found for booking ${bookingId}.`);
-//       return null;
-//     }
-
-//     return await handleApiResponse(response);
-//   } catch (error) {
-//     console.error(
-//       `[API] Error fetching prescription for booking ${bookingId}:`,
-//       error.message
-//     );
-//     return null;
-//   }
-// };
 
 export const apiGetAllProducts = async (params = {}) => {
   const queryParams = { ...params };
@@ -408,9 +406,7 @@ export const apiClearCart = async (token) => {
       Authorization: `Bearer ${token}`,
     },
   });
-  if (!response.ok) {
-    throw new Error("Failed to clear cart");
-  }
+  return await handleApiResponse(response);
 };
 
 export const apiGetNearbyEmergencyBusinesses = async (
@@ -439,6 +435,7 @@ export const apiGetNearbyEmergencyBusinesses = async (
   );
   return await handleApiResponse(response);
 };
+
 export const apiGetMyOrders = async (token) => {
   const response = await fetch(`${API_BASE_URL}/orders`, {
     headers: {
@@ -508,6 +505,22 @@ export const apiGetOrderById = async (orderId, token) => {
     },
   });
   return await handleApiResponse(response);
+};
+
+export const apiCalculateOrderPrice = async (latitude, longitude, token) => {
+  const params = new URLSearchParams({
+    latitude: latitude,
+    longitude: longitude,
+  }).toString();
+  const response = await fetch(
+    `${API_BASE_URL}/orders/calculate-price?${params}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+  return handleApiResponse(response);
 };
 
 export const apiCalculateBookingPrice = async (
