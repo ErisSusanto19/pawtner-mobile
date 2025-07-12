@@ -10,6 +10,7 @@ import {
   Image,
   ScrollView,
   SafeAreaView,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -24,19 +25,19 @@ import { useAuth } from "../../context/AuthContext";
 import { usePets } from "../../context/PetContext";
 import { useOrders } from "../../context/OrderContext";
 import { useBookings } from "../../context/BookingContext";
-import { useUserLocation } from "../../context/LocationContext";
 import {
   apiGetAllProducts,
   apiGetAllServices,
   apiGetFunFact,
+  apiGetPetById,
 } from "../../services/api";
-import { formatRupiah, timeUntil } from "../../utils/formatters";
+import { formatRupiahShort, timeUntil } from "../../utils/formatters";
 import { mapDataToView } from "../../utils/mappers";
 import DynamicImage from "../../components/DynamicImage";
 import PawscriptionModal from "../Menu/PawscriptionModal";
 
 const FUN_FACT_STORAGE_KEY = "@funFactOfTheDay";
-const SECTION_SPACING = 30;
+const SECTION_SPACING = 20;
 
 const formatOrderStatus = (status) => {
   if (!status) return "Unknown";
@@ -119,7 +120,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
 });
 
 const FunFactCard = memo(({ fact, isLoading, onDismiss }) => (
-  <View style={[styles.cardBase, styles.funFactCard]}>
+  <View style={styles.funFactCard}>
     <Ionicons
       name="bulb-outline"
       size={24}
@@ -139,6 +140,32 @@ const FunFactCard = memo(({ fact, isLoading, onDismiss }) => (
     </TouchableOpacity>
   </View>
 ));
+
+const UpcomingTaskCard = memo(({ task, onPress }) => {
+  const isPrescription = task.type === "prescription";
+  const cardStyle = [
+    styles.upcomingTaskCard,
+    isPrescription
+      ? styles.upcomingTaskCardPrescription
+      : styles.upcomingTaskCardDefault,
+  ];
+  const iconName = isPrescription ? "medkit-outline" : "sparkles-outline";
+
+  return (
+    <TouchableOpacity style={cardStyle} onPress={onPress}>
+      <View style={styles.eventIconContainer}>
+        <Ionicons name={iconName} size={24} color={colors.textBrown} />
+      </View>
+      <View style={styles.eventTextContainer}>
+        <Text style={styles.eventTitle}>{task.title}</Text>
+        <Text style={styles.eventSubtitle} numberOfLines={3}>
+          {task.subtitle}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={22} color={colors.textBrown} />
+    </TouchableOpacity>
+  );
+});
 
 const ActivityCard = memo(({ event, onPress }) => {
   if (!event) return null;
@@ -211,24 +238,6 @@ const CompactOrderCard = memo(({ order, onPress }) => (
   </TouchableOpacity>
 ));
 
-const PetCareTodoCard = memo(({ todo, onPress }) => (
-  <TouchableOpacity
-    style={[styles.cardBase, styles.todoCard]}
-    onPress={onPress}
-  >
-    <View style={styles.eventIconContainer}>
-      <Ionicons name="medkit-outline" size={24} color={colors.textBrown} />
-    </View>
-    <View style={styles.eventTextContainer}>
-      <Text style={styles.eventTitle}>{`Medication for ${todo.petName}`}</Text>
-      <Text
-        style={styles.eventSubtitle}
-        numberOfLines={1}
-      >{`View Pawscription Details`}</Text>
-    </View>
-  </TouchableOpacity>
-));
-
 const ItemCard = memo(({ item, onPress, style }) => (
   <TouchableOpacity
     style={[styles.itemCard, style]}
@@ -245,7 +254,7 @@ const ItemCard = memo(({ item, onPress, style }) => (
       <Text style={styles.itemTitle} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={styles.itemPrice}>{formatRupiah(item.price)}</Text>
+      <Text style={styles.itemPrice}>{formatRupiahShort(item.price)}</Text>
     </View>
   </TouchableOpacity>
 ));
@@ -268,7 +277,7 @@ const Section = ({ title, children, onViewAll, style }) => (
 
 const useHomeData = () => {
   const { token } = useAuth();
-  const { pets, fetchPrescriptionForPet } = usePets();
+  const { pets } = usePets();
   const { orders } = useOrders();
   const { bookings } = useBookings();
 
@@ -276,13 +285,14 @@ const useHomeData = () => {
     funFact: "",
     recommendations: [],
     activeOrders: [],
-    petTodos: [],
     carouselItems: [],
+    nextUpcomingTask: null,
   });
   const [isLoading, setIsLoading] = useState({
     funFact: true,
     recommendations: true,
     carousel: true,
+    task: false,
   });
   const [selectedPetId, setSelectedPetId] = useState(null);
 
@@ -292,9 +302,56 @@ const useHomeData = () => {
   }, [pets, selectedPetId]);
 
   useEffect(() => {
+    const fetchTaskForSelectedPet = async () => {
+      if (!selectedPetId || !token) {
+        setState((prev) => ({ ...prev, nextUpcomingTask: null }));
+        return;
+      }
+
+      setIsLoading((prev) => ({ ...prev, task: true }));
+      try {
+        const petDetails = await apiGetPetById(selectedPetId, token);
+        if (petDetails?.prescriptions?.length > 0) {
+          const mostRecentPrescription = petDetails.prescriptions.sort(
+            (a, b) => new Date(b.issueDate) - new Date(a.issueDate)
+          )[0];
+          const firstMedItem = mostRecentPrescription.prescriptionItems[0];
+          if (firstMedItem) {
+            setState((prev) => ({
+              ...prev,
+              nextUpcomingTask: {
+                id: `task-${mostRecentPrescription.id}`,
+                title: `${firstMedItem.medicationName} for ${mostRecentPrescription.pet.name}!`,
+                subtitle: `Dosage: ${firstMedItem.dosage}\nFrequency: ${firstMedItem.frequency}\nDuration: ${firstMedItem.durationDays} days`,
+                prescription: mostRecentPrescription,
+                type: "prescription",
+              },
+            }));
+          }
+        } else {
+          setState((prev) => ({
+            ...prev,
+            nextUpcomingTask: {
+              id: `default-task-${selectedPetId}`,
+              title: `Keep ${petDetails.name || "your pet"} healthy!`,
+              subtitle: "Schedule a check-up\nor browse for treats.",
+              type: "default",
+            },
+          }));
+        }
+      } catch (error) {
+        console.error("Error fetching task for home screen:", error);
+        setState((prev) => ({ ...prev, nextUpcomingTask: null }));
+      } finally {
+        setIsLoading((prev) => ({ ...prev, task: false }));
+      }
+    };
+    fetchTaskForSelectedPet();
+  }, [selectedPetId, token]);
+
+  useEffect(() => {
     if (token) {
       setIsLoading((prev) => ({ ...prev, funFact: true, carousel: true }));
-
       Promise.all([
         apiGetAllProducts({
           sortBy: "averageRating",
@@ -385,24 +442,6 @@ const useHomeData = () => {
     setState((prev) => ({ ...prev, activeOrders }));
   }, [orders]);
 
-  useEffect(() => {
-    const fetchTodos = async () => {
-      if (!pets?.content) {
-        setState((prev) => ({ ...prev, petTodos: [] }));
-        return;
-      }
-      const todoPromises = pets.content.map(async (pet) => {
-        const prescription = await fetchPrescriptionForPet(pet.id);
-        if (prescription?.prescriptionItems?.length > 0)
-          return { id: `todo-${pet.id}`, petName: pet.name, prescription };
-        return null;
-      });
-      const resolvedTodos = (await Promise.all(todoPromises)).filter(Boolean);
-      setState((prev) => ({ ...prev, petTodos: resolvedTodos }));
-    };
-    if (pets?.content) fetchTodos();
-  }, [pets, fetchPrescriptionForPet]);
-
   const petSpecificBookings = useMemo(
     () =>
       (bookings || [])
@@ -450,7 +489,7 @@ export default function HomeScreen({ navigation }) {
     funFact,
     recommendations,
     activeOrders,
-    petTodos,
+    nextUpcomingTask,
     isLoading,
     selectedPetId,
     setSelectedPetId,
@@ -484,9 +523,15 @@ export default function HomeScreen({ navigation }) {
     fetchBookingsForUser,
   ]);
 
-  const handleViewPrescription = (todo) => {
-    setActivePrescription(todo.prescription);
-    setPawscriptionModalVisible(true);
+  const handleTaskPress = (task) => {
+    if (task.type === "default") {
+      navigation.navigate("Shop");
+    } else if (task.type === "prescription" && task.prescription) {
+      setActivePrescription([task.prescription]);
+      setPawscriptionModalVisible(true);
+    } else {
+      Alert.alert("Error", "Could not find task details.");
+    }
   };
 
   const handleItemPress = useCallback(
@@ -501,8 +546,6 @@ export default function HomeScreen({ navigation }) {
     [navigation]
   );
 
-  const navigateToShopWithFilter = (filter) =>
-    navigation.navigate("Shop", { preFilledSearch: filter });
   const navigateToActivity = (event) =>
     navigation.navigate(
       event.type === "booking" ? "BookingDetails" : "OrderDetails",
@@ -569,12 +612,30 @@ export default function HomeScreen({ navigation }) {
         />
 
         <View style={styles.mainContentPadding}>
+          {isLoading.task ? (
+            <View
+              style={[
+                styles.upcomingTaskCard,
+                styles.upcomingTaskCardDefault,
+                { justifyContent: "center" },
+              ]}
+            >
+              <ActivityIndicator color={colors.accent} />
+            </View>
+          ) : (
+            nextUpcomingTask && (
+              <UpcomingTaskCard
+                task={nextUpcomingTask}
+                onPress={() => handleTaskPress(nextUpcomingTask)}
+              />
+            )
+          )}
           <Carousel
             items={carouselItems}
             navigation={navigation}
             isLoading={isLoading.carousel}
           />
-          <View style={[styles.cardBase, styles.emergencyContainer]}>
+          <View style={styles.emergencyContainer}>
             <View style={styles.emergencyTexts}>
               <Text style={styles.emergencyTitle}>🚨📞</Text>
               <Text style={styles.emergencyTitle}>Emergency Help</Text>
@@ -589,13 +650,6 @@ export default function HomeScreen({ navigation }) {
               <Text style={styles.findNowButtonText}>Find now</Text>
             </TouchableOpacity>
           </View>
-          {petTodos.map((todo) => (
-            <PetCareTodoCard
-              key={todo.id}
-              todo={todo}
-              onPress={() => handleViewPrescription(todo)}
-            />
-          ))}
           {isFunFactVisible && funFact && (
             <FunFactCard
               fact={funFact}
@@ -689,7 +743,7 @@ export default function HomeScreen({ navigation }) {
       <PawscriptionModal
         isVisible={isPawscriptionModalVisible}
         onClose={() => setPawscriptionModalVisible(false)}
-        prescriptionData={activePrescription}
+        prescriptions={activePrescription}
       />
     </SafeAreaView>
   );
@@ -700,11 +754,9 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   logo: { width: 127, height: 36, resizeMode: "contain" },
   navIcons: { flexDirection: "row", alignItems: "center", gap: 15 },
-  listContentContainer: { paddingBottom: 30 },
+  scrollContentContainer: { paddingBottom: 30 },
   mainContentPadding: { paddingHorizontal: 20 },
-  horizontalListContainer: {
-    gap: 15,
-  },
+  horizontalListContainer: { gap: 20 },
   greetingContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -737,18 +789,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.buttonSecondaryBg,
   },
   profileImage: { width: "100%", height: "100%" },
-  cardBase: {
-    borderRadius: 12,
-    marginBottom: SECTION_SPACING,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-  },
   funFactCard: {
     flexDirection: "row",
     backgroundColor: colors.cream,
     alignItems: "center",
     padding: 15,
+    borderRadius: 12,
+    borderWidth: 1,
     borderColor: "#E9D5A1",
+    marginBottom: SECTION_SPACING,
   },
   funFactIcon: { marginRight: 12 },
   funFactTextContainer: { flex: 1 },
@@ -771,6 +820,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.emergencyBackground,
     padding: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    marginBottom: SECTION_SPACING,
   },
   emergencyTexts: { flex: 1, paddingRight: 10 },
   emergencyTitle: {
@@ -888,23 +941,39 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textBrown,
   },
-  todoCard: {
+  upcomingTaskCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: `${colors.alertPositive}20`,
-    padding: 14,
-    borderRadius: 16,
-    borderColor: colors.alertPositive,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
     marginBottom: SECTION_SPACING,
+    marginTop: -20,
+    marginHorizontal: -20,
+    backgroundColor: colors.cream,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E9D5A1",
+  },
+  upcomingTaskCardDefault: {
+    backgroundColor: `${colors.alertPositive}30`,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.alertPositive,
+  },
+  upcomingTaskCardPrescription: {
+    backgroundColor: colors.cream,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E9D5A1",
   },
   eventIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "white",
+    width: 50,
+    height: 50,
+    borderRadius: 15,
+    backgroundColor: colors.appBackground,
+    borderWidth: 1,
+    borderColor: colors.iconBrown,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 16,
+    marginLeft: 5,
   },
   eventTextContainer: { flex: 1 },
   eventTitle: {
@@ -915,7 +984,9 @@ const styles = StyleSheet.create({
   eventSubtitle: {
     fontFamily: "Nunito_400Regular",
     fontSize: 13,
-    color: colors.textSecondary,
+    color: colors.accent,
+    lineHeight: 18,
+    marginTop: 2,
   },
   compactOrderCard: {
     flexDirection: "row",

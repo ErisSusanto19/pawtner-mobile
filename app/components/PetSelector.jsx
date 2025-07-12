@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
   },
   petCardSelected: {
-    backgroundColor: "white",
+    backgroundColor: colors.appBackground,
     borderColor: colors.inputBorder,
     borderBottomColor: "white",
     marginBottom: -1.5,
