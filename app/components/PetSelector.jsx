@@ -5,14 +5,20 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
+  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DynamicImage from "./DynamicImage";
 import { colors } from "../constants/colors";
 
-const PetSelectorCard = memo(({ pet, isSelected, onPress }) => (
+const { width: screenWidth } = Dimensions.get("window");
+const HORIZONTAL_PADDING = 20;
+const ADD_BUTTON_AREA = 52;
+const CARD_MARGIN_RIGHT = 8;
+
+const PetSelectorCard = memo(({ pet, isSelected, onPress, style }) => (
   <TouchableOpacity
-    style={[styles.petCard, isSelected && styles.petCardSelected]}
+    style={[styles.petCard, isSelected && styles.petCardSelected, style]}
     onPress={onPress}
     activeOpacity={0.8}
   >
@@ -38,15 +44,34 @@ const AddPetButton = memo(({ onPress }) => (
 ));
 
 const PetSelector = ({ pets, selectedPetId, onSelectPet, navigation }) => {
+  const petList = pets || [];
+  const petCount = petList.length;
+
+  let cardStyle = {};
+
+  if (petCount > 0 && petCount < 3) {
+    const containerWidth = screenWidth - HORIZONTAL_PADDING * 2;
+    const availableWidthForTabs = containerWidth - ADD_BUTTON_AREA;
+    let calculatedWidth;
+
+    if (petCount === 1) {
+      calculatedWidth = availableWidthForTabs;
+    } else {
+      calculatedWidth = (availableWidthForTabs - CARD_MARGIN_RIGHT) / 2;
+    }
+    cardStyle = { width: calculatedWidth };
+  }
+
   return (
     <View style={styles.container}>
       <FlatList
-        data={pets || []}
+        data={petList}
         renderItem={({ item: pet }) => (
           <PetSelectorCard
             pet={pet}
             isSelected={selectedPetId === pet.id}
             onPress={() => onSelectPet(pet.id)}
+            style={cardStyle}
           />
         )}
         keyExtractor={(pet) => pet.id}
@@ -64,6 +89,7 @@ const PetSelector = ({ pets, selectedPetId, onSelectPet, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     marginBottom: 20,
+    height: 50,
     borderBottomWidth: 1.5,
     borderBottomColor: colors.inputBorder,
   },
@@ -82,6 +108,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.inputBorder,
     borderBottomWidth: 0,
+    height: "100%",
+    justifyContent: "center",
   },
   petCardSelected: {
     backgroundColor: colors.appBackground,
