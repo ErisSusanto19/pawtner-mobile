@@ -576,7 +576,8 @@ export default function HomeScreen({ navigation }) {
           />
           <View style={[styles.cardBase, styles.emergencyContainer]}>
             <View style={styles.emergencyTexts}>
-              <Text style={styles.emergencyTitle}>🚨 Emergency Help</Text>
+              <Text style={styles.emergencyTitle}>🚨📞</Text>
+              <Text style={styles.emergencyTitle}>Emergency Help</Text>
               <Text style={styles.emergencySubtitle}>
                 Find 24/7 pawtners nearby
               </Text>

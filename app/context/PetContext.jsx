@@ -6,12 +6,12 @@ import React, {
   useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
+// We no longer need PrescriptionContext or BookingContext here.
 import {
   apiGetMyPets,
   apiAddPet,
   apiUpdatePet,
   apiDeletePet,
-  apiGetPrescriptionsForPet,
 } from "../services/api";
 import isEqual from "lodash.isequal";
 
@@ -27,7 +27,6 @@ export const PetProvider = ({ children }) => {
       setPets({ content: [] });
       return;
     }
-
     setIsLoading(true);
     try {
       const userPets = await apiGetMyPets(token);
@@ -54,14 +53,16 @@ export const PetProvider = ({ children }) => {
     }
   }, [user?.id, token, fetchPetsForUser]);
 
+  // --- START: MODIFIED FUNCTION ---
+  // This function now does nothing and instantly returns null.
+  // It acts as a placeholder to prevent crashes.
   const fetchPrescriptionForPet = async (petId) => {
-    if (!token) {
-      console.error("No token available to fetch prescription.");
-      return null;
-    }
-    const prescriptions = await apiGetPrescriptionsForPet(petId, token);
-    return prescriptions && prescriptions.length > 0 ? prescriptions[0] : null;
+    console.log(
+      `[PetContext] Prescription fetching is currently disabled. Would have fetched for pet: ${petId}`
+    );
+    return null;
   };
+  // --- END: MODIFIED FUNCTION ---
 
   const addPet = async (newPetData) => {
     if (!token)
@@ -119,7 +120,7 @@ export const PetProvider = ({ children }) => {
     addPet,
     updatePet,
     deletePet,
-    fetchPrescriptionForPet,
+    fetchPrescriptionForPet, // Export the dummy function
     isLoading,
     refreshPets,
   };

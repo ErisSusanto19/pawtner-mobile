@@ -58,9 +58,10 @@ export default function App() {
     <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <AuthProvider>
         <LocationProvider>
-          <PetProvider>
-            <OrderProvider>
-              <BookingProvider>
+          {/* BookingProvider must now wrap PetProvider */}
+          <BookingProvider>
+            <PetProvider>
+              <OrderProvider>
                 <CartProvider>
                   <NotificationProvider>
                     <NavigationContainer>
@@ -68,9 +69,9 @@ export default function App() {
                     </NavigationContainer>
                   </NotificationProvider>
                 </CartProvider>
-              </BookingProvider>
-            </OrderProvider>
-          </PetProvider>
+              </OrderProvider>
+            </PetProvider>
+          </BookingProvider>
         </LocationProvider>
       </AuthProvider>
     </View>

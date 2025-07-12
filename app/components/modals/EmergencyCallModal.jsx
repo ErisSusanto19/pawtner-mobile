@@ -62,7 +62,9 @@ const ContactItem = ({ item }) => {
       </View>
       <View style={styles.infoContainer}>
         <Text style={styles.itemName}>{item.name}</Text>
-        <Text style={styles.itemDetail}>{item.detail}</Text>
+        <Text style={styles.itemDetail} numberOfLines={2}>
+          {item.detail}
+        </Text>
       </View>
       <TouchableOpacity style={styles.callButton} onPress={handleCallPress}>
         <Text style={styles.callButtonText}>Call</Text>
@@ -75,11 +77,11 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [contacts, setContacts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [permissionStatus, setPermissionStatus] = useState(null);
   const [isPermissionModalVisible, setPermissionModalVisible] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [noResults, setNoResults] = useState(false);
 
   const { token } = useAuth();
-
   const animation = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -87,55 +89,58 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       Animated.timing(animation, {
         toValue: 1,
         duration: 300,
-        easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }).start();
     } else {
       Animated.timing(animation, {
         toValue: 0,
         duration: 200,
-        easing: Easing.in(Easing.ease),
         useNativeDriver: true,
       }).start();
     }
   }, [isVisible]);
 
+  const handleFindNow = async () => {
+    setHasSearched(true);
+    setNoResults(false);
+    await fetchEmergencyContacts();
+  };
+
   const fetchEmergencyContacts = async () => {
     setIsLoading(true);
     let { status } = await Location.requestForegroundPermissionsAsync();
-    setPermissionStatus(status);
-
     if (status !== "granted") {
       setIsLoading(false);
       setPermissionModalVisible(true);
       return;
     }
-
     try {
       const location = await Location.getCurrentPositionAsync({});
       const { latitude, longitude } = location.coords;
-
       const fetchedBusinesses = await apiGetNearbyEmergencyBusinesses(
         latitude,
         longitude,
         token
       );
-
-      const mappedContacts = fetchedBusinesses.map((biz) => ({
-        id: biz.businessId,
-        type: biz.businessType,
-        name: biz.businessName,
-        detail: biz.businessAddress,
-        phoneNumber: biz.emergencyPhone || biz.businessPhone,
-      }));
-      setContacts(mappedContacts);
+      if (fetchedBusinesses && fetchedBusinesses.length > 0) {
+        const mappedContacts = fetchedBusinesses.map((biz) => ({
+          id: biz.businessId,
+          type: biz.businessType,
+          name: biz.businessName,
+          detail: biz.businessAddress,
+          phoneNumber: biz.emergencyPhone || biz.businessPhone,
+        }));
+        setContacts(mappedContacts);
+        setNoResults(false);
+      } else {
+        setContacts([]);
+        setNoResults(true);
+      }
     } catch (error) {
       console.error("Failed to fetch emergency contacts:", error);
-      Alert.alert(
-        "Error",
-        "Could not fetch nearby emergency contacts. Please try again later."
-      );
+      Alert.alert("Error", "Could not fetch nearby emergency contacts.");
       setContacts([]);
+      setNoResults(true);
     } finally {
       setIsLoading(false);
     }
@@ -146,6 +151,14 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     onClose();
   };
 
+  const resetState = () => {
+    setContacts([]);
+    setHasSearched(false);
+    setSearchQuery("");
+    setNoResults(false);
+    setIsLoading(false);
+  };
+
   const filteredContacts = useMemo(() => {
     if (!searchQuery) return contacts;
     return contacts.filter((contact) =>
@@ -153,7 +166,6 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     );
   }, [searchQuery, contacts]);
 
-  const overlayStyle = { opacity: animation };
   const modalStyle = {
     opacity: animation,
     transform: [
@@ -166,21 +178,101 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
     ],
   };
 
+  const renderListContent = () => {
+    if (!hasSearched) {
+      return (
+        <View style={styles.centeredContent}>
+          <Ionicons
+            name="search-circle-outline"
+            size={80}
+            color={colors.accent}
+          />
+          <Text style={styles.initialTitle}>Find Help Fast</Text>
+          <Text style={styles.initialSubtitle}>
+            Press "Find Now" to locate the nearest emergency pawtners.
+          </Text>
+          <TouchableOpacity
+            style={styles.findNowButton}
+            onPress={handleFindNow}
+          >
+            <Text style={styles.findNowButtonText}>Find Now</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    if (isLoading) {
+      return (
+        <View style={styles.centeredContent}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      );
+    }
+    if (noResults) {
+      return (
+        <View style={styles.centeredContent}>
+          <Ionicons name="sad-outline" size={48} color={colors.textSecondary} />
+          <Text style={styles.emptyTitle}>No Pawtners Nearby</Text>
+          <Text style={styles.emptySubtitle}>
+            There are no available pawtners in a 15km radius.
+          </Text>
+        </View>
+      );
+    }
+
+    // THE LIST ITSELF
+    return (
+      <FlatList
+        // THIS IS THE MOST CRITICAL PROP. It tells the list to expand and fill the remaining space.
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }} // Ensures empty-list content can also fill the space and be centered.
+        data={filteredContacts}
+        renderItem={({ item }) => <ContactItem item={item} />}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={() => (
+          <View style={styles.centeredContent}>
+            <Ionicons
+              name="search-outline"
+              size={48}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.emptyTitle}>No Matching Pawtners</Text>
+            <Text style={styles.emptySubtitle}>
+              Try a different search term.
+            </Text>
+          </View>
+        )}
+      />
+    );
+  };
+
   return (
     <>
       <Modal
         transparent={true}
         visible={isVisible && !isPermissionModalVisible}
-        onShow={fetchEmergencyContacts}
+        onShow={resetState}
         onRequestClose={onClose}
+        animationType="fade"
       >
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <Pressable style={styles.overlay} onPress={onClose}>
-            <Animated.View style={[styles.modalContent, modalStyle]}>
-              <Pressable>
+            {/* The modal card. Its only job is to be the visual container. */}
+            <Animated.View
+              style={[styles.modalContent, modalStyle]}
+              onStartShouldSetResponder={() => true}
+            >
+              {/*
+                THE SOLUTION: A WRAPPER VIEW.
+                This View has flex: 1, so it expands to fill the `modalContent`.
+                It then acts as a STABLE flex container for the header and the list.
+                This breaks the layout loop.
+              */}
+              <View style={styles.contentWrapper}>
+                {/* 1. Header Area: This part has a natural height. */}
                 <View>
                   <View style={styles.header}>
                     <Text style={styles.title}>Emergency Contacts</Text>
@@ -188,55 +280,33 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
                   <Text style={styles.subtitle}>
                     Available Pawtners for Immediate Help
                   </Text>
-                  <View style={styles.searchContainer}>
-                    <Ionicons
-                      name="search"
-                      size={20}
-                      color={colors.textSecondary}
-                      style={styles.searchIcon}
-                    />
-                    <TextInput
-                      placeholder="Search for clinics or vets..."
-                      style={styles.searchInput}
-                      placeholderTextColor={colors.textSecondary}
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.listContainer}>
-                  {isLoading ? (
-                    <ActivityIndicator size="large" color={colors.accent} />
-                  ) : (
-                    <FlatList
-                      data={filteredContacts}
-                      renderItem={({ item }) => <ContactItem item={item} />}
-                      keyExtractor={(item) => item.id}
-                      showsVerticalScrollIndicator={false}
-                      ListEmptyComponent={() => (
-                        <View style={styles.emptyContainer}>
-                          <Ionicons
-                            name="sad-outline"
-                            size={48}
-                            color={colors.textSecondary}
-                          />
-                          <Text style={styles.emptyTitle}>
-                            No Pawtners Nearby
-                          </Text>
-                          <Text style={styles.emptySubtitle}>
-                            There are no available pawtners in a 15km radius.
-                          </Text>
-                        </View>
-                      )}
-                    />
+                  {hasSearched && !noResults && !isLoading && (
+                    <View style={styles.searchContainer}>
+                      <Ionicons
+                        name="search"
+                        size={20}
+                        color={colors.textSecondary}
+                        style={styles.searchIcon}
+                      />
+                      <TextInput
+                        placeholder="Search for clinics or vets..."
+                        style={styles.searchInput}
+                        placeholderTextColor={colors.textSecondary}
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                      />
+                    </View>
                   )}
                 </View>
-              </Pressable>
+
+                {/* 2. List Area: This part will expand to fill the rest of the space. */}
+                {renderListContent()}
+              </View>
             </Animated.View>
           </Pressable>
         </KeyboardAvoidingView>
       </Modal>
+
       <ActionModal
         isVisible={isPermissionModalVisible}
         onClose={handleCloseAllModals}
@@ -274,16 +344,21 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: "100%",
-    maxHeight: "80%",
+    maxHeight: "85%", // Limits how tall the modal can get on large screens.
     backgroundColor: colors.appBackground,
     borderRadius: 24,
-    padding: 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
     elevation: 10,
-    flexDirection: "column",
+    flex: 1,
+    overflow: "hidden",
+  },
+  contentWrapper: {
+    flex: 1, // This makes the wrapper expand to fill the modalContent.
+    flexDirection: "column", // This arranges the header and list vertically.
+    padding: 24, // The padding is now here, inside the scrollable boundary.
   },
   header: {
     alignItems: "center",
@@ -322,9 +397,6 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     color: colors.textPrimary,
   },
-  listContainer: {
-    flex: 1,
-  },
   itemContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -343,6 +415,7 @@ const styles = StyleSheet.create({
   },
   infoContainer: {
     flex: 1,
+    marginRight: 10,
   },
   itemName: {
     fontSize: 16,
@@ -366,9 +439,10 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     fontSize: 14,
   },
-  emptyContainer: {
+  centeredContent: {
+    flex: 1,
+    justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 40,
   },
   emptyTitle: {
     fontFamily: "Besley_600SemiBold",
@@ -384,6 +458,33 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 8,
     paddingHorizontal: 20,
+  },
+  initialTitle: {
+    fontFamily: "Besley_600SemiBold",
+    fontSize: 22,
+    color: colors.textPrimary,
+    marginTop: 16,
+    textAlign: "center",
+  },
+  initialSubtitle: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 15,
+    color: colors.textSecondary,
+    textAlign: "center",
+    marginTop: 8,
+    paddingHorizontal: 30,
+    marginBottom: 24,
+  },
+  findNowButton: {
+    backgroundColor: colors.accent,
+    paddingVertical: 16,
+    paddingHorizontal: 40,
+    borderRadius: 30,
+  },
+  findNowButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Nunito_700Bold",
+    fontSize: 18,
   },
 });
 

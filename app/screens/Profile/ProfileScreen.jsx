@@ -6,7 +6,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
+  Alert, // <-- Import Alert
   Image,
   FlatList,
   RefreshControl,
@@ -18,7 +18,8 @@ import { usePets } from "../../context/PetContext";
 import { useOrders } from "../../context/OrderContext";
 import { useBookings } from "../../context/BookingContext";
 import PetDetailsModal from "../../components/modals/PetDetailsModal";
-import PawscriptionModal from "../Menu/PawscriptionModal";
+// We can now remove the PawscriptionModal import as it's no longer used
+// import PawscriptionModal from "../Menu/PawscriptionModal";
 import TopBar from "../../components/TopBar/TopBar";
 import DynamicImage from "../../components/DynamicImage";
 import { colors } from "../../constants/colors";
@@ -79,6 +80,24 @@ const Section = memo(({ title, children, onViewAll, style }) => (
   </View>
 ));
 
+const PetCareTodoCard = memo(({ todo, onPress }) => (
+  <TouchableOpacity
+    style={[styles.cardBase, styles.todoCard]}
+    onPress={onPress}
+  >
+    <View style={styles.eventIconContainer}>
+      <Icon name="medkit-outline" size={24} color={colors.textBrown} />
+    </View>
+    <View style={styles.eventTextContainer}>
+      <Text style={styles.eventTitle}>{`Medication for ${todo.petName}`}</Text>
+      <Text
+        style={styles.eventSubtitle}
+        numberOfLines={1}
+      >{`View Pawscription Details`}</Text>
+    </View>
+  </TouchableOpacity>
+));
+
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user, refreshUserProfile } = useAuth();
@@ -89,11 +108,12 @@ const ProfileScreen = () => {
   const [isDetailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedPet, setSelectedPet] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isFetchingPrescription, setIsFetchingPrescription] = useState(false);
-  const [isPawscriptionModalVisible, setPawscriptionModalVisible] =
-    useState(false);
-  const [prescriptionData, setPrescriptionData] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // These states are no longer needed to manage the prescription modal logic
+  // const [isFetchingPrescription, setIsFetchingPrescription] = useState(false);
+  // const [isPawscriptionModalVisible, setPawscriptionModalVisible] = useState(false);
+  // const [prescriptionData, setPrescriptionData] = useState(null);
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -135,19 +155,27 @@ const ProfileScreen = () => {
     };
   }, [orders, bookings]);
 
-  const handlePetPress = async (pet) => {
+  // We keep petTodos logic to display the card, but it won't fetch real data
+  const petTodos = useMemo(
+    () =>
+      (pets?.content || [])
+        .filter((pet) => pet.hasPrescription) // A dummy flag if you had one, otherwise this filter isn't needed.
+        .map((pet) => ({
+          id: `todo-${pet.id}`,
+          petName: pet.name,
+          // We no longer need to attach the full prescription here
+        })),
+    [pets]
+  );
+
+  const handlePetPress = (pet) => {
     setSelectedPet(pet);
-    setIsFetchingPrescription(true);
     setDetailsModalVisible(true);
-    const fetchedPrescription = await fetchPrescriptionForPet(pet.id);
-    setPrescriptionData(fetchedPrescription);
-    setIsFetchingPrescription(false);
   };
 
   const handleCloseDetailsModal = () => {
     setDetailsModalVisible(false);
     setSelectedPet(null);
-    setPrescriptionData(null);
   };
 
   const handleEditPet = () => {
@@ -177,17 +205,16 @@ const ProfileScreen = () => {
     );
   };
 
-  const handleViewPrescription = () => {
-    if (!prescriptionData) {
-      Alert.alert(
-        "No Prescription",
-        "No active prescription found for this pet."
-      );
-      return;
-    }
-    handleCloseDetailsModal();
-    setPawscriptionModalVisible(true);
+  // --- START: MODIFIED FUNCTION ---
+  const handleViewPrescription = (todo) => {
+    // This now shows a simple alert instead of trying to fetch data or open a modal.
+    Alert.alert(
+      "Feature Coming Soon!",
+      `Viewing prescriptions for ${todo.petName} will be available here in a future update.`,
+      [{ text: "OK" }]
+    );
   };
+  // --- END: MODIFIED FUNCTION ---
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -277,6 +304,23 @@ const ProfileScreen = () => {
           )}
         </Section>
 
+        {/*
+          NOTE: The petTodos array will likely be empty since we removed the fetching logic.
+          This section will only appear if you manually add a `hasPrescription` flag to pet objects
+          for demonstration purposes. Otherwise, it will be correctly hidden.
+        */}
+        {petTodos.length > 0 && (
+          <Section title="Pet Care Todos">
+            {petTodos.map((todo) => (
+              <PetCareTodoCard
+                key={todo.id}
+                todo={todo}
+                onPress={() => handleViewPrescription(todo)}
+              />
+            ))}
+          </Section>
+        )}
+
         <Section title="Activity Summary">
           <View style={styles.statsContainer}>
             <ActivityStatCard
@@ -306,15 +350,20 @@ const ProfileScreen = () => {
         onEdit={handleEditPet}
         onDelete={handleDeletePet}
         isDeleting={isDeleting}
-        isFetchingPrescription={isFetchingPrescription}
-        hasPrescription={!!prescriptionData}
-        onViewPrescription={handleViewPrescription}
+        // These props are no longer needed
+        // isFetchingPrescription={isFetchingPrescription}
+        // hasPrescription={!!prescriptionData}
+        // onViewPrescription={handleViewPrescription}
       />
+
+      {/* The PawscriptionModal component is no longer needed and can be deleted */}
+      {/* 
       <PawscriptionModal
         isVisible={isPawscriptionModalVisible}
         onClose={() => setPawscriptionModalVisible(false)}
         prescriptionData={prescriptionData}
-      />
+      /> 
+      */}
     </SafeAreaView>
   );
 };
@@ -437,6 +486,40 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 10,
+  },
+  cardBase: {
+    borderRadius: 12,
+    marginBottom: 25,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  todoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: `${colors.alertPositive}20`,
+    padding: 14,
+    borderRadius: 16,
+    borderColor: colors.alertPositive,
+  },
+  eventIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "white",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  eventTextContainer: { flex: 1 },
+  eventTitle: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  eventSubtitle: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 13,
+    color: colors.textSecondary,
   },
 });
 
