@@ -110,9 +110,10 @@ export const apiLoginWithGoogle = (idToken) => {
 export const apiGetUserProfile = (userId) => apiClient.get(`/users/${userId}`);
 
 // Refactored to use apiClient (from develop)
-export const apiCheckoutOrder = (latitude, longitude) => {
+export const apiCheckoutOrder = (payload) => {
   return apiClient.post(
-    `/orders/checkout?latitude=${latitude}&longitude=${longitude}`
+    `/orders/checkout`,
+    payload
   );
 };
 
@@ -173,6 +174,10 @@ export const apiCalculateBookingPrice = (serviceId, latitude, longitude) => {
   return apiClient.get(
     `/bookings/calculate-price?serviceId=${serviceId}&latitude=${latitude}&longitude=${longitude}`
   );
+};
+
+export const apiCalculateOrderPrice = (payload) => {
+  return apiClient.post("/orders/calculate-price", payload);
 };
 
 // Combined logic for nearby businesses

@@ -37,9 +37,36 @@ const InfoCard = ({ icon, title, content, children, onPress, isEmergency = false
     </TouchableOpacity>
 );
 const OperatingHours = ({ hours }) => {
-    if (!hours || typeof hours !== 'object' || Object.keys(hours).length === 0) { return <Text style={styles.infoCardContent}>Not available</Text>; }
+    if (!hours || typeof hours !== 'object' || Object.keys(hours).length === 0) {
+        return <Text style={styles.infoCardContent}>Not available</Text>;
+    }
+
     const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    return (<View>{weekDays.map((day) => (<View key={day} style={styles.hoursRow}><Text style={styles.dayText}>{day}</Text><Text style={[styles.hoursText, !hours[day.toLowerCase()] && styles.hoursTextClosed]}>{hours[day.toLowerCase()] || 'Closed'}</Text></View>))}</View>);
+
+    const formatDayHours = (dayKey) => {
+        const dayHours = hours[dayKey];
+        if (!dayHours) {
+            return 'Closed';
+        }
+        if (typeof dayHours === 'object' && dayHours.open && dayHours.close) {
+            return `${dayHours.open} - ${dayHours.close}`;
+        }
+        // Fallback in case the format is just a string
+        return String(dayHours);
+    };
+
+    return (
+        <View>
+            {weekDays.map((day) => (
+                <View key={day} style={styles.hoursRow}>
+                    <Text style={styles.dayText}>{day}</Text>
+                    <Text style={[styles.hoursText, !hours[day.toLowerCase()] && styles.hoursTextClosed]}>
+                        {formatDayHours(day.toLowerCase())}
+                    </Text>
+                </View>
+            ))}
+        </View>
+    );
 };
 const ProductCard = ({ product, onPress }) => (
     <TouchableOpacity style={styles.card} onPress={onPress}>

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   SafeAreaView,
   View,
@@ -10,6 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from 'expo-location';
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
@@ -49,8 +51,9 @@ const DetailCard = ({ icon, title, children }) => (
 
 const OrderDetailsScreen = ({ route, navigation }) => {
   const { orderId: routeOrderId, orderData: initialOrderData } = route.params;
-  const [orderData, setOrderData] = useState(initialOrderData);
-  const [isLoading, setIsLoading] = useState(!initialOrderData);
+  const [orderData, setOrderData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [geocodedDisplayAddress, setGeocodedDisplayAddress] = useState(null);
   const [isPolling, setIsPolling] = useState(false);
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
@@ -85,15 +88,48 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     // if the polling hasn't caught up or if polling is not active.
     if (orderId && token) {
       apiGetOrderById(orderId, token)
-        .then(setOrderData)
+        .then(async (fetchedOrder) => {
+          let updatedOrderData = { ...fetchedOrder };
+
+          if (
+            updatedOrderData.deliveryLatitude && updatedOrderData.deliveryLongitude
+          ) {
+            try {
+              const geocodedAddress = await Location.reverseGeocodeAsync({
+                latitude: updatedOrderData.deliveryLatitude,
+                longitude: updatedOrderData.deliveryLongitude,
+              });
+
+              if (geocodedAddress && geocodedAddress.length > 0) {
+                const address = geocodedAddress[0];
+                const fullAddress = [
+                  address.name,
+                  address.street,
+                  address.city,
+                  address.region,
+                  address.postalCode,
+                  address.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+                setGeocodedDisplayAddress(fullAddress);
+              } else {
+                setGeocodedDisplayAddress(null);
+              }
+            } catch (geoError) {
+              console.error("Reverse geocoding failed after payment result:", geoError);
+              setGeocodedDisplayAddress(null);
+            }
+          } else {
+            setGeocodedDisplayAddress(null);
+          }
+          setOrderData(updatedOrderData);
+        })
         .catch(err => console.error("Failed to refetch order after payment result:", err));
     }
   };
 
-  console.log(
-    "OrderData in OrderDetailsScreen:",
-    JSON.stringify(orderData, null, 2)
-  );
+  
 
   useEffect(() => {
     if (
@@ -105,32 +141,68 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     }
   }, [orderData?.status, removePurchasedItems]);
 
-  useEffect(() => {
-    const fetchOrder = async () => {
-      if (!orderId || !token) {
-        setIsLoading(false);
-        return;
-      }
-      try {
-        const fetchedOrder = await apiGetOrderById(orderId, token);
-        setOrderData(fetchedOrder);
-      } catch (error) {
-        Alert.alert("Error", "Could not load order details.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  useFocusEffect(
+    useCallback(() => {
+      const fetchOrder = async () => {
+        if (!orderId || !token) {
+          setIsLoading(false);
+          return;
+        }
+        setIsLoading(true);
+        try {
+          const fetchedOrder = await apiGetOrderById(orderId, token);
+          let updatedOrderData = { ...fetchedOrder };
 
-    if (!orderData || !orderData.items) {
+          // Always attempt reverse geocoding if coordinates are available
+          if (updatedOrderData.deliveryLatitude && updatedOrderData.deliveryLongitude) {
+            try {
+              const geocodedAddress = await Location.reverseGeocodeAsync({
+                latitude: updatedOrderData.deliveryLatitude,
+                longitude: updatedOrderData.deliveryLongitude,
+              });
+
+              if (geocodedAddress && geocodedAddress.length > 0) {
+                const address = geocodedAddress[0];
+                const fullAddress = [
+                  address.name,
+                  address.street,
+                  address.city,
+                  address.region,
+                  address.postalCode,
+                  address.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+                setGeocodedDisplayAddress(fullAddress);
+              } else {
+                setGeocodedDisplayAddress(null); // Clear if no geocoded address found
+              }
+            } catch (geoError) {
+              console.error("Reverse geocoding failed for order:", geoError);
+              setGeocodedDisplayAddress(null); // Clear on error
+            }
+          } else {
+            setGeocodedDisplayAddress(null); // Clear if no coordinates
+          }
+
+          setOrderData(updatedOrderData); // Set state with the new object
+          console.log("Final orderData after geocoding and state update:", JSON.stringify(updatedOrderData, null, 2));
+        } catch (error) {
+          Alert.alert("Error", "Could not load order details.");
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
       fetchOrder();
-    }
-  }, [orderId, token]);
+    }, [orderId, token])
+  );
 
   useEffect(() => {
     let pollInterval;
 
     const startPolling = async () => {
-      const currentOrderId = initialOrderData?.id;
+      const currentOrderId = orderId; // Use the derived orderId
       const currentToken = token;
 
       if (!currentOrderId || !currentToken) {
@@ -151,15 +223,52 @@ const OrderDetailsScreen = ({ route, navigation }) => {
               currentOrderId,
               currentToken
             );
+
+            // Perform reverse geocoding if needed for polling updates
+            let polledOrderData = { ...updatedOrder }; // Create a copy
+
             if (
-              updatedOrder.status !== "PENDING" &&
-              updatedOrder.status !== "PENDING_PAYMENT"
+              polledOrderData.deliveryLatitude && polledOrderData.deliveryLongitude
+            ) {
+              try {
+                const geocodedAddress = await Location.reverseGeocodeAsync({
+                  latitude: polledOrderData.deliveryLatitude,
+                  longitude: polledOrderData.deliveryLongitude,
+                });
+
+                if (geocodedAddress && geocodedAddress.length > 0) {
+                  const address = geocodedAddress[0];
+                  const fullAddress = [
+                    address.name,
+                    address.street,
+                    address.city,
+                    address.region,
+                    address.postalCode,
+                    address.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ");
+                  setGeocodedDisplayAddress(fullAddress);
+                } else {
+                  setGeocodedDisplayAddress(null);
+                }
+              } catch (geoError) {
+                console.error("Reverse geocoding failed during polling:", geoError);
+                setGeocodedDisplayAddress(null);
+              }
+            } else {
+              setGeocodedDisplayAddress(null);
+            }
+
+            if (
+              polledOrderData.status !== "PENDING" &&
+              polledOrderData.status !== "PENDING_PAYMENT"
             ) {
               clearInterval(pollInterval);
               setIsPolling(false);
-              setOrderData(updatedOrder);
+              setOrderData(polledOrderData); // Update with the new object
             } else {
-              setOrderData(updatedOrder);
+              setOrderData(polledOrderData); // Update with the new object
             }
           } catch (err) {
             console.error("Polling error:", err);
@@ -176,10 +285,13 @@ const OrderDetailsScreen = ({ route, navigation }) => {
       }
     };
 
+    // Call startPolling when dependencies change
+    startPolling();
+
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [initialOrderData?.id, token, orderData?.status]);
+  }, [orderId, token, orderData?.status]);
 
   if (isLoading || !orderData) {
     return (
@@ -258,9 +370,34 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         />
 
         <DetailCard icon="location-outline" title="Shipping Address">
-          <Text style={styles.cardText}>
-            {orderData.customer?.address || "Not available"}
-          </Text>
+          {orderData.deliveryType === 'DELIVERY' ? (
+            <>
+              {geocodedDisplayAddress ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Address:</Text> {geocodedDisplayAddress}
+                </Text>
+              ) : null}
+              {orderData.deliveryAddress && orderData.deliveryAddress !== geocodedDisplayAddress ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Detail Address:</Text> {orderData.deliveryAddress}
+                </Text>
+              ) : null}
+              {orderData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Notes:</Text> {orderData.deliveryAddressDetail}
+                </Text>
+              ) : null}
+              {!geocodedDisplayAddress && !orderData.deliveryAddress && !orderData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>Delivery address not available.</Text>
+              ) : null}
+            </>
+          ) : orderData.deliveryType === 'PICKUP' ? (
+            <Text style={styles.cardText}>
+              {orderData.businessAddress || "Pickup address not available."}
+            </Text>
+          ) : (
+            <Text style={styles.cardText}>Not available</Text>
+          )}
         </DetailCard>
 
         <DetailCard icon="list-outline" title="Order Summary">
@@ -414,6 +551,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textPrimary,
     lineHeight: 22,
+  },
+  addressLabel: {
+    fontFamily: "Nunito_700Bold",
+    color: colors.textBrown,
   },
   itemRow: {
     flexDirection: "row",

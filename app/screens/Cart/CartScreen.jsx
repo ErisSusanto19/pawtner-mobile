@@ -152,11 +152,17 @@ const CartScreen = ({ navigation }) => {
     const calculateShipping = async () => {
       if (userLocation?.coords && rawCartItems.length > 0) {
         setIsCalculatingShipping(true);
+        
+        const payload = {
+          deliveryType: "DELIVERY",
+          deliveryLocationType: "CURRENT_GPS",
+          deliveryLatitude: userLocation.coords.latitude,
+          deliveryLongitude: userLocation.coords.longitude,
+          // Backend akan menggunakan item dari keranjang pengguna yang terkait dengan token otentikasi
+        };
+
         try {
-          const priceCalculationResponse = await apiCalculateOrderPrice(
-            userLocation.coords.latitude,
-            userLocation.coords.longitude
-          );
+          const priceCalculationResponse = await apiCalculateOrderPrice(payload);
           setCalculatedShippingFee(priceCalculationResponse.shippingFee || 0);
         } catch (error) {
           console.error("Error calculating shipping fee:", error);
@@ -203,8 +209,8 @@ const CartScreen = ({ navigation }) => {
 
     return [
       {
-        title: cart.businessName,
-        businessId: cart.businessId,
+        title: cart.business?.name || "My Cart", // Updated to use business object
+        businessId: cart.business?.id, // Updated to use business object
         data: enrichedCartItems,
       },
     ];
@@ -254,6 +260,7 @@ const CartScreen = ({ navigation }) => {
       items: enrichedCheckedItems,
       subtotal: subtotal,
       shipping: calculatedShippingFee,
+      business: cart.business, // Pass the full business object
     });
   };
 

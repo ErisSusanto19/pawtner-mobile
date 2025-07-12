@@ -132,20 +132,14 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
     <View style={styles.greetingContainer}>
       <View style={{ flex: 1 }}>
         {renderGreeting()}
-        <View style={styles.subheaderContainer} numberOfLines={3}>
-          <Text style={styles.greetingSubheader}>
+        <View style={styles.subheaderContainer}>
+          <Text style={styles.greetingSubheader} numberOfLines={2}>
             Your{" "}
+            <Text style={styles.dynamicWord}>{selectedPetName}</Text>
+            's day just got{" "}
+            <Text style={styles.dynamicWord}>{ADJECTIVES[adjectiveIndex]}</Text>
+            .
           </Text>
-          <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
-            {selectedPetName}
-          </Text>
-          <Text style={styles.greetingSubheader}>'s day just got{" "}</Text>
-          <Animated.View style={{ opacity: fadeAnim }}>
-            <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
-              {ADJECTIVES[adjectiveIndex]}
-            </Text>
-          </Animated.View>
-          <Text style={styles.greetingSubheader}>.</Text>
         </View>
       </View>
       <TouchableOpacity
@@ -338,12 +332,12 @@ const useHomeData = () => {
     carousel: true,
     task: false,
   });
-  const [selectedPetId, setSelectedPetId] = useState(null);
+  const [userSelectedPetId, setUserSelectedPetId] = useState(null);
 
-  useEffect(() => {
-    if (!selectedPetId && pets?.content?.length > 0)
-      setSelectedPetId(pets.content[0].id);
-  }, [pets, selectedPetId]);
+  const selectedPetId = useMemo(
+    () => userSelectedPetId ?? pets?.content?.[0]?.id,
+    [userSelectedPetId, pets]
+  );
 
   useEffect(() => {
     const fetchTaskForSelectedPet = async () => {
@@ -428,18 +422,20 @@ const useHomeData = () => {
         if (stored) {
           const { fact, date } = JSON.parse(stored);
           if (date === today) {
-            setState((prev) => ({ ...prev, funFact: fact }));
+            const factText = fact && fact.reply ? fact.reply : fact;
+            setState((prev) => ({ ...prev, funFact: factText }));
             setIsLoading((prev) => ({ ...prev, funFact: false }));
             return;
           }
         }
         apiGetFunFact(token)
           .then((newFact) => {
+            const factText = newFact && newFact.reply ? newFact.reply : newFact;
             AsyncStorage.setItem(
               FUN_FACT_STORAGE_KEY,
-              JSON.stringify({ fact: newFact, date: today })
+              JSON.stringify({ fact: factText, date: today })
             );
-            setState((prev) => ({ ...prev, funFact: newFact }));
+            setState((prev) => ({ ...prev, funFact: factText }));
           })
           .catch(() => {})
           .finally(() => setIsLoading((prev) => ({ ...prev, funFact: false })));
@@ -508,7 +504,7 @@ const useHomeData = () => {
     ...state,
     isLoading,
     selectedPetId,
-    setSelectedPetId,
+    setSelectedPetId: setUserSelectedPetId,
     selectedPetName,
     petSpecificBookings,
   };

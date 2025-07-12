@@ -222,8 +222,13 @@ const ShopScreen = ({ navigation, route }) => {
         <View style={styles.filterRow}>
           <View style={styles.segmentedControlContainer}>
             <SegmentedControl
-              segments={["All", "Products", "Services"]}
-              onFilterChange={setActiveFilter}
+              segments={[
+                { label: "All", value: "All" },
+                { label: "Products", value: "Products" },
+                { label: "Services", value: "Services" },
+              ]}
+              activeSegment={activeFilter}
+              onChange={setActiveFilter}
             />
           </View>
           <TouchableOpacity

@@ -54,3 +54,23 @@ export const timeUntil = (dateString) => {
 
   return "a moment";
 };
+
+export const formatBookingDateTime = (isoString) => {
+  if (!isoString) return "Date not available";
+  try {
+    const date = new Date(isoString);
+    const options = {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    };
+    return new Intl.DateTimeFormat('en-US', options).format(date);
+  } catch (error) {
+    console.error("Error formatting date:", error);
+    return "Invalid Date";
+  }
+};

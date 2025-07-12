@@ -34,8 +34,12 @@ export const BookingProvider = ({ children }) => {
           },
         })
       );
-      if (!isEqual(bookings, enrichedBookings)) {
-        setBookings(enrichedBookings);
+      
+      // Sort bookings by creation time in ascending order (oldest first)
+      const sortedBookings = enrichedBookings.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+      if (!isEqual(bookings, sortedBookings)) {
+        setBookings(sortedBookings);
       }
     } catch (error) {
       console.error("Failed to fetch bookings:", error);

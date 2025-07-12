@@ -10,11 +10,12 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from 'expo-location';
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetBusinessById } from "../../services/api";
-import { formatRupiah } from "../../utils/formatters";
+import { apiGetBookingById } from "../../services/api";
+import { formatRupiah, formatBookingDateTime } from "../../utils/formatters";
 
 const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
@@ -49,6 +50,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const [bookingData, setBookingData] = useState(initialBookingData || null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [geocodedDisplayAddress, setGeocodedDisplayAddress] = useState(null);
   const { token } = useAuth();
 
   const bookingId = initialBookingData?.id || routeBookingId;
@@ -86,6 +88,40 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         setIsLoading(true);
         try {
           const fetchedData = await apiGetBookingById(bookingId, token);
+          console.log("[BookingDetailsScreen] Fetched Booking Data:", JSON.stringify(fetchedData, null, 2));
+
+          // Always attempt reverse geocoding if coordinates are available
+          if (fetchedData.deliveryLatitude && fetchedData.deliveryLongitude) {
+            try {
+              const geocodedAddress = await Location.reverseGeocodeAsync({
+                latitude: fetchedData.deliveryLatitude,
+                longitude: fetchedData.deliveryLongitude,
+              });
+
+              if (geocodedAddress && geocodedAddress.length > 0) {
+                const address = geocodedAddress[0];
+                const fullAddress = [
+                  address.name,
+                  address.street,
+                  address.city,
+                  address.region,
+                  address.postalCode,
+                  address.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+                setGeocodedDisplayAddress(fullAddress);
+              } else {
+                setGeocodedDisplayAddress(null); // Clear if no geocoded address found
+              }
+            } catch (geoError) {
+              console.error("Reverse geocoding failed:", geoError);
+              setGeocodedDisplayAddress(null); // Clear on error
+            }
+          } else {
+            setGeocodedDisplayAddress(null); // Clear if no coordinates
+          }
+
           setBookingData(fetchedData);
           setError(null);
         } catch (err) {
@@ -168,7 +204,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         />
         <InfoRow
           label="Booking Date"
-          value={new Date(bookingData.createdAt).toLocaleDateString()}
+          value={formatBookingDateTime(bookingData.startTime)}
         />
         <InfoRow
           label="Status"
@@ -195,10 +231,42 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           </Text>
         </DetailCard>
 
-        <DetailCard icon="location-outline" title="Client Address">
-          <Text style={styles.cardText}>
-            {bookingData.customer?.address || "Not available"}
-          </Text>
+        <DetailCard
+          icon="location-outline"
+          title={
+            bookingData.deliveryType === 'PICKUP'
+              ? "Pickup Location"
+              : "Delivery Address"
+          }
+        >
+          {bookingData.deliveryType === 'DELIVERY' ? (
+            <>
+              {geocodedDisplayAddress ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Address:</Text> {geocodedDisplayAddress}
+                </Text>
+              ) : null}
+              {bookingData.deliveryAddress && bookingData.deliveryAddress !== geocodedDisplayAddress ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Detail Address:</Text> {bookingData.deliveryAddress}
+                </Text>
+              ) : null}
+              {bookingData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>
+                  <Text style={styles.addressLabel}>Notes:</Text> {bookingData.deliveryAddressDetail}
+                </Text>
+              ) : null}
+              {!geocodedDisplayAddress && !bookingData.deliveryAddress && !bookingData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>Delivery address not available.</Text>
+              ) : null}
+            </>
+          ) : bookingData.deliveryType === 'PICKUP' ? (
+            <Text style={styles.cardText}>
+              {bookingData.businessAddress || "Pickup address not available."}
+            </Text>
+          ) : (
+            <Text style={styles.cardText}>Not available</Text>
+          )}
         </DetailCard>
 
         <DetailCard icon="list-outline" title="Service Summary">
@@ -361,6 +429,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     lineHeight: 22,
   },
+  addressLabel: {
+    fontFamily: "Nunito_700Bold",
+    color: colors.textBrown,
+  },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -425,3 +497,4 @@ const styles = StyleSheet.create({
 });
 
 export default BookingDetailsScreen;
+
