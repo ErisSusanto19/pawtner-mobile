@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, memo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, memo } from "react";
 import {
   SafeAreaView,
   StyleSheet,
@@ -6,7 +6,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert, // <-- Import Alert
+  Alert,
   Image,
   FlatList,
   RefreshControl,
@@ -18,8 +18,7 @@ import { usePets } from "../../context/PetContext";
 import { useOrders } from "../../context/OrderContext";
 import { useBookings } from "../../context/BookingContext";
 import PetDetailsModal from "../../components/modals/PetDetailsModal";
-// We can now remove the PawscriptionModal import as it's no longer used
-// import PawscriptionModal from "../Menu/PawscriptionModal";
+import PawscriptionModal from "../Menu/PawscriptionModal";
 import TopBar from "../../components/TopBar/TopBar";
 import DynamicImage from "../../components/DynamicImage";
 import { colors } from "../../constants/colors";
@@ -100,7 +99,7 @@ const PetCareTodoCard = memo(({ todo, onPress }) => (
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
-  const { user, refreshUserProfile } = useAuth();
+  const { user, refreshUserProfile, token } = useAuth();
   const { pets, refreshPets, deletePet, fetchPrescriptionForPet } = usePets();
   const { orders, fetchOrdersForUser } = useOrders();
   const { bookings, fetchBookingsForUser } = useBookings();
@@ -109,11 +108,11 @@ const ProfileScreen = () => {
   const [selectedPet, setSelectedPet] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [petTodos, setPetTodos] = useState([]);
 
-  // These states are no longer needed to manage the prescription modal logic
-  // const [isFetchingPrescription, setIsFetchingPrescription] = useState(false);
-  // const [isPawscriptionModalVisible, setPawscriptionModalVisible] = useState(false);
-  // const [prescriptionData, setPrescriptionData] = useState(null);
+  const [isPawscriptionModalVisible, setPawscriptionModalVisible] =
+    useState(false);
+  const [activePrescriptions, setActivePrescriptions] = useState([]);
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -131,12 +130,42 @@ const ProfileScreen = () => {
     fetchBookingsForUser,
   ]);
 
+  useEffect(() => {
+    const fetchTodos = async () => {
+      if (!pets?.content || !token) {
+        setPetTodos([]);
+        return;
+      }
+
+      const todoPromises = pets.content.map(async (pet) => {
+        const petDetails = await fetchPrescriptionForPet(pet.id);
+
+        if (petDetails?.prescriptions?.length > 0) {
+          const sortedPrescriptions = petDetails.prescriptions.sort(
+            (a, b) => new Date(b.issueDate) - new Date(a.issueDate)
+          );
+          return {
+            id: `todo-${pet.id}`,
+            petName: pet.name,
+            prescriptions: sortedPrescriptions,
+          };
+        }
+        return null;
+      });
+
+      const resolvedTodos = (await Promise.all(todoPromises)).filter(Boolean);
+      setPetTodos(resolvedTodos);
+    };
+
+    fetchTodos();
+  }, [pets, token, fetchPrescriptionForPet]);
+
   const activityStats = useMemo(() => {
     const completedOrders = (orders || []).filter((o) =>
-      ["COMPLETED", "SETTLEMENT"].includes(o.status.toUpperCase())
+      ["COMPLETED", "SETTLEMENT"].includes(o.status?.toUpperCase())
     );
     const completedBookings = (bookings || []).filter(
-      (b) => b.status.toUpperCase() === "COMPLETED"
+      (b) => b.status?.toUpperCase() === "COMPLETED"
     );
     const totalSpent =
       completedOrders.reduce(
@@ -147,26 +176,12 @@ const ProfileScreen = () => {
         (sum, booking) => sum + (booking.totalPrice || 0),
         0
       );
-
     return {
       orderCount: orders.length,
       bookingCount: bookings.length,
       totalSpent: formatRupiahShort(totalSpent),
     };
   }, [orders, bookings]);
-
-  // We keep petTodos logic to display the card, but it won't fetch real data
-  const petTodos = useMemo(
-    () =>
-      (pets?.content || [])
-        .filter((pet) => pet.hasPrescription) // A dummy flag if you had one, otherwise this filter isn't needed.
-        .map((pet) => ({
-          id: `todo-${pet.id}`,
-          petName: pet.name,
-          // We no longer need to attach the full prescription here
-        })),
-    [pets]
-  );
 
   const handlePetPress = (pet) => {
     setSelectedPet(pet);
@@ -205,16 +220,14 @@ const ProfileScreen = () => {
     );
   };
 
-  // --- START: MODIFIED FUNCTION ---
   const handleViewPrescription = (todo) => {
-    // This now shows a simple alert instead of trying to fetch data or open a modal.
-    Alert.alert(
-      "Feature Coming Soon!",
-      `Viewing prescriptions for ${todo.petName} will be available here in a future update.`,
-      [{ text: "OK" }]
-    );
+    if (todo && todo.prescriptions && todo.prescriptions.length > 0) {
+      setActivePrescriptions(todo.prescriptions);
+      setPawscriptionModalVisible(true);
+    } else {
+      Alert.alert("Error", "Could not find prescription details.");
+    }
   };
-  // --- END: MODIFIED FUNCTION ---
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -304,11 +317,6 @@ const ProfileScreen = () => {
           )}
         </Section>
 
-        {/*
-          NOTE: The petTodos array will likely be empty since we removed the fetching logic.
-          This section will only appear if you manually add a `hasPrescription` flag to pet objects
-          for demonstration purposes. Otherwise, it will be correctly hidden.
-        */}
         {petTodos.length > 0 && (
           <Section title="Pet Care Todos">
             {petTodos.map((todo) => (
@@ -350,20 +358,13 @@ const ProfileScreen = () => {
         onEdit={handleEditPet}
         onDelete={handleDeletePet}
         isDeleting={isDeleting}
-        // These props are no longer needed
-        // isFetchingPrescription={isFetchingPrescription}
-        // hasPrescription={!!prescriptionData}
-        // onViewPrescription={handleViewPrescription}
       />
 
-      {/* The PawscriptionModal component is no longer needed and can be deleted */}
-      {/* 
       <PawscriptionModal
         isVisible={isPawscriptionModalVisible}
         onClose={() => setPawscriptionModalVisible(false)}
-        prescriptionData={prescriptionData}
-      /> 
-      */}
+        prescriptions={activePrescriptions}
+      />
     </SafeAreaView>
   );
 };

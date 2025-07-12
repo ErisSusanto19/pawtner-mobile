@@ -219,12 +219,10 @@ const EmergencyCallModal = ({ isVisible, onClose }) => {
       );
     }
 
-    // THE LIST ITSELF
     return (
       <FlatList
-        // THIS IS THE MOST CRITICAL PROP. It tells the list to expand and fill the remaining space.
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1 }} // Ensures empty-list content can also fill the space and be centered.
+        contentContainerStyle={{ flexGrow: 1 }}
         data={filteredContacts}
         renderItem={({ item }) => <ContactItem item={item} />}
         keyExtractor={(item) => item.id}
@@ -344,7 +342,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: "100%",
-    maxHeight: "85%", // Limits how tall the modal can get on large screens.
+    maxHeight: "85%",
     backgroundColor: colors.appBackground,
     borderRadius: 24,
     shadowColor: "#000",
@@ -356,9 +354,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   contentWrapper: {
-    flex: 1, // This makes the wrapper expand to fill the modalContent.
-    flexDirection: "column", // This arranges the header and list vertically.
-    padding: 24, // The padding is now here, inside the scrollable boundary.
+    flex: 1,
+    flexDirection: "column",
+    padding: 24,
   },
   header: {
     alignItems: "center",
