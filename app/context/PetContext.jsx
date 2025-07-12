@@ -105,7 +105,10 @@ export const PetProvider = ({ children }) => {
       };
     try {
       await apiDeletePet(petId, token);
-      await fetchPetsForUser();
+      setPets((prevPets) => ({
+        ...prevPets,
+        content: prevPets.content.filter((pet) => pet.id !== petId),
+      }));
       return { success: true };
     } catch (error) {
       console.error("Failed to delete pet:", error);

@@ -81,23 +81,30 @@ const MyPetScreen = () => {
 
   const handleDelete = () => {
     if (!selectedPet) return;
-    handleCloseDetailsModal(); 
-    setTimeout(() => setDeleteConfirmVisible(true), 250); 
+    handleCloseDetailsModal();
+    setTimeout(() => setDeleteConfirmVisible(true), 250);
   };
 
   const performDelete = async () => {
     if (!selectedPet) return;
+    const petName = selectedPet.name;
     setDeleteConfirmVisible(false);
-    setIsDeleting(true); 
+    setIsDeleting(true);
     console.log(`[MyPetsScreen] Deleting pet: ${selectedPet.name}`);
     const result = await deletePet(selectedPet.id);
     setIsDeleting(false);
+    if (result.error && result.error.includes("Data integrity violation")) {
+      Alert.alert(
+        "Deletion Failed",
+        `Could not delete ${petName}. This pet might be linked to existing bookings or orders. Please contact support if you believe this is an error.`
+      );
+    }
     if (!result.success) {
       console.error(`[MyPetsScreen] Failed to delete pet:`, result.error);
     } else {
       console.log(`[MyPetsScreen] Successfully deleted pet.`);
     }
-    setSelectedPet(null); 
+    setSelectedPet(null);
   };
 
   const renderContent = () => {
