@@ -65,7 +65,7 @@ const getStatusColor = (status) => {
 
 const ADJECTIVES = ["better", "easier", "nicer", "happier", "safer", "warmer"];
 
-const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
+const PersonalizedHeader = ({ user, navigation, selectedPetName }) => {
   const [adjectiveIndex, setAdjectiveIndex] = useState(0);
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
@@ -86,7 +86,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [fadeAnim]);
+  }, []);
 
   const renderGreeting = () => {
     const name = user?.name || "Pawner";
@@ -140,6 +140,18 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
             <Text style={styles.dynamicWord}>{ADJECTIVES[adjectiveIndex]}</Text>
             .
           </Text>
+        <View style={styles.subheaderContainer} numberOfLines={3}>
+          <Text style={styles.greetingSubheader}>Your </Text>
+          <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
+            {selectedPetName}
+          </Text>
+          <Text style={styles.greetingSubheader}>'s day just got </Text>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
+              {ADJECTIVES[adjectiveIndex]}
+            </Text>
+          </Animated.View>
+          <Text style={styles.greetingSubheader}>.</Text>
         </View>
       </View>
       <TouchableOpacity
@@ -155,7 +167,7 @@ const PersonalizedHeader = memo(({ user, navigation, selectedPetName }) => {
       </TouchableOpacity>
     </View>
   );
-});
+};
 
 const FunFactCard = memo(({ fact, isLoading, onDismiss }) => (
   <View style={styles.funFactCard}>
@@ -297,7 +309,7 @@ const ItemCard = memo(({ item, onPress, style }) => (
   </TouchableOpacity>
 ));
 
-const Section = ({ title, children, onViewAll, style }) => (
+const Section = memo(({ title, children, onViewAll, style }) => (
   <View style={[{ marginBottom: SECTION_SPACING }, style]}>
     {title && (
       <View style={styles.sectionHeaderContainer}>
@@ -311,7 +323,7 @@ const Section = ({ title, children, onViewAll, style }) => (
     )}
     {children}
   </View>
-);
+));
 
 const useHomeData = () => {
   const { token } = useAuth();
@@ -334,14 +346,26 @@ const useHomeData = () => {
   });
   const [userSelectedPetId, setUserSelectedPetId] = useState(null);
 
-  const selectedPetId = useMemo(
-    () => userSelectedPetId ?? pets?.content?.[0]?.id,
-    [userSelectedPetId, pets]
-  );
+  useEffect(() => {
+    if (!selectedPetId && pets?.content?.length > 0)
+      setSelectedPetId(pets.content[0].id);
+  }, [pets, selectedPetId]);
+
+  useEffect(() => {
+    if (selectedPetId && pets?.content) {
+      const petExists = pets.content.some((p) => p.id === selectedPetId);
+      if (!petExists) {
+        setSelectedPetId(pets.content.length > 0 ? pets.content[0].id : null);
+      }
+    } else if (pets?.content?.length === 0) {
+      setSelectedPetId(null);
+    }
+  }, [pets, selectedPetId]);
 
   useEffect(() => {
     const fetchTaskForSelectedPet = async () => {
-      if (!selectedPetId || !token) {
+      const petExists = pets?.content?.some((p) => p.id === selectedPetId);
+      if (!selectedPetId || !token || !petExists) {
         setState((prev) => ({ ...prev, nextUpcomingTask: null }));
         return;
       }
@@ -384,8 +408,9 @@ const useHomeData = () => {
         setIsLoading((prev) => ({ ...prev, task: false }));
       }
     };
+
     fetchTaskForSelectedPet();
-  }, [selectedPetId, token]);
+  }, [selectedPetId, token, pets]);
 
   useEffect(() => {
     if (token) {

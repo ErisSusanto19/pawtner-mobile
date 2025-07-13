@@ -43,6 +43,10 @@ export const apiUpdateUserProfile = (updatedData) => {
 
   formData.append("user", JSON.stringify(userData));
 
+  if (updatedData.deleteImage) {
+    formData.append("deleteImage", "true");
+  }
+
   if (updatedData.image_url && updatedData.image_url.startsWith("file://")) {
     const uri = updatedData.image_url;
     const fileType = uri.split(".").pop();
@@ -73,6 +77,10 @@ const createPetFormData = (petData) => {
   };
 
   formData.append("pet", JSON.stringify(petJson));
+
+  if (petData.deleteImage) {
+    formData.append("deleteImage", "true");
+  }
 
   if (petData.imageUri && petData.imageUri.startsWith("file://")) {
     const uri = petData.imageUri;
