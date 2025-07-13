@@ -62,23 +62,23 @@ const BookingCard = ({ booking, onContinuePayment, navigation }) => (
     style={styles.cardContainer}
     onPress={() => {
       if (booking.status !== "AWAITING_PAYMENT") {
-        navigation.navigate("BookingDetails", { bookingData: booking });
+        navigation.navigate("BookingDetails", { bookingId: booking.id });
       }
     }}
   >
     <View style={styles.cardHeader}>
       <DynamicImage
         imageUrl={booking.serviceImageUrl}
-        fallbackIcon={booking.service.icon}
+        fallbackIcon={booking.service?.icon || 'storefront-outline'}
         style={styles.serviceImage}
-        placeholderColor={booking.service.bgColor}
+        placeholderColor={booking.service?.bgColor}
         iconSize={32}
       />
       <View style={styles.headerTextContainer}>
         <Text style={styles.cardTitle} numberOfLines={2}>
-          {booking.service.name}
+          {booking.serviceName}
         </Text>
-        <Text style={styles.cardSubtitle}>For {booking.pet.name}</Text>
+        <Text style={styles.cardSubtitle}>For {booking.petName}</Text>
       </View>
     </View>
     <View style={styles.divider} />
@@ -90,7 +90,7 @@ const BookingCard = ({ booking, onContinuePayment, navigation }) => (
         Business: {booking.businessName || "N/A"}
       </Text>
       <Text style={styles.cardDetailText}>
-        Date: {new Date(booking.createdAt).toLocaleDateString()} at{" "}
+        Date: {new Date(booking.startTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} at{" "}
         {new Date(booking.startTime).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -113,7 +113,7 @@ const BookingCard = ({ booking, onContinuePayment, navigation }) => (
         </View>
       </View>
     </View>
-    {booking.status === "AWAITING_PAYMENT" && (
+    {(booking.status === "AWAITING_PAYMENT" || booking.status === "PENDING_PAYMENT") && (
       <>
         <View style={styles.divider} />
         <View style={styles.actionSection}>
@@ -136,26 +136,6 @@ const MyBookingsScreen = ({ navigation }) => {
   const [paymentUrl, setPaymentUrl] = useState("");
   const [currentBooking, setCurrentBooking] = useState(null);
 
-  const sortedBookings = React.useMemo(() => {
-    if (!bookings) return [];
-    return [...bookings].sort((a, b) => {
-      return new Date(b.bookingDate) - new Date(a.bookingDate);
-    });
-  }, [bookings]);
-
-  React.useEffect(() => {
-    if (bookings) {
-      console.log("My Bookings:", JSON.stringify(bookings, null, 2));
-    }
-  }, [bookings]);
-
-  React.useEffect(() => {
-    console.log("MyBookingsScreen mounted");
-    return () => {
-      console.log("MyBookingsScreen unmounted");
-    };
-  }, []);
-
   useFocusEffect(
     useCallback(() => {
       console.log("MyBookingsScreen focused, fetching bookings.");
@@ -170,21 +150,16 @@ const MyBookingsScreen = ({ navigation }) => {
   }, [fetchBookingsForUser]);
 
   const handleContinuePayment = (booking) => {
-    if (booking.redirectUrl) {
-      setPaymentUrl(booking.redirectUrl);
-      setPaymentModalVisible(true);
+    const url = booking.redirectUrl || (booking.snapToken ? `https://app.sandbox.midtrans.com/snap/v1/pay?token=${booking.snapToken}` : null);
+    if (url) {
+      setPaymentUrl(url);
       setCurrentBooking(booking);
-    } else if (booking.snapToken) {
-      setPaymentUrl(
-        `https://app.sandbox.midtrans.com/snap/v1/pay?token=${booking.snapToken}`
-      );
       setPaymentModalVisible(true);
-      setCurrentBooking(booking);
     } else {
       console.error("Error: Payment information is missing for booking", booking.id);
       Alert.alert(
         "Payment Unavailable",
-        "Payment information for this booking is not available. Please contact support if the issue persists."
+        "Payment information for this booking is not available. Please contact support."
       );
     }
   };
@@ -192,10 +167,26 @@ const MyBookingsScreen = ({ navigation }) => {
   const handlePaymentResult = () => {
     setPaymentModalVisible(false);
     fetchBookingsForUser(); // Refresh bookings after payment attempt
+    if (currentBooking) {
+      navigation.navigate("BookingDetails", { bookingId: currentBooking.id });
+    }
+  };
+
+  const sortedBookings = useMemo(() => {
+    if (!bookings) return [];
+    return [...bookings].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }, [bookings]);
+  
+  const handleClosePaymentModal = () => {
+    setPaymentModalVisible(false);
+    fetchBookingsForUser();
+    if (currentBooking) {
+        navigation.navigate("BookingDetails", { bookingId: currentBooking.id });
+    }
   };
 
   const renderContent = () => {
-    if (isLoading && !isRefreshing) {
+    if (isLoading && !isRefreshing && bookings.length === 0) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.accent} />
@@ -204,34 +195,30 @@ const MyBookingsScreen = ({ navigation }) => {
     }
     return (
       <FlatList
-        data={sortedBookings}
+        data={sortedBookings} // Use the already sorted bookings from context
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => {
-          console.log(
-            "Booking object in MyBookingsScreen:",
-            JSON.stringify(item, null, 2)
-          );
-          return (
+        renderItem={({ item }) => (
             <BookingCard
               booking={item}
               onContinuePayment={handleContinuePayment}
-              navigation={navigation} // Meneruskan prop navigation
+              navigation={navigation}
             />
-          );
-        }}
+        )}
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons
-              name="calendar-outline"
-              size={80}
-              color={colors.placeholder}
-            />
-            <Text style={styles.emptyText}>You have no bookings yet.</Text>
-            <Text style={styles.emptySubText}>
-              Book a service for your pet to see it here.
-            </Text>
-          </View>
+          !isLoading && (
+            <View style={styles.emptyContainer}>
+              <Ionicons
+                name="calendar-outline"
+                size={80}
+                color={colors.placeholder}
+              />
+              <Text style={styles.emptyText}>You have no bookings yet.</Text>
+              <Text style={styles.emptySubText}>
+                Book a service for your pet to see it here.
+              </Text>
+            </View>
+          )
         }
         refreshControl={
           <RefreshControl
@@ -244,6 +231,7 @@ const MyBookingsScreen = ({ navigation }) => {
       />
     );
   };
+  
   const memoizedLeftComponent = useMemo(
     () => (
       <TouchableOpacity
@@ -277,7 +265,7 @@ const MyBookingsScreen = ({ navigation }) => {
       <PaymentWebViewModal
         isVisible={isPaymentModalVisible}
         paymentUrl={paymentUrl}
-        onClose={() => setPaymentModalVisible(false)}
+        onClose={handleClosePaymentModal}
         onPaymentResult={handlePaymentResult}
       />
     </SafeAreaView>

@@ -11,8 +11,8 @@ import { colors } from "../../constants/colors";
 
 const PADDING = 4;
 
-const SegmentedControl = ({ segments, onFilterChange }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
+const SegmentedControl = ({ segments, activeSegment, onChange }) => {
+  const activeIndex = segments.findIndex(s => s.value === activeSegment);
   const animation = useRef(new Animated.Value(0)).current;
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -20,25 +20,25 @@ const SegmentedControl = ({ segments, onFilterChange }) => {
     containerWidth > 0 ? (containerWidth - PADDING * 2) / segments.length : 0;
 
   useEffect(() => {
-    if (segmentWidth > 0) {
-      const initialPosition = I18nManager.isRTL
+    if (segmentWidth > 0 && activeIndex !== -1) {
+      const toValue = I18nManager.isRTL
         ? -(activeIndex * segmentWidth)
         : activeIndex * segmentWidth;
-      animation.setValue(initialPosition + PADDING);
+
+      Animated.spring(animation, {
+        toValue: toValue + PADDING,
+        useNativeDriver: false,
+        stiffness: 150,
+        damping: 20,
+        mass: 1,
+      }).start();
     }
-  }, [segmentWidth]);
+  }, [segmentWidth, activeIndex, animation]);
 
   const handlePress = (index) => {
-    onFilterChange(segments[index]);
-    setActiveIndex(index);
-    const toValue = I18nManager.isRTL
-      ? -(index * segmentWidth)
-      : index * segmentWidth;
-
-    Animated.spring(animation, {
-      toValue: toValue + PADDING,
-      useNativeDriver: false,
-    }).start();
+    const segment = segments[index];
+    if (segment.disabled) return;
+    onChange(segment.value);
   };
 
   const sliderStyle = {
@@ -51,24 +51,26 @@ const SegmentedControl = ({ segments, onFilterChange }) => {
       style={styles.container}
       onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
     >
-      {segmentWidth > 0 && (
+      {segmentWidth > 0 && activeIndex !== -1 && (
         <Animated.View style={[styles.slider, sliderStyle]} />
       )}
 
       {segments.map((segment, index) => (
         <TouchableOpacity
-          key={segment}
+          key={`${segment.value}-${index}`}
           style={styles.segmentButton}
           onPress={() => handlePress(index)}
-          activeOpacity={0.7}
+          activeOpacity={segment.disabled ? 1 : 0.7}
+          disabled={segment.disabled}
         >
           <Text
             style={[
               styles.segmentText,
               activeIndex === index ? styles.activeText : styles.inactiveText,
+              segment.disabled && styles.disabledText,
             ]}
           >
-            {segment}
+            {segment.label}
           </Text>
         </TouchableOpacity>
       ))}
@@ -115,6 +117,10 @@ const styles = StyleSheet.create({
   },
   inactiveText: {
     color: colors.textSecondary,
+  },
+  disabledText: {
+    color: colors.textSecondary,
+    opacity: 0.5,
   },
 });
 

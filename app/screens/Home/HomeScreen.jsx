@@ -132,6 +132,14 @@ const PersonalizedHeader = ({ user, navigation, selectedPetName }) => {
     <View style={styles.greetingContainer}>
       <View style={{ flex: 1 }}>
         {renderGreeting()}
+        <View style={styles.subheaderContainer}>
+          <Text style={styles.greetingSubheader} numberOfLines={2}>
+            Your{" "}
+            <Text style={styles.dynamicWord}>{selectedPetName}</Text>
+            's day just got{" "}
+            <Text style={styles.dynamicWord}>{ADJECTIVES[adjectiveIndex]}</Text>
+            .
+          </Text>
         <View style={styles.subheaderContainer} numberOfLines={3}>
           <Text style={styles.greetingSubheader}>Your </Text>
           <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
@@ -336,7 +344,7 @@ const useHomeData = () => {
     carousel: true,
     task: false,
   });
-  const [selectedPetId, setSelectedPetId] = useState(null);
+  const [userSelectedPetId, setUserSelectedPetId] = useState(null);
 
   useEffect(() => {
     if (!selectedPetId && pets?.content?.length > 0)
@@ -439,18 +447,20 @@ const useHomeData = () => {
         if (stored) {
           const { fact, date } = JSON.parse(stored);
           if (date === today) {
-            setState((prev) => ({ ...prev, funFact: fact }));
+            const factText = fact && fact.reply ? fact.reply : fact;
+            setState((prev) => ({ ...prev, funFact: factText }));
             setIsLoading((prev) => ({ ...prev, funFact: false }));
             return;
           }
         }
         apiGetFunFact(token)
           .then((newFact) => {
+            const factText = newFact && newFact.reply ? newFact.reply : newFact;
             AsyncStorage.setItem(
               FUN_FACT_STORAGE_KEY,
-              JSON.stringify({ fact: newFact, date: today })
+              JSON.stringify({ fact: factText, date: today })
             );
-            setState((prev) => ({ ...prev, funFact: newFact }));
+            setState((prev) => ({ ...prev, funFact: factText }));
           })
           .catch(() => {})
           .finally(() => setIsLoading((prev) => ({ ...prev, funFact: false })));
@@ -519,7 +529,7 @@ const useHomeData = () => {
     ...state,
     isLoading,
     selectedPetId,
-    setSelectedPetId,
+    setSelectedPetId: setUserSelectedPetId,
     selectedPetName,
     petSpecificBookings,
   };

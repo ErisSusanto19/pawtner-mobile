@@ -8,6 +8,7 @@
     TouchableOpacity,
     Alert,
     ActivityIndicator,
+    TextInput,
   } from "react-native";
   import { Ionicons } from "@expo/vector-icons";
   import { useAuth } from "../../context/AuthContext";
@@ -26,6 +27,7 @@ import { colors } from "../../constants/colors";
   import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
   import DateTimePickerModal from "../../components/modals/DateTimePickerModal";
   import DynamicImage from "../../components/DynamicImage";
+import AddressSelector from '../../components/AddressSelector';
 
   const SelectionButton = ({ label, value, onPress, placeholder }) => (
       <TouchableOpacity style={styles.selectionButton} onPress={onPress}>
@@ -59,11 +61,14 @@ import { colors } from "../../constants/colors";
     const [paymentUrl, setPaymentUrl] = useState("");
     const [currentBooking, setCurrentBooking] = useState(null);
     const [isCalculatingPrice, setIsCalculatingPrice] = useState(false);
-
     const [calculatedTotal, setCalculatedTotal] = useState(
         service.basePrice || 0
     );
     const [displayAddress, setDisplayAddress] = useState("Getting address...");
+    const [deliveryType, setDeliveryType] = useState("DELIVERY");
+    const [selectedDeliveryLocationType, setSelectedDeliveryLocationType] = useState("CURRENT_GPS");
+    const [deliveryAddressDetail, setDeliveryAddressDetail] = useState("");
+    const [isPickupAvailable, setIsPickupAvailable] = useState(true);
 
     useFocusEffect(
       useCallback(() => {
@@ -135,8 +140,61 @@ import { colors } from "../../constants/colors";
     }, [userLocation, reverseGeocodeAsync]);
 
     useEffect(() => {
+    const updateDisplayAddress = async () => {
+      if (deliveryType === "PICKUP") {
+        if (service.business?.businessAddress) {
+          setDisplayAddress(service.business.businessAddress);
+        } else {
+          setDisplayAddress("Pickup address not available.");
+        }
+        return;
+      }
+
+      // Logic for DELIVERY type
+      if (selectedDeliveryLocationType === "CURRENT_GPS") {
+        if (userLocation?.coords) {
+          try {
+            const geocodedAddress = await reverseGeocodeAsync({
+              latitude: userLocation.coords.latitude,
+              longitude: userLocation.coords.longitude,
+            });
+            if (geocodedAddress && geocodedAddress.length > 0) {
+              const address = geocodedAddress[0];
+              const formattedAddress = [address.name, address.street, address.city, address.region].filter(Boolean).join(", ");
+              setDisplayAddress(formattedAddress);
+            } else {
+              setDisplayAddress(user?.address || "Address not found from GPS.");
+            }
+          } catch (error) {
+            console.error("[BookServiceScreen] Error reverse geocoding:", error);
+            setDisplayAddress(user?.address || "Could not get address.");
+          }
+        } else if (user?.address) {
+          setDisplayAddress(user.address);
+        } else {
+          setDisplayAddress("No address available. Please set one in your profile.");
+        }
+      } else if (selectedDeliveryLocationType === "HOME_ADDRESS") {
+        if (user?.address) {
+          setDisplayAddress(user.address);
+        } else {
+          setDisplayAddress("Home address not available. Please set one in your profile.");
+        }
+      }
+    };
+
+    updateDisplayAddress();
+  }, [userLocation, user?.address, deliveryType, selectedDeliveryLocationType, service.business]);
+
+    useEffect(() => {
       console.log("[BookServiceScreen] calculatePrice useEffect triggered. selectedPet:", selectedPet?.id, "selectedDate:", selectedDate, "selectedTime:", selectedTime, "userLocation:", userLocation?.coords, "token:", !!token);
       const calculatePrice = async () => {
+        if (deliveryType === "PICKUP") {
+          setCalculatedTotal(service.basePrice || 0);
+          setIsCalculatingPrice(false);
+          return;
+        }
+
         if (
             selectedPet &&
             selectedDate &&
@@ -181,6 +239,7 @@ import { colors } from "../../constants/colors";
       service.id,
       service.basePrice,
       token,
+      deliveryType,
     ]);
 
     const handleDateTimeConfirm = (date, time) => {
@@ -190,51 +249,90 @@ import { colors } from "../../constants/colors";
     };
 
     const handleConfirmBooking = async () => {
-      console.log("[BookServiceScreen] handleConfirmBooking called.");
       if (!selectedPet || !selectedDate || !selectedTime) {
-        Alert.alert(
-            "Incomplete Information",
-            "Please select a pet, date, and time."
-        );
-        console.log("[BookServiceScreen] handleConfirmBooking: Incomplete information.");
-        return;
-      }
-      if (!userLocation && !isLocationLoading) {
-        Alert.alert(
-            "Location Error",
-            "Could not get your location. Please ensure location services are enabled and try again."
-        );
-        console.log("[BookServiceScreen] handleConfirmBooking: Location not available and not loading.");
-        return;
-      }
-      if (isLocationLoading) {
-        Alert.alert("Please Wait", "Getting your location...");
-        console.log("[BookServiceScreen] handleConfirmBooking: Location is still loading.");
+        Alert.alert("Incomplete Information", "Please select a pet, date, and time.");
         return;
       }
 
-      setIsBooking(true);
-      console.log("[BookServiceScreen] handleConfirmBooking: Initiating booking process with payload:", {
+      const combinedStartTime = new Date(selectedDate);
+      combinedStartTime.setHours(selectedTime.getHours(), selectedTime.getMinutes(), selectedTime.getSeconds());
+
+      let bookingPayload = {
         petId: selectedPet.id,
         serviceId: service.id,
-        startTime: selectedTime.toISOString(),
+        businessId: service.business.businessId,
+        startTime: combinedStartTime.toISOString(),
         endTime: new Date(
-            selectedTime.getTime() + (service.duration || 60) * 60 * 1000
+          combinedStartTime.getTime() + (service.duration || 60) * 60 * 1000
         ).toISOString(),
-        latitude: userLocation.coords.latitude,
-        longitude: userLocation.coords.longitude,
-      });
-      const bookingPayload = {
-        petId: selectedPet.id,
-        serviceId: service.id,
-        startTime: selectedTime.toISOString(),
-        endTime: new Date(
-            selectedTime.getTime() + (service.duration || 60) * 60 * 1000
-        ).toISOString(),
-        latitude: userLocation.coords.latitude,
-        longitude: userLocation.coords.longitude,
+        deliveryType: deliveryType,
+        totalPrice: calculatedTotal,
       };
 
+      if (deliveryType === "DELIVERY" && shippingFee > 0) {
+        bookingPayload.shippingFee = shippingFee;
+      } else if (deliveryType === "PICKUP") {
+        bookingPayload.shippingFee = 0; // Explicitly set to 0 for pickup if backend requires it, otherwise omit
+      }
+
+      if (deliveryType === "DELIVERY") {
+        let finalAddress = displayAddress;
+        if (deliveryAddressDetail) {
+          finalAddress += ` (${deliveryAddressDetail.trim()})`;
+        }
+        bookingPayload.deliveryAddress = finalAddress;
+      }
+
+      if (deliveryType === "DELIVERY") {
+        let lat, lon;
+        if (selectedDeliveryLocationType === "CURRENT_GPS") {
+          if (!userLocation?.coords) {
+            Alert.alert("Location Error", "Could not get your current location. Please ensure location services are enabled.");
+            return;
+          }
+          lat = userLocation.coords.latitude;
+          lon = userLocation.coords.longitude;
+        } else if (selectedDeliveryLocationType === "HOME_ADDRESS") {
+          if (!user?.address) {
+            Alert.alert("Address Error", "Your home address is not set. Please set it in your profile.");
+            return;
+          }
+          if (!userLocation?.coords) {
+            Alert.alert("Location Error", "Could not determine coordinates for your home address. Please use current GPS location for now.");
+            return;
+          }
+          lat = userLocation.coords.latitude;
+          lon = userLocation.coords.longitude;
+        }
+
+        if (isLocationLoading) {
+          Alert.alert("Please Wait", "Getting your location...");
+          return;
+        }
+
+        bookingPayload = {
+          ...bookingPayload,
+          deliveryLocationType: selectedDeliveryLocationType,
+          deliveryLatitude: lat,
+          deliveryLongitude: lon,
+        };
+      } else if (deliveryType === "PICKUP") {
+        if (!service.business?.businessId) {
+          Alert.alert("Pickup Error", "Pickup location is not available.");
+          return;
+        }
+        bookingPayload = {
+          ...bookingPayload,
+          pickupBusinessId: service.business.businessId,
+          pickupLatitude: service.business.latitude,
+          pickupLongitude: service.business.longitude,
+        };
+      }
+
+      
+
+      console.log("[BookServiceScreen] Final Booking Payload:", JSON.stringify(bookingPayload, null, 2));
+      setIsBooking(true);
       try {
         const bookingResponse = await apiCheckoutBooking(bookingPayload, token);
         if (bookingResponse?.snapToken) {
@@ -383,34 +481,24 @@ import { colors } from "../../constants/colors";
                   onPress={() => setDateTimeModalVisible(true)}
               />
 
-              <Text style={styles.sectionTitle}>Summary</Text>
+              <Text style={styles.sectionTitle}>Details</Text>
               <View style={styles.summaryCardCombined}>
-                <Text style={styles.cardTitleCombined}>Customer Location</Text>
-                <View style={styles.addressDetailsCombined}>
-                  <Text style={styles.addressLineCombined} numberOfLines={3}>
-                    {displayAddress}
-                  </Text>
-                </View>
-                <View style={styles.locationActionsContainer}>
-                <TouchableOpacity
-                    style={styles.useCurrentLocationButton}
-                    onPress={async () => {
-                      await checkAndRequestPermission();
-                      await fetchUserLocation();
-                    }}
-                >
-                  <Ionicons name="locate-outline" size={20} color={colors.accent} />
-                  <Text style={styles.useCurrentLocationButtonText}>
-                    Use Current Location
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                    style={styles.editLocationButton}
-                    onPress={() => navigation.navigate("EditProfileScreen")}
-                  >
-                    <Ionicons name="pencil" size={24} color={colors.accent} />
-                  </TouchableOpacity>
-                </View>
+                <AddressSelector
+                  deliveryType={deliveryType}
+                  setDeliveryType={setDeliveryType}
+                  selectedDeliveryLocationType={selectedDeliveryLocationType}
+                  setSelectedDeliveryLocationType={setSelectedDeliveryLocationType}
+                  deliveryAddressDetail={deliveryAddressDetail}
+                  setDeliveryAddressDetail={setDeliveryAddressDetail}
+                  displayAddress={displayAddress}
+                  isPickupAvailable={isPickupAvailable}
+                  pickupBusiness={service.business}
+                  onUseCurrentGps={async () => {
+                    await checkAndRequestPermission();
+                    await fetchUserLocation();
+                  }}
+                  onEditAddress={() => navigation.navigate("Profile", { screen: "EditProfileScreen" })}
+                />
                 <View style={styles.totalsContainerCombined}>
                   <View style={styles.totalRowCombined}>
                     <Text style={styles.totalLabelCombined}>Subtotal</Text>
@@ -805,6 +893,70 @@ import { colors } from "../../constants/colors";
     disabledButton: {
       backgroundColor: colors.buttonSecondaryBg,
     },
+  deliveryLocationOptions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 20,
+    marginTop: 15,
+    gap: 10,
+  },
+  locationOptionButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.buttonSecondaryBg,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    gap: 8,
+  },
+  locationOptionButtonActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  locationOptionButtonText: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.accent,
+  },
+  locationOptionButtonTextActive: {
+    color: "white",
+  },
+  currentAddressLabel: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  detailLocationLabel: {
+    fontFamily: "Nunito_600SemiBold",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginTop: 15,
+    marginBottom: 8,
+  },
+  detailLocationInput: {
+    backgroundColor: colors.buttonSecondaryBg,
+    borderRadius: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    minHeight: 80,
+    textAlignVertical: "top",
+    fontFamily: "Nunito_400Regular",
+    fontSize: 15,
+    color: colors.textPrimary,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+  },
+  pickupInfoText: {
+    fontFamily: "Nunito_400Regular",
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginTop: 10,
+    textAlign: "center",
+  },
   });
 
   export default BookServiceScreen;

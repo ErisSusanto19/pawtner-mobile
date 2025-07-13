@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  TextInput,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -22,9 +23,13 @@ import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import TopBar, { headerTitleStyle } from "../../components/TopBar/TopBar";
 import { colors } from "../../constants/colors";
 import DynamicImage from "../../components/DynamicImage";
+import AddressSelector from '../../components/AddressSelector';
 
 const CheckoutScreen = ({ route }) => {
-  const { items, subtotal, shipping } = route.params;
+  // Data dari route
+  const { items, subtotal, shipping, business } = route.params;
+
+  // Hooks
   const { user } = useAuth();
   const navigation = useNavigation();
   const {
@@ -35,160 +40,189 @@ const CheckoutScreen = ({ route }) => {
   const { removePurchasedItems } = useCart();
   const { fetchOrdersForUser } = useOrders();
 
-  const total = subtotal + shipping;
-
+  // State untuk komponen
   const [isLoading, setIsLoading] = useState(false);
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
-  const [currentOrder, setCurrentOrder] = useState(null); // DITAMBAHKAN: Untuk menyimpan data order
+  const [currentOrder, setCurrentOrder] = useState(null);
   const [displayAddress, setDisplayAddress] = useState("Getting address...");
+  const [deliveryType, setDeliveryType] = useState("DELIVERY");
+  const [selectedDeliveryLocationType, setSelectedDeliveryLocationType] = useState("CURRENT_GPS");
+  const [deliveryAddressDetail, setDeliveryAddressDetail] = useState("");
+  const [pickupBusiness, setPickupBusiness] = useState(null);
+  const [isPickupAvailable, setIsPickupAvailable] = useState(false);
+
+  // Variabel dinamis untuk ongkos kirim dan total
+  const effectiveShippingFee = deliveryType === "PICKUP" ? 0 : shipping;
+  const effectiveTotal = subtotal + effectiveShippingFee;
 
   useEffect(() => {
-    console.log("[CheckoutScreen] reverseGeocode useEffect triggered. Current userLocation:", userLocation, "Current user.address:", user?.address);
-    const reverseGeocode = async () => {
-      console.log("[CheckoutScreen] Starting reverseGeocode function.");
-      // Prioritas 1: Gunakan GPS jika ada
-      if (userLocation?.coords) {
-        console.log("[CheckoutScreen] UserLocation coords available. Attempting reverse geocoding.");
-        try {
-          const geocodedAddress = await Location.reverseGeocodeAsync({
-            latitude: userLocation.coords.latitude,
-            longitude: userLocation.coords.longitude,
-          });
-          if (geocodedAddress && geocodedAddress.length > 0) {
-            const address = geocodedAddress[0];
-            const formattedAddress = [address.name, address.street, address.city, address.region].filter(Boolean).join(", ");
-            setDisplayAddress(formattedAddress);
-            console.log("[CheckoutScreen] Address set from GPS:", formattedAddress);
-          } else {
-            // Fallback ke alamat profil jika geocode gagal
-            setDisplayAddress(user?.address || "Address not found from GPS.");
-            console.log("[CheckoutScreen] Address not found from geocoding, falling back to profile address. displayAddress:", user?.address || "Address not found from GPS.");
-          }
-        } catch (error) {
-          console.error("[CheckoutScreen] Error reverse geocoding:", error);
-          // Fallback ke alamat profil jika ada error
-          setDisplayAddress(user?.address || "Could not get address.");
-          console.log("[CheckoutScreen] Error geocoding, falling back to profile address. displayAddress:", user?.address || "Could not get address.");
-        }
-      }
-      // Prioritas 2: Gunakan alamat dari profil jika GPS tidak tersedia
-      else if (user?.address) {
-        setDisplayAddress(user.address);
-        console.log("[CheckoutScreen] Address set from profile. displayAddress:", user.address);
-      }
-      // Jika tidak ada sama sekali
-      else {
-        setDisplayAddress("No address available. Please set one in your profile.");
-        console.log("[CheckoutScreen] No address available. displayAddress: No address available. Please set one in your profile.");
-      }
-      console.log("[CheckoutScreen] Finished reverseGeocode function.");
-    };
-
-    reverseGeocode();
-  }, [userLocation, user?.address]);
-
-  const handleInitiateCheckout = async () => {
-    console.log("[CheckoutScreen] handleInitiateCheckout: Initiating checkout. Current isLoading:", isLoading);
-    setIsLoading(true);
-    console.log("[CheckoutScreen] handleInitiateCheckout: isLoading set to true.");
-    try {
-      if (!userLocation?.coords) {
-        Alert.alert("Location Error", "Could not determine your location. Please enable location services.");
-        console.log("[CheckoutScreen] handleInitiateCheckout: Location not available. Aborting checkout.");
-        setIsLoading(false);
-        console.log("[CheckoutScreen] handleInitiateCheckout: isLoading set to false due to location error.");
+    // Update alamat yang ditampilkan berdasarkan tipe pengiriman
+    const updateDisplayAddress = async () => {
+      if (deliveryType === "PICKUP") {
+        setDisplayAddress(pickupBusiness?.businessAddress || "Pickup address not available.");
         return;
       }
-      const { latitude, longitude } = userLocation.coords;
-      console.log("[CheckoutScreen] handleInitiateCheckout: Location coords:", { latitude, longitude });
-      console.log("[CheckoutScreen] handleInitiateCheckout: Calling apiCheckoutOrder...");
-      const orderResponse = await apiCheckoutOrder(latitude, longitude);
-      console.log("[CheckoutScreen] handleInitiateCheckout: apiCheckoutOrder response received:", orderResponse);
 
+      // Logika untuk tipe DELIVERY
+      if (selectedDeliveryLocationType === "CURRENT_GPS") {
+        if (userLocation?.coords) {
+          try {
+            const geocodedAddress = await Location.reverseGeocodeAsync({
+              latitude: userLocation.coords.latitude,
+              longitude: userLocation.coords.longitude,
+            });
+            if (geocodedAddress && geocodedAddress.length > 0) {
+              const address = geocodedAddress[0];
+              const formattedAddress = [address.name, address.street, address.city, address.region].filter(Boolean).join(", ");
+              setDisplayAddress(formattedAddress);
+            } else {
+              setDisplayAddress(user?.address || "Address not found from GPS.");
+            }
+          } catch (error) {
+            console.error("[CheckoutScreen] Error reverse geocoding:", error);
+            setDisplayAddress(user?.address || "Could not get address.");
+          }
+        } else if (user?.address) {
+          setDisplayAddress(user.address);
+        } else {
+          setDisplayAddress("No address available. Please set one in your profile.");
+        }
+      } else if (selectedDeliveryLocationType === "HOME_ADDRESS") {
+        setDisplayAddress(user?.address || "Home address not available. Please set one in your profile.");
+      }
+    };
+
+    updateDisplayAddress();
+  }, [userLocation, user?.address, deliveryType, selectedDeliveryLocationType, pickupBusiness]);
+
+  useEffect(() => {
+    // Set ketersediaan pickup berdasarkan data bisnis dari route
+    if (business) {
+      setPickupBusiness(business);
+      setIsPickupAvailable(true);
+    } else {
+      setPickupBusiness(null);
+      setIsPickupAvailable(false);
+    }
+  }, [business]);
+
+  const handleInitiateCheckout = async () => {
+    setIsLoading(true);
+
+    let payload = {
+      deliveryType: deliveryType,
+      deliveryAddressDetail: deliveryAddressDetail,
+    };
+
+    if (deliveryType === "DELIVERY") {
+      let currentLat = null;
+      let currentLon = null;
+
+      if (selectedDeliveryLocationType === "CURRENT_GPS") {
+        if (!userLocation?.coords) {
+          Alert.alert("Location Error", "Could not determine your current GPS location. Please enable location services.");
+          setIsLoading(false);
+          return;
+        }
+        currentLat = userLocation.coords.latitude;
+        currentLon = userLocation.coords.longitude;
+      } else if (selectedDeliveryLocationType === "HOME_ADDRESS") {
+        if (!user?.address) {
+          Alert.alert("Address Error", "Your home address is not set. Please set it in your profile.");
+          setIsLoading(false);
+          return;
+        }
+        if (!userLocation?.coords) {
+          Alert.alert("Location Error", "Could not determine coordinates for your home address. Please use current GPS or update your profile address with coordinates.");
+          setIsLoading(false);
+          return;
+        }
+        currentLat = userLocation.coords.latitude;
+        currentLon = userLocation.coords.longitude;
+      }
+
+      payload = {
+        ...payload,
+        deliveryLocationType: selectedDeliveryLocationType,
+        deliveryLatitude: currentLat,
+        deliveryLongitude: currentLon,
+      };
+    } else if (deliveryType === "PICKUP") {
+      if (!pickupBusiness?.businessId) {
+        Alert.alert("Pickup Error", "Pickup location is not available or selected.");
+        setIsLoading(false);
+        return;
+      }
+      payload = {
+        ...payload,
+        pickupBusinessId: pickupBusiness.businessId,
+        pickupLatitude: pickupBusiness.latitude,
+        pickupLongitude: pickupBusiness.longitude,
+      };
+    }
+
+    try {
+      const orderResponse = await apiCheckoutOrder(payload);
       if (orderResponse && orderResponse.redirectUrl) {
-        setCurrentOrder(orderResponse); // Simpan data order
+        setCurrentOrder(orderResponse);
         setPaymentUrl(orderResponse.redirectUrl);
         setPaymentModalVisible(true);
-        console.log("[CheckoutScreen] handleInitiateCheckout: Payment modal set to visible. paymentUrl:", orderResponse.redirectUrl);
       } else {
         Alert.alert("Checkout Error", "Could not initiate payment. Please try again.");
-        console.log("[CheckoutScreen] handleInitiateCheckout: No redirectUrl in orderResponse. OrderResponse:", orderResponse);
       }
     } catch (error) {
       Alert.alert("Checkout Error", error.message || "An unexpected error occurred.");
       console.error("[CheckoutScreen] handleInitiateCheckout: Error during checkout:", error);
     } finally {
       setIsLoading(false);
-      console.log("[CheckoutScreen] handleInitiateCheckout: Loading set to false in finally block.");
     }
   };
 
-  // DIPERBAIKI: Fungsi ini sekarang HANYA menutup modal. Tidak ada logika lain.
-  // Ini memberi UX yang lebih baik jika pengguna ingin membatalkan pembayaran dan kembali ke checkout.
   const handleClosePaymentModal = () => {
     setPaymentModalVisible(false);
   };
 
-  const handlePaymentResult = async ({ status }) => { // Jadikan fungsi ini async
-    if (!currentOrder) {
+  const handlePaymentResult = async ({ status }) => {
+    if (!currentOrder || !isPaymentModalVisible) {
       setPaymentModalVisible(false);
-      return; // Ignore if no active order is being processed
+      return;
     }
-    if (!isPaymentModalVisible) {
-      return; // Mencegah eksekusi ganda jika modal sudah ditutup
-    }
-
     setPaymentModalVisible(false);
 
     if (status === "settlement" || status === "capture") {
       try {
         const purchasedItemIds = items.map((item) => item.id);
-        await removePurchasedItems(purchasedItemIds); // GUNAKAN 'await' DI SINI
+        await removePurchasedItems(purchasedItemIds);
 
         Alert.alert(
-          "Payment Success",
-          "Your order has been successfully processed!",
-          [
-            {
-              text: "OK",
-              onPress: () => {
-                fetchOrdersForUser(); // Refresh orders list
+            "Payment Success",
+            "Your order has been successfully processed!",
+            [{ text: "OK", onPress: () => {
+                fetchOrdersForUser();
                 navigation.replace("MyOrders");
-              },
-            },
-          ]
+              } }]
         );
       } catch (error) {
         console.error("Error after successful payment:", error);
         Alert.alert(
-          "Order Update Failed",
-          "Your payment was successful, but we couldn't clear your cart. Please check your orders.",
-          [
-            {
-              text: "OK",
-              onPress: () => {
-                fetchOrdersForUser(); // Refresh orders list even on cart clear failure
+            "Order Update Failed",
+            "Your payment was successful, but we couldn't clear your cart. Please check your orders.",
+            [{ text: "OK", onPress: () => {
+                fetchOrdersForUser();
                 navigation.replace("MyOrders");
-              },
-            },
-          ]
+              } }]
         );
       }
-    } else if (status === "pending") {
+    } else {
       Alert.alert(
-        "Waiting for Payment",
-        "Your payment is pending. You can check the status in 'My Orders'."
+          `Payment ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+          "Please check the status in 'My Orders'.",
+          [{ text: "OK", onPress: () => {
+              fetchOrdersForUser();
+              navigation.replace("MyOrders");
+            } }]
       );
-      fetchOrdersForUser(); // Refresh orders list on pending status
-      navigation.replace("MyOrders"); // Navigate to MyOrders on pending
-    } else { // Mencakup 'expire', 'cancel', 'deny', dll.
-      Alert.alert(
-        "Payment Failed",
-        "Your payment could not be processed. Please try again."
-      );
-      fetchOrdersForUser(); // Refresh orders list on payment failure
-      navigation.replace("MyOrders"); // Navigate to MyOrders on failure
     }
   };
 
@@ -221,19 +255,23 @@ const CheckoutScreen = ({ route }) => {
 
           <Text style={styles.mainSectionTitle}>Details</Text>
           <View style={styles.summaryCardCombined}>
-            <Text style={styles.cardTitleCombined}>Customer Location</Text>
-            <View style={styles.addressDetailsCombined}>
-              <Text style={styles.addressLineCombined} numberOfLines={3}>{displayAddress}</Text>
-            </View>
-            <View style={styles.locationActionsContainer}>
-              <TouchableOpacity style={styles.useCurrentLocationButton} onPress={async () => { await checkAndRequestPermission(); await fetchUserLocation(); }}>
-                <Ionicons name="locate-outline" size={20} color={colors.accent} />
-                <Text style={styles.useCurrentLocationButtonText}>Use Current GPS</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.editLocationButton} onPress={() => navigation.navigate("Profile", { screen: "EditProfileScreen" })}>
-                <Ionicons name="pencil" size={24} color={colors.accent} />
-              </TouchableOpacity>
-            </View>
+            <AddressSelector
+                deliveryType={deliveryType}
+                setDeliveryType={setDeliveryType}
+                selectedDeliveryLocationType={selectedDeliveryLocationType}
+                setSelectedDeliveryLocationType={setSelectedDeliveryLocationType}
+                deliveryAddressDetail={deliveryAddressDetail}
+                setDeliveryAddressDetail={setDeliveryAddressDetail}
+                displayAddress={displayAddress}
+                isPickupAvailable={isPickupAvailable}
+                pickupBusiness={pickupBusiness}
+                onUseCurrentGps={async () => {
+                  await checkAndRequestPermission();
+                  await fetchUserLocation();
+                }}
+                onEditAddress={() => navigation.navigate("EditProfileScreen")}
+            />
+
             <View style={styles.totalsContainerCombined}>
               <View style={styles.totalRowCombined}>
                 <Text style={styles.totalLabelCombined}>Subtotal</Text>
@@ -241,11 +279,11 @@ const CheckoutScreen = ({ route }) => {
               </View>
               <View style={styles.totalRowCombined}>
                 <Text style={styles.totalLabelCombined}>Shipping Fee</Text>
-                <Text style={styles.totalValueCombined}>{formatRupiah(shipping)}</Text>
+                <Text style={styles.totalValueCombined}>{formatRupiah(effectiveShippingFee)}</Text>
               </View>
               <View style={[styles.totalRowCombined, styles.finalTotalRowCombined]}>
                 <Text style={[styles.totalLabelCombined, styles.finalTotalCombinedLabel]}>Total</Text>
-                <Text style={[styles.totalValueCombined, styles.finalTotalValueCombined]}>{formatRupiah(total)}</Text>
+                <Text style={[styles.totalValueCombined, styles.finalTotalValueCombined]}>{formatRupiah(effectiveTotal)}</Text>
               </View>
             </View>
             <TouchableOpacity style={[styles.confirmButton, isLoading && styles.disabledButton]} onPress={handleInitiateCheckout} disabled={isLoading}>
@@ -334,58 +372,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.inputBorder,
   },
-  cardTitleCombined: {
-    fontFamily: "Besley_600SemiBold",
-    fontSize: 20,
-    color: colors.textBrown,
-    marginBottom: 15,
-  },
-  addressDetailsCombined: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-    gap: 15,
-  },
-  addressLineCombined: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: colors.textPrimary,
-    flex: 1,
-  },
-  locationActionsContainer: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  useCurrentLocationButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.buttonSecondaryBg,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 8,
-    alignSelf: "flex-start",
-    gap: 5,
-  },
-  useCurrentLocationButtonText: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 14,
-    color: colors.accent,
-  },
-  editLocationButton: {
-    backgroundColor: colors.buttonSecondaryBg,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   totalsContainerCombined: {
     backgroundColor: colors.buttonSecondaryBg,
     borderRadius: 15,
     padding: 20,
+    marginTop: 20, // Add some space above totals
   },
   totalRowCombined: {
     flexDirection: "row",
