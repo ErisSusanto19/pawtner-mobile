@@ -22,7 +22,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/paw.png",
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.anonymous.pawnermobile",
