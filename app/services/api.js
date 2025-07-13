@@ -119,10 +119,7 @@ export const apiGetUserProfile = (userId) => apiClient.get(`/users/${userId}`);
 
 // Refactored to use apiClient (from develop)
 export const apiCheckoutOrder = (payload) => {
-  return apiClient.post(
-    `/orders/checkout`,
-    payload
-  );
+  return apiClient.post(`/orders/checkout`, payload);
 };
 
 // Refactored to use apiClient (from develop)
@@ -189,17 +186,32 @@ export const apiCalculateOrderPrice = (payload) => {
 };
 
 // Combined logic for nearby businesses
-export const apiGetNearbyBusinesses = (latitude, longitude, radiusKm = 20, businessType = null, hasEmergencyServices = null, statusRealtime = null) => {
+export const apiGetNearbyBusinesses = (
+  latitude,
+  longitude,
+  radiusKm = 20,
+  businessType = null,
+  hasEmergencyServices = null,
+  statusRealtime = null
+) => {
   const params = { lat: latitude, lon: longitude, radiusKm: radiusKm };
   if (businessType) params.type = businessType;
-  if (hasEmergencyServices !== null) params.hasEmergencyServices = hasEmergencyServices;
+  if (hasEmergencyServices !== null)
+    params.hasEmergencyServices = hasEmergencyServices;
   if (statusRealtime) params.statusRealtime = statusRealtime;
   return apiClient.get("/business/nearby", { params });
 };
 
 // Specific emergency business call using the generic one
 export const apiGetNearbyEmergencyBusinesses = (latitude, longitude) => {
-  return apiGetNearbyBusinesses(latitude, longitude, 15, null, true, "ACCEPTING_PATIENTS");
+  return apiGetNearbyBusinesses(
+    latitude,
+    longitude,
+    15,
+    null,
+    true,
+    "ACCEPTING_PATIENTS"
+  );
 };
 
 // New from develop
@@ -224,4 +236,11 @@ export const apiGetOrderById = (orderId) => {
 // New from HEAD (apiGetPetById) - using apiClient
 export const apiGetPetById = (petId) => {
   return apiClient.get(`/pets/${petId}`);
+};
+
+export const apiAddReview = (reviewData) => {
+  // The API endpoint is POST /api/reviews
+  // The reviewData object should contain rating, comment, and one of
+  // businessId, productId, or serviceId.
+  return apiClient.post("/reviews", reviewData);
 };

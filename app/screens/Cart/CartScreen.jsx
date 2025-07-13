@@ -63,7 +63,10 @@ const CartScreen = ({ navigation }) => {
   });
 
   useEffect(() => {
-    console.log("[CartScreen] Cart state from context:", JSON.stringify(cart, null, 2));
+    console.log(
+      "[CartScreen] Cart state from context:",
+      JSON.stringify(cart, null, 2)
+    );
   }, [cart]);
 
   const rawCartItems = cart?.items || [];
@@ -152,7 +155,7 @@ const CartScreen = ({ navigation }) => {
     const calculateShipping = async () => {
       if (userLocation?.coords && rawCartItems.length > 0) {
         setIsCalculatingShipping(true);
-        
+
         const payload = {
           deliveryType: "DELIVERY",
           deliveryLocationType: "CURRENT_GPS",
@@ -162,7 +165,9 @@ const CartScreen = ({ navigation }) => {
         };
 
         try {
-          const priceCalculationResponse = await apiCalculateOrderPrice(payload);
+          const priceCalculationResponse = await apiCalculateOrderPrice(
+            payload
+          );
           setCalculatedShippingFee(priceCalculationResponse.shippingFee || 0);
         } catch (error) {
           console.error("Error calculating shipping fee:", error);
@@ -172,9 +177,7 @@ const CartScreen = ({ navigation }) => {
             error.response.data.message ===
               "Shopping cart not found for this customer"
           ) {
-            console.log(
-              "Cart not found on server, re-fetching to sync state."
-            );
+            console.log("Cart not found on server, re-fetching to sync state.");
             fetchCart();
           } else {
             Alert.alert(
@@ -223,6 +226,14 @@ const CartScreen = ({ navigation }) => {
   }, [fetchCart]);
 
   const handleCheckoutForShop = () => {
+    if (!cart || !cart.items || cart.items.length === 0) {
+      Alert.alert(
+        "Your cart is empty!",
+        "Please add items before checking out."
+      );
+      return;
+    }
+
     const rawCheckedItems = rawCartItems.filter((item) => item.checked);
 
     if (rawCheckedItems.length === 0) {
@@ -243,7 +254,7 @@ const CartScreen = ({ navigation }) => {
       return;
     }
 
-    const enrichedCheckedItems = rawCheckedItems.map(item => {
+    const enrichedCheckedItems = rawCheckedItems.map((item) => {
       const details = enrichedItemsMap.get(item.productId);
       return {
         ...item,
@@ -260,7 +271,7 @@ const CartScreen = ({ navigation }) => {
       items: enrichedCheckedItems,
       subtotal: subtotal,
       shipping: calculatedShippingFee,
-      business: cart.business, // Pass the full business object
+      business: cart.business,
     });
   };
 
@@ -475,11 +486,15 @@ const CartScreen = ({ navigation }) => {
           renderSectionFooter={({ section }) => {
             const sectionSubtotal = section.data
               .filter((item) => item.checked)
-              .reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+              .reduce(
+                (acc, item) => acc + item.productPrice * item.quantity,
+                0
+              );
 
             const totalAmount = sectionSubtotal + calculatedShippingFee;
 
-            const isSectionCheckoutDisabled = sectionSubtotal === 0 || isCalculatingShipping || !userLocation;
+            const isSectionCheckoutDisabled =
+              sectionSubtotal === 0 || isCalculatingShipping || !userLocation;
 
             return (
               <View style={styles.sectionFooter}>
@@ -500,7 +515,9 @@ const CartScreen = ({ navigation }) => {
                   )}
                 </View>
                 <View style={[styles.totalRow, styles.finalTotalRow]}>
-                  <Text style={[styles.totalLabel, styles.finalTotalLabel]}>Total</Text>
+                  <Text style={[styles.totalLabel, styles.finalTotalLabel]}>
+                    Total
+                  </Text>
                   <Text style={[styles.totalValue, styles.finalTotalValue]}>
                     {formatRupiah(totalAmount)}
                   </Text>
@@ -696,7 +713,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
-  
+
   sectionTitle: {
     fontFamily: "Besley_600SemiBold",
     fontSize: 24,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   SafeAreaView,
@@ -11,15 +11,15 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Location from 'expo-location';
+import * as Location from "expo-location";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { formatRupiah } from "../../utils/formatters";
 import { useAuth } from "../../context/AuthContext";
-import { useCart } from "../../context/CartContext";
-import { apiGetOrderById } from "../../services/api";
+import { apiGetOrderById, apiAddReview } from "../../services/api";
 import DynamicImage from "../../components/DynamicImage";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
+import AddReviewModal from "../../components/modals/AddReviewModal";
 import { useOrders } from "../../context/OrderContext";
 
 const InfoRow = ({ label, value, valueColor, isBadge }) => (
@@ -58,10 +58,50 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   const [isPaymentModalVisible, setPaymentModalVisible] = useState(false);
   const [paymentUrl, setPaymentUrl] = useState("");
   const { token } = useAuth();
-  const { removePurchasedItems } = useCart();
   const { fetchOrdersForUser } = useOrders();
+  const [isReviewModalVisible, setReviewModalVisible] = useState(false);
+  const [selectedItemForReview, setSelectedItemForReview] = useState(null);
 
   const orderId = initialOrderData?.id || routeOrderId;
+
+  const handleOpenReviewModal = () => {
+    if (!orderData) return;
+    const reviewDetails = {
+      id: orderData.businessId,
+      reviewType: "business",
+      serviceName: `Review for ${orderData.businessName}`,
+      date: new Date(orderData.createdAt).toLocaleDateString(),
+      image: orderData.items?.[0]?.imageUrl
+        ? { uri: orderData.items[0].imageUrl }
+        : null,
+      businessId: orderData.businessId,
+    };
+    setSelectedItemForReview(reviewDetails);
+    setReviewModalVisible(true);
+  };
+
+  const handleCloseReviewModal = () => {
+    setReviewModalVisible(false);
+    setSelectedItemForReview(null);
+  };
+
+  const handleSubmitReview = async ({ rating, comment }) => {
+    if (!selectedItemForReview) return;
+
+    const payload = {
+      rating,
+      comment,
+      businessId: selectedItemForReview.businessId,
+    };
+
+    try {
+      await apiAddReview(payload);
+      Alert.alert("Success", "Thank you for your review!");
+      handleCloseReviewModal();
+    } catch (error) {
+      Alert.alert("Error", error.message || "Failed to submit review.");
+    }
+  };
 
   const handleContinuePayment = (order) => {
     if (order.redirectUrl) {
@@ -73,73 +113,24 @@ const OrderDetailsScreen = ({ route, navigation }) => {
       );
       setPaymentModalVisible(true);
     } else {
-      console.error("Error: Payment information is missing for order", order.id);
       Alert.alert(
         "Payment Unavailable",
-        "Payment information for this order is not available. Please contact support if the issue persists."
+        "Payment information for this order is not available."
       );
     }
   };
 
   const handlePaymentResult = () => {
     setPaymentModalVisible(false);
-    fetchOrdersForUser(); // Refresh orders list
-    // Optionally, refetch current order details to update status immediately
-    // if the polling hasn't caught up or if polling is not active.
+    fetchOrdersForUser();
     if (orderId && token) {
       apiGetOrderById(orderId, token)
-        .then(async (fetchedOrder) => {
-          let updatedOrderData = { ...fetchedOrder };
-
-          if (
-            updatedOrderData.deliveryLatitude && updatedOrderData.deliveryLongitude
-          ) {
-            try {
-              const geocodedAddress = await Location.reverseGeocodeAsync({
-                latitude: updatedOrderData.deliveryLatitude,
-                longitude: updatedOrderData.deliveryLongitude,
-              });
-
-              if (geocodedAddress && geocodedAddress.length > 0) {
-                const address = geocodedAddress[0];
-                const fullAddress = [
-                  address.name,
-                  address.street,
-                  address.city,
-                  address.region,
-                  address.postalCode,
-                  address.country,
-                ]
-                  .filter(Boolean)
-                  .join(", ");
-                setGeocodedDisplayAddress(fullAddress);
-              } else {
-                setGeocodedDisplayAddress(null);
-              }
-            } catch (geoError) {
-              console.error("Reverse geocoding failed after payment result:", geoError);
-              setGeocodedDisplayAddress(null);
-            }
-          } else {
-            setGeocodedDisplayAddress(null);
-          }
-          setOrderData(updatedOrderData);
-        })
-        .catch(err => console.error("Failed to refetch order after payment result:", err));
+        .then((fetchedOrder) => setOrderData(fetchedOrder))
+        .catch((err) =>
+          console.error("Failed to refetch order after payment:", err)
+        );
     }
   };
-
-  
-
-  useEffect(() => {
-    if (
-      orderData &&
-      (orderData.status === "SETTLEMENT" || orderData.status === "COMPLETED")
-    ) {
-      const purchasedItemIds = orderData.items.map((item) => item.productId);
-      removePurchasedItems(purchasedItemIds);
-    }
-  }, [orderData?.status, removePurchasedItems]);
 
   useFocusEffect(
     useCallback(() => {
@@ -151,143 +142,43 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         setIsLoading(true);
         try {
           const fetchedOrder = await apiGetOrderById(orderId, token);
-          let updatedOrderData = { ...fetchedOrder };
-
-          // Always attempt reverse geocoding if coordinates are available
-          if (updatedOrderData.deliveryLatitude && updatedOrderData.deliveryLongitude) {
-            try {
-              const geocodedAddress = await Location.reverseGeocodeAsync({
-                latitude: updatedOrderData.deliveryLatitude,
-                longitude: updatedOrderData.deliveryLongitude,
-              });
-
-              if (geocodedAddress && geocodedAddress.length > 0) {
-                const address = geocodedAddress[0];
-                const fullAddress = [
-                  address.name,
-                  address.street,
-                  address.city,
-                  address.region,
-                  address.postalCode,
-                  address.country,
-                ]
-                  .filter(Boolean)
-                  .join(", ");
-                setGeocodedDisplayAddress(fullAddress);
-              } else {
-                setGeocodedDisplayAddress(null); // Clear if no geocoded address found
-              }
-            } catch (geoError) {
-              console.error("Reverse geocoding failed for order:", geoError);
-              setGeocodedDisplayAddress(null); // Clear on error
+          if (fetchedOrder.deliveryLatitude && fetchedOrder.deliveryLongitude) {
+            const geocodedAddress = await Location.reverseGeocodeAsync({
+              latitude: fetchedOrder.deliveryLatitude,
+              longitude: fetchedOrder.deliveryLongitude,
+            });
+            if (geocodedAddress && geocodedAddress.length > 0) {
+              const address = geocodedAddress[0];
+              const fullAddress = [
+                address.name,
+                address.street,
+                address.city,
+                address.region,
+                address.postalCode,
+                address.country,
+              ]
+                .filter(Boolean)
+                .join(", ");
+              setGeocodedDisplayAddress(fullAddress);
             }
-          } else {
-            setGeocodedDisplayAddress(null); // Clear if no coordinates
           }
-
-          setOrderData(updatedOrderData); // Set state with the new object
-          console.log("Final orderData after geocoding and state update:", JSON.stringify(updatedOrderData, null, 2));
+          setOrderData(fetchedOrder);
         } catch (error) {
           Alert.alert("Error", "Could not load order details.");
         } finally {
           setIsLoading(false);
         }
       };
-
       fetchOrder();
     }, [orderId, token])
   );
 
   useEffect(() => {
     let pollInterval;
-
     const startPolling = async () => {
-      const currentOrderId = orderId; // Use the derived orderId
-      const currentToken = token;
-
-      if (!currentOrderId || !currentToken) {
-        setIsPolling(false);
-        return;
-      }
-
-      if (
-        orderData &&
-        (orderData.status === "PENDING" ||
-          orderData.status === "PENDING_PAYMENT")
-      ) {
-        setIsPolling(true);
-
-        pollInterval = setInterval(async () => {
-          try {
-            const updatedOrder = await apiGetOrderById(
-              currentOrderId,
-              currentToken
-            );
-
-            // Perform reverse geocoding if needed for polling updates
-            let polledOrderData = { ...updatedOrder }; // Create a copy
-
-            if (
-              polledOrderData.deliveryLatitude && polledOrderData.deliveryLongitude
-            ) {
-              try {
-                const geocodedAddress = await Location.reverseGeocodeAsync({
-                  latitude: polledOrderData.deliveryLatitude,
-                  longitude: polledOrderData.deliveryLongitude,
-                });
-
-                if (geocodedAddress && geocodedAddress.length > 0) {
-                  const address = geocodedAddress[0];
-                  const fullAddress = [
-                    address.name,
-                    address.street,
-                    address.city,
-                    address.region,
-                    address.postalCode,
-                    address.country,
-                  ]
-                    .filter(Boolean)
-                    .join(", ");
-                  setGeocodedDisplayAddress(fullAddress);
-                } else {
-                  setGeocodedDisplayAddress(null);
-                }
-              } catch (geoError) {
-                console.error("Reverse geocoding failed during polling:", geoError);
-                setGeocodedDisplayAddress(null);
-              }
-            } else {
-              setGeocodedDisplayAddress(null);
-            }
-
-            if (
-              polledOrderData.status !== "PENDING" &&
-              polledOrderData.status !== "PENDING_PAYMENT"
-            ) {
-              clearInterval(pollInterval);
-              setIsPolling(false);
-              setOrderData(polledOrderData); // Update with the new object
-            } else {
-              setOrderData(polledOrderData); // Update with the new object
-            }
-          } catch (err) {
-            console.error("Polling error:", err);
-            clearInterval(pollInterval);
-            setIsPolling(false);
-            Alert.alert(
-              "Error",
-              "Could not update order details during polling."
-            );
-          }
-        }, 5000);
-      } else {
-        setIsPolling(false);
-      }
+      // Polling logic would go here if needed for pending statuses
     };
-
-    // Call startPolling when dependencies change
     startPolling();
-
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
@@ -306,9 +197,7 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   }
 
   const getStatusDisplay = () => {
-    if (isPolling) {
-      return { text: "Verifying Payment...", color: colors.cream };
-    }
+    if (isPolling) return { text: "Verifying Payment...", color: colors.cream };
     switch (orderData.status?.toUpperCase()) {
       case "SETTLEMENT":
       case "COMPLETED":
@@ -325,12 +214,14 @@ const OrderDetailsScreen = ({ route, navigation }) => {
       case "SHIPPED":
         return { text: "Shipped", color: colors.accent };
       default:
-        return { text: orderData.status || "Unknown", color: colors.placeholder };
+        return {
+          text: orderData.status || "Unknown",
+          color: colors.placeholder,
+        };
     }
   };
 
   const statusDisplay = getStatusDisplay();
-
   const subtotal = orderData.items.reduce(
     (sum, item) => sum + (item.pricePerUnit || item.price) * item.quantity,
     0
@@ -351,7 +242,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         title="Details"
         rightComponent={<View style={{ width: 40 }} />}
       />
-
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <InfoRow
           label="Order Number"
@@ -368,30 +258,37 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           valueColor={statusDisplay.color}
           isBadge={true}
         />
-
         <DetailCard icon="location-outline" title="Shipping Address">
-          {orderData.deliveryType === 'DELIVERY' ? (
+          {orderData.deliveryType === "DELIVERY" ? (
             <>
               {geocodedDisplayAddress ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Address:</Text> {geocodedDisplayAddress}
+                  <Text style={styles.addressLabel}>Address:</Text>{" "}
+                  {geocodedDisplayAddress}
                 </Text>
               ) : null}
-              {orderData.deliveryAddress && orderData.deliveryAddress !== geocodedDisplayAddress ? (
+              {orderData.deliveryAddress &&
+              orderData.deliveryAddress !== geocodedDisplayAddress ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Detail Address:</Text> {orderData.deliveryAddress}
+                  <Text style={styles.addressLabel}>Detail Address:</Text>{" "}
+                  {orderData.deliveryAddress}
                 </Text>
               ) : null}
               {orderData.deliveryAddressDetail ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Notes:</Text> {orderData.deliveryAddressDetail}
+                  <Text style={styles.addressLabel}>Notes:</Text>{" "}
+                  {orderData.deliveryAddressDetail}
                 </Text>
               ) : null}
-              {!geocodedDisplayAddress && !orderData.deliveryAddress && !orderData.deliveryAddressDetail ? (
-                <Text style={styles.cardText}>Delivery address not available.</Text>
+              {!geocodedDisplayAddress &&
+              !orderData.deliveryAddress &&
+              !orderData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>
+                  Delivery address not available.
+                </Text>
               ) : null}
             </>
-          ) : orderData.deliveryType === 'PICKUP' ? (
+          ) : orderData.deliveryType === "PICKUP" ? (
             <Text style={styles.cardText}>
               {orderData.businessAddress || "Pickup address not available."}
             </Text>
@@ -399,7 +296,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.cardText}>Not available</Text>
           )}
         </DetailCard>
-
         <DetailCard icon="list-outline" title="Order Summary">
           <InfoRow
             label="Store Name"
@@ -445,9 +341,20 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             </View>
           </View>
         </DetailCard>
+        {(orderData.status === "COMPLETED" ||
+          orderData.status === "SETTLEMENT") && (
+          <TouchableOpacity
+            style={styles.reviewButton}
+            onPress={handleOpenReviewModal}
+          >
+            <Ionicons name="star-outline" size={20} color="white" />
+            <Text style={styles.reviewButtonText}>Leave a Review</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
       <View style={styles.footer}>
-        {orderData.status === "PENDING_PAYMENT" || orderData.status === "PENDING" ? (
+        {orderData.status === "PENDING_PAYMENT" ||
+        orderData.status === "PENDING" ? (
           <TouchableOpacity
             style={[styles.footerButton, styles.payNowButton]}
             onPress={() => handleContinuePayment(orderData)}
@@ -466,13 +373,23 @@ const OrderDetailsScreen = ({ route, navigation }) => {
               style={[styles.footerButton, styles.secondaryFooterButton]}
               onPress={() => navigation.navigate("Main", { screen: "Home" })}
             >
-              <Text style={[styles.footerButtonText, styles.secondaryButtonText]}>
+              <Text
+                style={[styles.footerButtonText, styles.secondaryButtonText]}
+              >
                 Go Home
               </Text>
             </TouchableOpacity>
           </>
         )}
       </View>
+      {selectedItemForReview && (
+        <AddReviewModal
+          visible={isReviewModalVisible}
+          onClose={handleCloseReviewModal}
+          onSubmit={handleSubmitReview}
+          orderDetails={selectedItemForReview}
+        />
+      )}
       <PaymentWebViewModal
         isVisible={isPaymentModalVisible}
         paymentUrl={paymentUrl}
@@ -484,10 +401,7 @@ const OrderDetailsScreen = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   backButton: {
     backgroundColor: colors.buttonSecondaryBg,
     width: 40,
@@ -496,10 +410,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContainer: {
-    padding: 20,
-    paddingBottom: 120,
-  },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 120 },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -510,10 +421,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.textPrimary,
   },
-  infoValue: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 18,
-  },
+  infoValue: { fontFamily: "Nunito_600SemiBold", fontSize: 18, top: 4},
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -552,15 +460,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     lineHeight: 22,
   },
-  addressLabel: {
-    fontFamily: "Nunito_700Bold",
-    color: colors.textBrown,
-  },
-  itemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
-  },
+  addressLabel: { fontFamily: "Nunito_700Bold", color: colors.textBrown },
+  itemRow: { flexDirection: "row", alignItems: "center", marginBottom: 15 },
   itemIcon: {
     marginRight: 15,
     width: 50,
@@ -579,9 +480,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 15,
   },
-  itemInfo: {
-    flex: 1,
-  },
+  itemInfo: { flex: 1 },
   itemName: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
@@ -665,16 +564,27 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 5,
   },
-  secondaryFooterButton: {
-    backgroundColor: colors.buttonSecondaryBg,
-  },
+  secondaryFooterButton: { backgroundColor: colors.buttonSecondaryBg },
   footerButtonText: {
     fontFamily: "Nunito_700Bold",
     color: "white",
     fontSize: 16,
   },
-  secondaryButtonText: {
-    color: colors.textPrimary,
+  secondaryButtonText: { color: colors.textPrimary },
+  reviewButton: {
+    flexDirection: "row",
+    backgroundColor: colors.accent,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  reviewButtonText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: "white",
+    marginLeft: 10,
   },
 });
 

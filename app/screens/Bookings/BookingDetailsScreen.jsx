@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   SafeAreaView,
@@ -8,14 +8,16 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Location from 'expo-location';
+import * as Location from "expo-location";
 import { colors } from "../../constants/colors";
 import TopBar from "../../components/TopBar/TopBar";
 import { useAuth } from "../../context/AuthContext";
-import { apiGetBookingById } from "../../services/api";
+import { apiGetBookingById, apiAddReview } from "../../services/api";
 import { formatRupiah, formatBookingDateTime } from "../../utils/formatters";
+import AddReviewModal from "../../components/modals/AddReviewModal";
 
 const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
@@ -52,8 +54,49 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const [error, setError] = useState(null);
   const [geocodedDisplayAddress, setGeocodedDisplayAddress] = useState(null);
   const { token } = useAuth();
+  const [isReviewModalVisible, setReviewModalVisible] = useState(false);
+  const [selectedItemForReview, setSelectedItemForReview] = useState(null);
 
   const bookingId = initialBookingData?.id || routeBookingId;
+
+  const handleOpenReviewModal = () => {
+    if (!bookingData) return;
+    const reviewDetails = {
+      id: bookingData.id,
+      reviewType: "service",
+      serviceName: `Review for ${bookingData.serviceName}`,
+      date: new Date(bookingData.startTime).toLocaleDateString(),
+      image: bookingData.serviceImageUrl
+        ? { uri: bookingData.serviceImageUrl }
+        : null,
+      serviceId: bookingData.service.id,
+    };
+    setSelectedItemForReview(reviewDetails);
+    setReviewModalVisible(true);
+  };
+
+  const handleCloseReviewModal = () => {
+    setReviewModalVisible(false);
+    setSelectedItemForReview(null);
+  };
+
+  const handleSubmitReview = async ({ rating, comment }) => {
+    if (!selectedItemForReview) return;
+
+    const payload = {
+      rating,
+      comment,
+      serviceId: selectedItemForReview.serviceId,
+    };
+
+    try {
+      await apiAddReview(payload);
+      Alert.alert("Success", "Thank you for your review!");
+      handleCloseReviewModal();
+    } catch (error) {
+      Alert.alert("Error", error.message || "Failed to submit review.");
+    }
+  };
 
   const getStatusDisplay = (status) => {
     switch (status?.toUpperCase()) {
@@ -88,50 +131,34 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         setIsLoading(true);
         try {
           const fetchedData = await apiGetBookingById(bookingId, token);
-          console.log("[BookingDetailsScreen] Fetched Booking Data:", JSON.stringify(fetchedData, null, 2));
-
-          // Always attempt reverse geocoding if coordinates are available
           if (fetchedData.deliveryLatitude && fetchedData.deliveryLongitude) {
-            try {
-              const geocodedAddress = await Location.reverseGeocodeAsync({
-                latitude: fetchedData.deliveryLatitude,
-                longitude: fetchedData.deliveryLongitude,
-              });
-
-              if (geocodedAddress && geocodedAddress.length > 0) {
-                const address = geocodedAddress[0];
-                const fullAddress = [
-                  address.name,
-                  address.street,
-                  address.city,
-                  address.region,
-                  address.postalCode,
-                  address.country,
-                ]
-                  .filter(Boolean)
-                  .join(", ");
-                setGeocodedDisplayAddress(fullAddress);
-              } else {
-                setGeocodedDisplayAddress(null); // Clear if no geocoded address found
-              }
-            } catch (geoError) {
-              console.error("Reverse geocoding failed:", geoError);
-              setGeocodedDisplayAddress(null); // Clear on error
+            const geocodedAddress = await Location.reverseGeocodeAsync({
+              latitude: fetchedData.deliveryLatitude,
+              longitude: fetchedData.deliveryLongitude,
+            });
+            if (geocodedAddress && geocodedAddress.length > 0) {
+              const address = geocodedAddress[0];
+              const fullAddress = [
+                address.name,
+                address.street,
+                address.city,
+                address.region,
+                address.postalCode,
+                address.country,
+              ]
+                .filter(Boolean)
+                .join(", ");
+              setGeocodedDisplayAddress(fullAddress);
             }
-          } else {
-            setGeocodedDisplayAddress(null); // Clear if no coordinates
           }
-
           setBookingData(fetchedData);
           setError(null);
         } catch (err) {
-          console.error("Failed to fetch booking details:", err);
           setError("Failed to load booking details. Please try again.");
         } finally {
           setIsLoading(false);
         }
       };
-
       fetchBookingDetails();
     }, [bookingId, token])
   );
@@ -144,7 +171,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
       </SafeAreaView>
     );
   }
-
   if (error) {
     return (
       <SafeAreaView style={styles.errorContainer}>
@@ -164,7 +190,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
       </SafeAreaView>
     );
   }
-
   if (!bookingData) {
     return (
       <SafeAreaView style={styles.noDataContainer}>
@@ -195,7 +220,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
         title="Details"
         rightComponent={<View style={{ width: 40 }} />}
       />
-
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <InfoRow
           label="Booking Number"
@@ -212,15 +236,11 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           valueColor={statusDisplay.color}
           isBadge={true}
         />
-
         <InfoRow
           label="Total Price"
           value={formatRupiah(bookingData.totalPrice || 0)}
           valueColor={colors.textBrown}
         />
-
-        
-
         <DetailCard icon="paw-outline" title="Pet">
           <Text style={styles.cardText}>{bookingData.pet?.name || "N/A"}</Text>
           <Text style={styles.cardText}>
@@ -230,37 +250,44 @@ const BookingDetailsScreen = ({ route, navigation }) => {
             Breed: {bookingData.pet?.breed || "N/A"}
           </Text>
         </DetailCard>
-
         <DetailCard
           icon="location-outline"
           title={
-            bookingData.deliveryType === 'PICKUP'
+            bookingData.deliveryType === "PICKUP"
               ? "Pickup Location"
               : "Delivery Address"
           }
         >
-          {bookingData.deliveryType === 'DELIVERY' ? (
+          {bookingData.deliveryType === "DELIVERY" ? (
             <>
               {geocodedDisplayAddress ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Address:</Text> {geocodedDisplayAddress}
+                  <Text style={styles.addressLabel}>Address:</Text>{" "}
+                  {geocodedDisplayAddress}
                 </Text>
               ) : null}
-              {bookingData.deliveryAddress && bookingData.deliveryAddress !== geocodedDisplayAddress ? (
+              {bookingData.deliveryAddress &&
+              bookingData.deliveryAddress !== geocodedDisplayAddress ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Detail Address:</Text> {bookingData.deliveryAddress}
+                  <Text style={styles.addressLabel}>Detail Address:</Text>{" "}
+                  {bookingData.deliveryAddress}
                 </Text>
               ) : null}
               {bookingData.deliveryAddressDetail ? (
                 <Text style={styles.cardText}>
-                  <Text style={styles.addressLabel}>Notes:</Text> {bookingData.deliveryAddressDetail}
+                  <Text style={styles.addressLabel}>Notes:</Text>{" "}
+                  {bookingData.deliveryAddressDetail}
                 </Text>
               ) : null}
-              {!geocodedDisplayAddress && !bookingData.deliveryAddress && !bookingData.deliveryAddressDetail ? (
-                <Text style={styles.cardText}>Delivery address not available.</Text>
+              {!geocodedDisplayAddress &&
+              !bookingData.deliveryAddress &&
+              !bookingData.deliveryAddressDetail ? (
+                <Text style={styles.cardText}>
+                  Delivery address not available.
+                </Text>
               ) : null}
             </>
-          ) : bookingData.deliveryType === 'PICKUP' ? (
+          ) : bookingData.deliveryType === "PICKUP" ? (
             <Text style={styles.cardText}>
               {bookingData.businessAddress || "Pickup address not available."}
             </Text>
@@ -268,7 +295,6 @@ const BookingDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.cardText}>Not available</Text>
           )}
         </DetailCard>
-
         <DetailCard icon="list-outline" title="Service Summary">
           {bookingData.serviceName ? (
             <>
@@ -285,7 +311,15 @@ const BookingDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.cardText}>Service details not available.</Text>
           )}
         </DetailCard>
-
+        {bookingData.status === "COMPLETED" && (
+          <TouchableOpacity
+            style={styles.reviewButton}
+            onPress={handleOpenReviewModal}
+          >
+            <Ionicons name="star-outline" size={20} color="white" />
+            <Text style={styles.reviewButtonText}>Leave a Review</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity
@@ -303,15 +337,20 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           </Text>
         </TouchableOpacity>
       </View>
+      {selectedItemForReview && (
+        <AddReviewModal
+          visible={isReviewModalVisible}
+          onClose={handleCloseReviewModal}
+          onSubmit={handleSubmitReview}
+          orderDetails={selectedItemForReview}
+        />
+      )}
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -369,15 +408,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContainer: {
-    padding: 20,
-    paddingBottom: 100,
-  },
-  infoRow: {
-    flexDirection: "row",
-    marginBottom: 8,
-    alignItems: "center",
-  },
+  scrollContainer: { padding: 20, paddingBottom: 100 },
+  infoRow: { flexDirection: "row", marginBottom: 8, alignItems: "center" },
   infoLabel: {
     fontFamily: "Besley_500Medium",
     fontSize: 18,
@@ -395,12 +427,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
-    alignSelf: "flex-start", // Ensure it doesn't stretch
+    alignSelf: "flex-start",
   },
   statusBadgeText: {
     fontFamily: "Nunito_700Bold",
     fontSize: 14,
-    color: colors.textBrown, // Assuming textBrown is a good default for badge text
+    color: colors.textBrown,
   },
   card: {
     backgroundColor: "#FFFFFF",
@@ -429,14 +461,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     lineHeight: 22,
   },
-  addressLabel: {
-    fontFamily: "Nunito_700Bold",
-    color: colors.textBrown,
-  },
-  itemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  addressLabel: { fontFamily: "Nunito_700Bold", color: colors.textBrown },
+  itemRow: { flexDirection: "row", alignItems: "center" },
   itemIcon: {
     width: 50,
     height: 50,
@@ -446,9 +472,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 15,
   },
-  itemInfo: {
-    flex: 1,
-  },
+  itemInfo: { flex: 1 },
   itemName: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
@@ -483,18 +507,28 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 5,
   },
-  secondaryFooterButton: {
-    backgroundColor: colors.buttonSecondaryBg,
-  },
+  secondaryFooterButton: { backgroundColor: colors.buttonSecondaryBg },
   footerButtonText: {
     fontFamily: "Nunito_700Bold",
     color: "white",
     fontSize: 16,
   },
-  secondaryButtonText: {
-    color: colors.textPrimary,
+  secondaryButtonText: { color: colors.textPrimary },
+  reviewButton: {
+    flexDirection: "row",
+    backgroundColor: colors.accent,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  reviewButtonText: {
+    fontFamily: "Nunito_700Bold",
+    fontSize: 16,
+    color: "white",
+    marginLeft: 10,
   },
 });
 
 export default BookingDetailsScreen;
-
