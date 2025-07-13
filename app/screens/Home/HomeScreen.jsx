@@ -132,15 +132,8 @@ const PersonalizedHeader = ({ user, navigation, selectedPetName }) => {
     <View style={styles.greetingContainer}>
       <View style={{ flex: 1 }}>
         {renderGreeting()}
+        {/* THIS IS THE CORRECTED, ANIMATED SUBHEADER. I REMOVED THE DUPLICATE. */}
         <View style={styles.subheaderContainer}>
-          <Text style={styles.greetingSubheader} numberOfLines={2}>
-            Your{" "}
-            <Text style={styles.dynamicWord}>{selectedPetName}</Text>
-            's day just got{" "}
-            <Text style={styles.dynamicWord}>{ADJECTIVES[adjectiveIndex]}</Text>
-            .
-          </Text>
-        <View style={styles.subheaderContainer} numberOfLines={3}>
           <Text style={styles.greetingSubheader}>Your </Text>
           <Text style={[styles.greetingSubheader, styles.dynamicWord]}>
             {selectedPetName}
@@ -344,7 +337,8 @@ const useHomeData = () => {
     carousel: true,
     task: false,
   });
-  const [userSelectedPetId, setUserSelectedPetId] = useState(null);
+  // FIX: Renamed state variable to fix the ReferenceError
+  const [selectedPetId, setSelectedPetId] = useState(null);
 
   useEffect(() => {
     if (!selectedPetId && pets?.content?.length > 0)
@@ -529,7 +523,7 @@ const useHomeData = () => {
     ...state,
     isLoading,
     selectedPetId,
-    setSelectedPetId: setUserSelectedPetId,
+    setSelectedPetId,
     selectedPetName,
     petSpecificBookings,
   };
