@@ -161,7 +161,6 @@ const CartScreen = ({ navigation }) => {
           deliveryLocationType: "CURRENT_GPS",
           deliveryLatitude: userLocation.coords.latitude,
           deliveryLongitude: userLocation.coords.longitude,
-          // Backend akan menggunakan item dari keranjang pengguna yang terkait dengan token otentikasi
         };
 
         try {
@@ -212,8 +211,8 @@ const CartScreen = ({ navigation }) => {
 
     return [
       {
-        title: cart.business?.name || "My Cart", // Updated to use business object
-        businessId: cart.business?.id, // Updated to use business object
+        title: cart.business?.name || "My Cart",
+        businessId: cart.business?.id,
         data: enrichedCartItems,
       },
     ];

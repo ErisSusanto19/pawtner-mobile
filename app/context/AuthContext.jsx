@@ -103,7 +103,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const loginResponse = await apiLogin(email, password);
       await SecureStore.setItemAsync("user_token", loginResponse.token);
-      // Set token for subsequent requests
       apiClient.defaults.headers.common['Authorization'] = `Bearer ${loginResponse.token}`;
       
       const fullUserProfile = await apiGetUserProfile(loginResponse.userId);

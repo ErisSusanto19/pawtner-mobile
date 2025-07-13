@@ -21,13 +21,12 @@ const PaymentWebViewModal = ({
   onPaymentResult,
 }) => {
   const webViewRef = useRef(null);
-  const hasHandledResult = useRef(false); // Use ref to persist across re-renders without causing them
+  const hasHandledResult = useRef(false);
 
   useEffect(() => {
     if (isVisible) {
-      hasHandledResult.current = false; // Reset on modal open
+      hasHandledResult.current = false;
     } else {
-      // When modal is closing, if no result has been handled, treat as pending
       if (!hasHandledResult.current) {
         console.log("Modal closed by user, treating as pending.");
         onPaymentResult({ status: "pending", orderId: null });
@@ -50,7 +49,7 @@ const PaymentWebViewModal = ({
         console.error("Failed to parse finish URL:", error);
         onPaymentResult({ status: "unknown", orderId: null });
       }
-      onClose(); // Close modal after handling result
+      onClose();
     }
   };
 

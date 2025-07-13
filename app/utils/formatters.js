@@ -60,17 +60,28 @@ export const formatBookingDateTime = (isoString) => {
   try {
     const date = new Date(isoString);
     const options = {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
       hour12: true,
     };
-    return new Intl.DateTimeFormat('en-US', options).format(date);
+    return new Intl.DateTimeFormat("en-US", options).format(date);
   } catch (error) {
     console.error("Error formatting date:", error);
     return "Invalid Date";
   }
+};
+
+export const maskName = (name) => {
+  if (!name || typeof name !== "string") {
+    return "User";
+  }
+  const parts = name.trim().split(" ");
+  if (parts.length > 1 && parts[parts.length - 1]) {
+    return `${parts[0]} ${parts[parts.length - 1].charAt(0)}.`;
+  }
+  return parts[0];
 };

@@ -117,64 +117,51 @@ export const apiLoginWithGoogle = (idToken) => {
 
 export const apiGetUserProfile = (userId) => apiClient.get(`/users/${userId}`);
 
-// Refactored to use apiClient (from develop)
 export const apiCheckoutOrder = (payload) => {
   return apiClient.post(`/orders/checkout`, payload);
 };
 
-// Refactored to use apiClient (from develop)
 export const apiCheckoutBooking = (bookingData) => {
   return apiClient.post("/bookings", bookingData);
 };
 
-// Refactored to use apiClient (from develop)
 export const apiGetAllProducts = (params = {}) => {
   if (params.name === "") delete params.name;
   return apiClient.get("/products", { params });
 };
 
-// Refactored to use apiClient (from develop)
 export const apiGetAllServices = (params = {}) => {
   return apiClient.get("/services", { params });
 };
 
-// Refactored to use apiClient (from develop)
 export const apiUpdatePushToken = (pushToken) => {
   return apiClient.put("/users/me/push-token", { pushToken });
 };
 
-// Refactored to use apiClient (from develop)
 export const apiGetBusinessById = (businessId) => {
   return apiClient.get(`/business/${businessId}`);
 };
 
-// Refactored to use apiClient (from develop)
 export const apiGetCart = () => apiClient.get("/cart");
 
-// Refactored to use apiClient (from develop)
 export const apiAddToCart = (productId, quantity, businessId) => {
   return apiClient.post("/cart", { productId, quantity, businessId });
 };
 
-// Refactored to use apiClient (from develop)
 export const apiUpdateCartItem = (cartItemId, quantity) => {
   return apiClient.put("/cart", { cartItemId, quantity });
 };
 
-// Refactored to use apiClient (from develop)
 export const apiDeleteCartItem = (cartItemId) => {
   return apiClient.delete(`/cart/${cartItemId}`);
 };
 
-// Refactored to use apiClient (from develop)
 export const apiClearCart = () => apiClient.delete("/cart");
 
-// Refactored to use apiClient (from develop)
 export const apiRemoveItemsFromCart = (itemIds) => {
   return apiClient.delete("/cart/items", { data: { itemIds } });
 };
 
-// New from develop
 export const apiCalculateBookingPrice = (serviceId, latitude, longitude) => {
   return apiClient.get(
     `/bookings/calculate-price?serviceId=${serviceId}&latitude=${latitude}&longitude=${longitude}`

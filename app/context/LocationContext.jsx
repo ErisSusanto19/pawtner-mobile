@@ -32,16 +32,16 @@ export const LocationProvider = ({ children }) => {
 
   const fetchUserLocation = async () => {
     console.log("[LocationContext] Fetching location...");
-    setIsLoading(true); // Ensure loading is true when fetching starts
+    setIsLoading(true);
     try {
       const locationPromise = Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
-        timeInterval: 5000, // Minimum time between updates
-        distanceInterval: 10, // Minimum distance to trigger an update
+        timeInterval: 5000,
+        distanceInterval: 10,
       });
 
       const timeoutPromise = new Promise((resolve, reject) =>
-        setTimeout(() => reject(new Error("Location fetch timed out")), 15000) // 15 seconds timeout
+        setTimeout(() => reject(new Error("Location fetch timed out")), 15000)
       );
 
       const userLocation = await Promise.race([

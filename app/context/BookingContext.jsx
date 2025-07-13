@@ -34,8 +34,7 @@ export const BookingProvider = ({ children }) => {
           },
         })
       );
-      
-      // Sort bookings by creation time in ascending order (oldest first)
+
       const sortedBookings = enrichedBookings.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
       if (!isEqual(bookings, sortedBookings)) {
@@ -64,8 +63,6 @@ export const BookingProvider = ({ children }) => {
   };
 
   const clearBookingStatus = useCallback(() => {
-    // This function can be expanded later if there's a specific status state to clear.
-    // For now, its existence in the context is what's important.
     console.log("Booking status cleared.");
   }, []);
 

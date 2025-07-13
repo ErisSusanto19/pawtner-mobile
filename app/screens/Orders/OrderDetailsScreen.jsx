@@ -21,6 +21,7 @@ import DynamicImage from "../../components/DynamicImage";
 import PaymentWebViewModal from "../../components/modals/PaymentWebViewModal";
 import AddReviewModal from "../../components/modals/AddReviewModal";
 import { useOrders } from "../../context/OrderContext";
+import { getReviewedIds, addReviewedId } from "../../utils/reviewHelper";
 
 const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
@@ -61,20 +62,20 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   const { fetchOrdersForUser } = useOrders();
   const [isReviewModalVisible, setReviewModalVisible] = useState(false);
   const [selectedItemForReview, setSelectedItemForReview] = useState(null);
+  const [reviewedProductIds, setReviewedProductIds] = useState(new Set());
+  const [isSubmittingReview, setIsSubmittingReview] = useState(null);
 
   const orderId = initialOrderData?.id || routeOrderId;
 
-  const handleOpenReviewModal = () => {
-    if (!orderData) return;
+  const handleOpenReviewModal = (product) => {
     const reviewDetails = {
-      id: orderData.businessId,
-      reviewType: "business",
-      serviceName: `Review for ${orderData.businessName}`,
-      date: new Date(orderData.createdAt).toLocaleDateString(),
-      image: orderData.items?.[0]?.imageUrl
-        ? { uri: orderData.items[0].imageUrl }
-        : null,
-      businessId: orderData.businessId,
+      id: product.productId,
+      reviewType: "product",
+      serviceName: product.productName,
+      date: `Purchased on ${new Date(
+        orderData.createdAt
+      ).toLocaleDateString()}`,
+      image: product.imageUrl ? { uri: product.imageUrl } : null,
     };
     setSelectedItemForReview(reviewDetails);
     setReviewModalVisible(true);
@@ -88,18 +89,25 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   const handleSubmitReview = async ({ rating, comment }) => {
     if (!selectedItemForReview) return;
 
+    const productId = selectedItemForReview.id;
+    setIsSubmittingReview(productId);
+
     const payload = {
       rating,
       comment,
-      businessId: selectedItemForReview.businessId,
+      productId: productId,
     };
 
     try {
       await apiAddReview(payload);
       Alert.alert("Success", "Thank you for your review!");
+      await addReviewedId(productId);
+      setReviewedProductIds((prev) => new Set(prev).add(productId));
       handleCloseReviewModal();
     } catch (error) {
       Alert.alert("Error", error.message || "Failed to submit review.");
+    } finally {
+      setIsSubmittingReview(null);
     }
   };
 
@@ -134,7 +142,10 @@ const OrderDetailsScreen = ({ route, navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      const fetchOrder = async () => {
+      const fetchOrderAndReviews = async () => {
+        const previouslyReviewed = await getReviewedIds();
+        setReviewedProductIds(previouslyReviewed);
+
         if (!orderId || !token) {
           setIsLoading(false);
           return;
@@ -169,19 +180,12 @@ const OrderDetailsScreen = ({ route, navigation }) => {
           setIsLoading(false);
         }
       };
-      fetchOrder();
+
+      fetchOrderAndReviews();
     }, [orderId, token])
   );
 
   useEffect(() => {
-    let pollInterval;
-    const startPolling = async () => {
-      // Polling logic would go here if needed for pending statuses
-    };
-    startPolling();
-    return () => {
-      if (pollInterval) clearInterval(pollInterval);
-    };
   }, [orderId, token, orderData?.status]);
 
   if (isLoading || !orderData) {
@@ -197,7 +201,9 @@ const OrderDetailsScreen = ({ route, navigation }) => {
   }
 
   const getStatusDisplay = () => {
-    if (isPolling) return { text: "Verifying Payment...", color: colors.cream };
+    if (isPolling) {
+      return { text: "Verifying Payment...", color: colors.cream };
+    }
     switch (orderData.status?.toUpperCase()) {
       case "SETTLEMENT":
       case "COMPLETED":
@@ -227,6 +233,8 @@ const OrderDetailsScreen = ({ route, navigation }) => {
     0
   );
   const shipping = orderData.totalAmount - subtotal;
+  const isOrderCompleted =
+    orderData.status === "COMPLETED" || orderData.status === "SETTLEMENT";
 
   return (
     <SafeAreaView style={styles.container}>
@@ -302,26 +310,50 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             value={orderData.businessName || "N/A"}
             valueColor={colors.textBrown}
           />
-          {orderData.items.map((item) => (
-            <View key={item.id} style={styles.itemRow}>
-              <View style={styles.itemIcon}>
-                <DynamicImage
-                  imageUrl={item.imageUrl}
-                  fallbackIcon={item.icon || "cube-outline"}
-                  style={styles.itemImage}
-                  iconSize={24}
-                  iconColor={colors.iconBrown}
-                />
+          {orderData.items.map((item) => {
+            const hasBeenReviewed = reviewedProductIds.has(item.productId);
+            const isThisItemSubmitting = isSubmittingReview === item.productId;
+            return (
+              <View key={item.id} style={styles.itemRow}>
+                <View style={styles.itemIcon}>
+                  <DynamicImage
+                    imageUrl={item.imageUrl}
+                    fallbackIcon="cube-outline"
+                    style={styles.itemImage}
+                    iconSize={24}
+                    iconColor={colors.iconBrown}
+                  />
+                </View>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName}>{item.productName}</Text>
+                  <Text style={styles.itemDetail}>
+                    Quantity: {item.quantity}
+                  </Text>
+                  {isOrderCompleted && (
+                    <TouchableOpacity
+                      onPress={() => handleOpenReviewModal(item)}
+                      disabled={hasBeenReviewed || isThisItemSubmitting}
+                      style={[
+                        styles.reviewLink,
+                        hasBeenReviewed && styles.reviewLinkDisabled,
+                      ]}
+                    >
+                      {isThisItemSubmitting ? (
+                        <ActivityIndicator size="small" color={colors.accent} />
+                      ) : (
+                        <Text style={styles.reviewLinkText}>
+                          {hasBeenReviewed ? "Reviewed" : "Review Product"}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <Text style={styles.itemPrice}>
+                  {formatRupiah(item.pricePerUnit || item.price)}
+                </Text>
               </View>
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>{item.productName}</Text>
-                <Text style={styles.itemDetail}>Quantity: {item.quantity}</Text>
-              </View>
-              <Text style={styles.itemPrice}>
-                {formatRupiah(item.pricePerUnit || item.price)}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
           <View style={styles.summarySection}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>
@@ -341,16 +373,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
             </View>
           </View>
         </DetailCard>
-        {(orderData.status === "COMPLETED" ||
-          orderData.status === "SETTLEMENT") && (
-          <TouchableOpacity
-            style={styles.reviewButton}
-            onPress={handleOpenReviewModal}
-          >
-            <Ionicons name="star-outline" size={20} color="white" />
-            <Text style={styles.reviewButtonText}>Leave a Review</Text>
-          </TouchableOpacity>
-        )}
       </ScrollView>
       <View style={styles.footer}>
         {orderData.status === "PENDING_PAYMENT" ||
@@ -410,18 +432,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 120 },
+  scrollContainer: { paddingTop: 20, paddingBottom: 120 },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 8,
+    paddingHorizontal: 20,
+  },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 20,
+    marginHorizontal: 20,
   },
   infoLabel: {
     fontFamily: "Besley_500Medium",
     fontSize: 18,
     color: colors.textPrimary,
   },
-  infoValue: { fontFamily: "Nunito_600SemiBold", fontSize: 18, top: 4},
+  infoValue: { fontFamily: "Nunito_600SemiBold", fontSize: 18 },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -432,12 +462,6 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_700Bold",
     fontSize: 14,
     color: colors.textBrown,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 20,
   },
   cardHeader: {
     flexDirection: "row",
@@ -490,6 +514,14 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
     color: colors.textSecondary,
+  },
+  reviewLink: { marginTop: 6, alignSelf: "flex-start" },
+  reviewLinkDisabled: { opacity: 0.5 },
+  reviewLinkText: {
+    fontFamily: "Nunito_600SemiBold",
+    color: colors.textLink,
+    textDecorationLine: "underline",
+    fontSize: 14,
   },
   itemPrice: {
     fontFamily: "Nunito_700Bold",
@@ -554,16 +586,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 5,
   },
-  payNowButton: {
-    backgroundColor: colors.accent,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    minHeight: 58,
-    justifyContent: "center",
-    flex: 1,
-    marginHorizontal: 5,
-  },
+  payNowButton: { paddingVertical: 14, borderRadius: 12, minHeight: 58 },
   secondaryFooterButton: { backgroundColor: colors.buttonSecondaryBg },
   footerButtonText: {
     fontFamily: "Nunito_700Bold",
@@ -571,21 +594,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   secondaryButtonText: { color: colors.textPrimary },
-  reviewButton: {
-    flexDirection: "row",
-    backgroundColor: colors.accent,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 20,
-  },
-  reviewButtonText: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: "white",
-    marginLeft: 10,
-  },
 });
 
 export default OrderDetailsScreen;

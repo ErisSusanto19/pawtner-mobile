@@ -121,9 +121,8 @@ export const CartProvider = ({ children }) => {
       await fetchCart();
     } catch (error) {
       console.error("[CartContext] Failed to remove purchased items:", error);
-      // Optionally, re-fetch cart to ensure UI consistency despite error
       await fetchCart();
-      throw error; // Re-throw to be caught by the calling function if needed
+      throw error;
     }
   };
 

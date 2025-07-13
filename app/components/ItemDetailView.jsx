@@ -34,7 +34,6 @@ const StarRating = ({ rating = 0 }) => (
 const StockStatus = ({ quantity }) => {
   let statusText = "In Stock";
   let statusColor = colors.alertPositive;
-
   if (quantity <= 0) {
     statusText = "Out of Stock";
     statusColor = colors.alertNegative;
@@ -42,7 +41,6 @@ const StockStatus = ({ quantity }) => {
     statusText = "Limited Stock";
     statusColor = colors.cream;
   }
-
   return (
     <View style={[styles.stockBadge, { backgroundColor: statusColor }]}>
       <Text style={styles.stockText}>{statusText}</Text>
@@ -53,7 +51,6 @@ const StockStatus = ({ quantity }) => {
 const ServiceAvailability = ({ capacity, isActive }) => {
   let statusText = `Open for Bookings`;
   let statusColor = colors.alertPositive;
-
   if (!isActive) {
     statusText = "Not Available";
     statusColor = colors.alertNegative;
@@ -64,7 +61,6 @@ const ServiceAvailability = ({ capacity, isActive }) => {
     statusText = "Fully Booked Today";
     statusColor = colors.alertNegative;
   }
-
   return (
     <View style={[styles.stockBadge, { backgroundColor: statusColor }]}>
       <Text style={styles.stockText}>{statusText}</Text>
@@ -72,21 +68,29 @@ const ServiceAvailability = ({ capacity, isActive }) => {
   );
 };
 
-
-const ItemDetailView = ({ item, onScroll, ctaButton, navigation }) => {
+const ItemDetailView = ({
+  item,
+  onScroll,
+  ctaButton,
+  navigation,
+  onReviewSubmitted,
+}) => {
   const [isReviewsModalVisible, setReviewsModalVisible] = useState(false);
-
-  if (!item) {
-    return null;
-  }
+  const [reviews, setReviews] = useState(item.reviews || []);
 
   const handleBusinessPress = () => {
     if (navigation && item.businessId) {
-      navigation.navigate('Business', { businessId: item.businessId });
+      navigation.navigate("Business", { businessId: item.businessId });
     } else {
       console.warn("Navigation or businessId is missing.");
     }
   };
+
+  const handleLocalReviewUpdate = (newReview) => {
+    setReviews([newReview, ...reviews]);
+    item.reviewCount = (item.reviewCount || 0) + 1;
+  };
+
 
   return (
     <>
@@ -109,7 +113,7 @@ const ItemDetailView = ({ item, onScroll, ctaButton, navigation }) => {
         />
         <View style={styles.detailsContainer}>
           <Text style={styles.title}>{item.name}</Text>
-          
+
           {item.businessName && (
             <TouchableOpacity onPress={handleBusinessPress}>
               <Text style={styles.businessName}>by {item.businessName}</Text>
@@ -148,7 +152,7 @@ const ItemDetailView = ({ item, onScroll, ctaButton, navigation }) => {
             <View style={[styles.reviewItem, { marginTop: 16 }]}>
               <Text style={styles.label}>
                 Comments{" "}
-                <Text style={styles.countText}>({item.reviewCount || 0})</Text>
+                <Text style={styles.countText}>({reviews.length})</Text>
               </Text>
               <TouchableOpacity onPress={() => setReviewsModalVisible(true)}>
                 <Text style={styles.viewAll}>View all</Text>
@@ -162,20 +166,15 @@ const ItemDetailView = ({ item, onScroll, ctaButton, navigation }) => {
       <ReviewsModal
         isVisible={isReviewsModalVisible}
         onClose={() => setReviewsModalVisible(false)}
-        reviews={item.reviews}
+        reviews={reviews}
       />
     </>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.appBackground,
-  },
-  scrollContentContainer: {
-    paddingBottom: 120,
-  },
+  container: { flex: 1, backgroundColor: colors.appBackground },
+  scrollContentContainer: { paddingBottom: 120 },
   imageContainer: {
     height: 250,
     borderRadius: 20,
@@ -196,7 +195,7 @@ const styles = StyleSheet.create({
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
     color: colors.textLink,
-    textDecorationLine: 'underline', 
+    textDecorationLine: "underline",
     marginBottom: 12,
   },
   description: {
@@ -211,9 +210,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.buttonSecondaryBg,
   },
-  priceContainer: {
-    marginTop: 16,
-  },
+  priceContainer: { marginTop: 16 },
   label: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,

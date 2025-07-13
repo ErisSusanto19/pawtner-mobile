@@ -73,7 +73,6 @@ import AddressSelector from '../../components/AddressSelector';
     useFocusEffect(
       useCallback(() => {
         console.log("[BookServiceScreen] useFocusEffect triggered. Resetting booking state.");
-        // Reset all booking-related states to their initial values
         setSelectedPet(null);
         setSelectedDate(null);
         setSelectedTime(null);
@@ -81,7 +80,7 @@ import AddressSelector from '../../components/AddressSelector';
         setCurrentBooking(null);
         setIsBooking(false);
         setCalculatedTotal(service.basePrice || 0);
-        setPaymentModalVisible(false); // Ensure payment modal is hidden
+        setPaymentModalVisible(false);
       }, [service.basePrice])
     );
 
@@ -150,7 +149,6 @@ import AddressSelector from '../../components/AddressSelector';
         return;
       }
 
-      // Logic for DELIVERY type
       if (selectedDeliveryLocationType === "CURRENT_GPS") {
         if (userLocation?.coords) {
           try {
@@ -272,7 +270,7 @@ import AddressSelector from '../../components/AddressSelector';
       if (deliveryType === "DELIVERY" && shippingFee > 0) {
         bookingPayload.shippingFee = shippingFee;
       } else if (deliveryType === "PICKUP") {
-        bookingPayload.shippingFee = 0; // Explicitly set to 0 for pickup if backend requires it, otherwise omit
+        bookingPayload.shippingFee = 0;
       }
 
       if (deliveryType === "DELIVERY") {
@@ -363,19 +361,18 @@ import AddressSelector from '../../components/AddressSelector';
       if (currentBooking?.id) {
         navigation.replace("BookingDetails", { bookingId: currentBooking.id });
       }
-      // Do not navigate to MyBookings if currentBooking is null, just close the modal
     };
 
     const handlePaymentResult = ({ status }) => {
       if (!currentBooking) {
-        return; // Ignore if no active booking is being processed
+        return;
       }
       setPaymentModalVisible(false);
       switch (status) {
         case "settlement":
         case "capture":
           Alert.alert("Payment Success", "Your booking has been confirmed.");
-          fetchBookingsForUser(); // Refresh bookings list
+          fetchBookingsForUser();
           navigation.replace("BookingDetails", { bookingId: currentBooking.id });
           break;
         case "pending":
@@ -383,7 +380,7 @@ import AddressSelector from '../../components/AddressSelector';
               "Payment Pending",
               "Your booking is awaiting payment. Please complete the payment to confirm your booking.",
               [{ text: "OK", onPress: () => {
-                fetchBookingsForUser(); // Refresh bookings list
+                fetchBookingsForUser();
                 navigation.navigate("MyBookings");
               } }]
           );
@@ -394,7 +391,7 @@ import AddressSelector from '../../components/AddressSelector';
               "Payment Status Pending",
               "Your payment status is still pending. Please check 'My Bookings' for updates.",
               [{ text: "OK", onPress: () => {
-                fetchBookingsForUser(); // Refresh bookings list
+                fetchBookingsForUser();
                 navigation.navigate("MyBookings");
               } }]
           );
@@ -406,14 +403,14 @@ import AddressSelector from '../../components/AddressSelector';
               "Payment Failed",
               "Your payment could not be completed. Please try again."
           );
-          fetchBookingsForUser(); // Refresh bookings list even on failure
+          fetchBookingsForUser();
           break;
         default:
           Alert.alert(
               "Unknown Payment Status",
               "An unknown payment status was received. Please check 'My Bookings' for updates.",
               [{ text: "OK", onPress: () => {
-                fetchBookingsForUser(); // Refresh bookings list
+                fetchBookingsForUser();
                 navigation.navigate("MyBookings");
               } }]
           );

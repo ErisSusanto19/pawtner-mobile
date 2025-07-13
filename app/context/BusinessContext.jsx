@@ -29,7 +29,7 @@ export const BusinessProvider = ({ children }) => {
         const productsData = productsResponse.content || [];
         
         const transformedServices = (servicesResponse.content || []).map(service => ({
-        ...service, // Salin semua properti asli
+        ...service,
         price: service.basePrice || service.serviceCost || 0
         }));
 

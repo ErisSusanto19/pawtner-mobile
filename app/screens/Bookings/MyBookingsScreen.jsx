@@ -48,10 +48,10 @@ const getStatusColor = (status) => {
       return colors.accent;
     case "AWAITING_PAYMENT":
     case "PENDING_PAYMENT":
-    case "REQUESTED": // Assuming REQUESTED also means awaiting payment initially or similar visual status
+    case "REQUESTED":
       return colors.cream;
     case "PENDING_APPROVAL":
-      return colors.placeholder; // Or another appropriate color for pending approval
+      return colors.placeholder;
     default:
       return colors.placeholder;
   }
@@ -166,7 +166,7 @@ const MyBookingsScreen = ({ navigation }) => {
 
   const handlePaymentResult = () => {
     setPaymentModalVisible(false);
-    fetchBookingsForUser(); // Refresh bookings after payment attempt
+    fetchBookingsForUser();
     if (currentBooking) {
       navigation.navigate("BookingDetails", { bookingId: currentBooking.id });
     }
@@ -195,7 +195,7 @@ const MyBookingsScreen = ({ navigation }) => {
     }
     return (
       <FlatList
-        data={sortedBookings} // Use the already sorted bookings from context
+        data={sortedBookings}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
             <BookingCard

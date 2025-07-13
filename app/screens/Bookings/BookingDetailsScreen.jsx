@@ -18,6 +18,7 @@ import { useAuth } from "../../context/AuthContext";
 import { apiGetBookingById, apiAddReview } from "../../services/api";
 import { formatRupiah, formatBookingDateTime } from "../../utils/formatters";
 import AddReviewModal from "../../components/modals/AddReviewModal";
+import { getReviewedIds, addReviewedId } from "../../utils/reviewHelper";
 
 const InfoRow = ({ label, value, valueColor, isBadge }) => (
   <View style={styles.infoRow}>
@@ -56,20 +57,22 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const { token } = useAuth();
   const [isReviewModalVisible, setReviewModalVisible] = useState(false);
   const [selectedItemForReview, setSelectedItemForReview] = useState(null);
+  const [hasBeenReviewed, setHasBeenReviewed] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   const bookingId = initialBookingData?.id || routeBookingId;
 
   const handleOpenReviewModal = () => {
     if (!bookingData) return;
     const reviewDetails = {
-      id: bookingData.id,
+      id: bookingData.serviceId,
       reviewType: "service",
       serviceName: `Review for ${bookingData.serviceName}`,
       date: new Date(bookingData.startTime).toLocaleDateString(),
       image: bookingData.serviceImageUrl
         ? { uri: bookingData.serviceImageUrl }
         : null,
-      serviceId: bookingData.service.id,
+      serviceId: bookingData.serviceId,
     };
     setSelectedItemForReview(reviewDetails);
     setReviewModalVisible(true);
@@ -83,18 +86,25 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   const handleSubmitReview = async ({ rating, comment }) => {
     if (!selectedItemForReview) return;
 
+    const serviceId = selectedItemForReview.serviceId;
+    setIsSubmittingReview(true);
+
     const payload = {
       rating,
       comment,
-      serviceId: selectedItemForReview.serviceId,
+      serviceId: serviceId,
     };
 
     try {
       await apiAddReview(payload);
       Alert.alert("Success", "Thank you for your review!");
+      await addReviewedId(serviceId);
+      setHasBeenReviewed(true);
       handleCloseReviewModal();
     } catch (error) {
       Alert.alert("Error", error.message || "Failed to submit review.");
+    } finally {
+      setIsSubmittingReview(false);
     }
   };
 
@@ -122,15 +132,24 @@ const BookingDetailsScreen = ({ route, navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      const fetchBookingDetails = async () => {
+      const fetchBookingAndReviews = async () => {
         if (!bookingId || !token) {
           setError("Booking ID or token not available.");
           setIsLoading(false);
           return;
         }
+
         setIsLoading(true);
         try {
           const fetchedData = await apiGetBookingById(bookingId, token);
+
+          const reviewedIds = await getReviewedIds();
+          if (reviewedIds.has(fetchedData.serviceId)) {
+            setHasBeenReviewed(true);
+          } else {
+            setHasBeenReviewed(false);
+          }
+
           if (fetchedData.deliveryLatitude && fetchedData.deliveryLongitude) {
             const geocodedAddress = await Location.reverseGeocodeAsync({
               latitude: fetchedData.deliveryLatitude,
@@ -159,7 +178,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           setIsLoading(false);
         }
       };
-      fetchBookingDetails();
+      fetchBookingAndReviews();
     }, [bookingId, token])
   );
 
@@ -205,6 +224,7 @@ const BookingDetailsScreen = ({ route, navigation }) => {
   }
 
   const statusDisplay = getStatusDisplay(bookingData.status);
+  const isBookingCompleted = bookingData.status === "COMPLETED";
 
   return (
     <SafeAreaView style={styles.container}>
@@ -310,16 +330,33 @@ const BookingDetailsScreen = ({ route, navigation }) => {
           ) : (
             <Text style={styles.cardText}>Service details not available.</Text>
           )}
+          {isBookingCompleted && (
+            <TouchableOpacity
+              style={[
+                styles.reviewButton,
+                (hasBeenReviewed || isSubmittingReview) &&
+                  styles.disabledButton,
+              ]}
+              onPress={handleOpenReviewModal}
+              disabled={hasBeenReviewed || isSubmittingReview}
+            >
+              {isSubmittingReview ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <>
+                  <Ionicons
+                    name={hasBeenReviewed ? "checkmark-circle" : "star-outline"}
+                    size={20}
+                    color="white"
+                  />
+                  <Text style={styles.reviewButtonText}>
+                    {hasBeenReviewed ? "Review Submitted" : "Leave a Review"}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
         </DetailCard>
-        {bookingData.status === "COMPLETED" && (
-          <TouchableOpacity
-            style={styles.reviewButton}
-            onPress={handleOpenReviewModal}
-          >
-            <Ionicons name="star-outline" size={20} color="white" />
-            <Text style={styles.reviewButtonText}>Leave a Review</Text>
-          </TouchableOpacity>
-        )}
       </ScrollView>
       <View style={styles.footer}>
         <TouchableOpacity
@@ -373,7 +410,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: "Nunito_600SemiBold",
     fontSize: 16,
-    color: colors.danger,
+    color: colors.alertNegative,
     textAlign: "center",
     marginBottom: 20,
   },
@@ -408,7 +445,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  scrollContainer: { padding: 20, paddingBottom: 100 },
+  scrollContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+    paddingTop: 20,
+  },
   infoRow: { flexDirection: "row", marginBottom: 8, alignItems: "center" },
   infoLabel: {
     fontFamily: "Besley_500Medium",
@@ -462,32 +503,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   addressLabel: { fontFamily: "Nunito_700Bold", color: colors.textBrown },
-  itemRow: { flexDirection: "row", alignItems: "center" },
-  itemIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
-    backgroundColor: colors.buttonSecondaryBg,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 15,
-  },
-  itemInfo: { flex: 1 },
-  itemName: {
-    fontFamily: "Nunito_600SemiBold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  itemDetail: {
-    fontFamily: "Nunito_400Regular",
-    fontSize: 14,
-    color: colors.textSecondary,
-  },
-  itemPrice: {
-    fontFamily: "Nunito_700Bold",
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
   footer: {
     position: "absolute",
     bottom: 0,
@@ -521,7 +536,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 20,
+    marginTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.buttonSecondaryBg,
+    paddingTop: 20,
   },
   reviewButtonText: {
     fontFamily: "Nunito_700Bold",
@@ -529,6 +547,7 @@ const styles = StyleSheet.create({
     color: "white",
     marginLeft: 10,
   },
+  disabledButton: { backgroundColor: colors.buttonSecondaryBg, opacity: 0.7 },
 });
 
 export default BookingDetailsScreen;
