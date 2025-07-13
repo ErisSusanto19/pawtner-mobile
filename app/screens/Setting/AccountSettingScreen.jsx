@@ -103,15 +103,6 @@ const AccountSettingScreen = () => {
       />
       <View style={styles.container}>
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Preferences</Text>
-          <MenuItem
-            iconName="notifications-outline"
-            text="Notifications"
-            onPress={() => navigation.navigate("NotificationSettings")}
-          />
-        </View>
-
-        <View style={styles.card}>
           <Text style={styles.cardTitle}>Security</Text>
           <MenuItem
             iconName="lock-closed-outline"

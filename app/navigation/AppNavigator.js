@@ -11,7 +11,6 @@ import OrderDetailsScreen from "../screens/Orders/OrderDetailsScreen";
 import EditProfileScreen from "../screens/Profile/EditProfileScreen";
 import ChangePasswordScreen from "../screens/Profile/ChangePasswordScreen";
 import AccountSettingScreen from "../screens/Setting/AccountSettingScreen";
-import NotificationSettingsScreen from "../screens/Setting/NotificationSettingsScreen";
 import ShopScreen from "../screens/Shop/ShopScreen";
 import ProductDetailScreen from "../screens/Product/ProductDetailScreen";
 import ServiceDetailScreen from "../screens/Service/ServiceDetailScreen";
@@ -34,10 +33,6 @@ const AppNavigator = () => {
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       <Stack.Screen name="AccountSetting" component={AccountSettingScreen} />
       <Stack.Screen
-        name="NotificationSettings"
-        component={NotificationSettingsScreen}
-      />
-      <Stack.Screen
         name="ProductDetailScreen"
         component={ProductDetailScreen}
       />
@@ -45,10 +40,7 @@ const AppNavigator = () => {
         name="ServiceDetailScreen"
         component={ServiceDetailScreen}
       />
-      <Stack.Screen
-        name="Business"
-        component={BusinessScreen}
-      />
+      <Stack.Screen name="Business" component={BusinessScreen} />
       <Stack.Screen name="MyOrders" component={MyOrdersScreen} />
       <Stack.Screen name="MyBookings" component={MyBookingsScreen} />
       <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
