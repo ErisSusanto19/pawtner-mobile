@@ -11,8 +11,7 @@ import { LocationProvider } from "./app/context/LocationContext";
 import { CartProvider } from "./app/context/CartContext";
 import { BookingProvider } from "./app/context/BookingContext";
 import { PetProvider } from "./app/context/PetContext";
-import { NotificationProvider } from "./app/context/NotificationContext";
-import { BusinessProvider } from "./app/context/BusinessContext"; 
+import { BusinessProvider } from "./app/context/BusinessContext";
 import RootNavigator from "./app/navigation/RootNavigator";
 
 ExpoSplashScreen.preventAutoHideAsync();
@@ -65,9 +64,7 @@ export default function App() {
                 <PetProvider>
                   <OrderProvider>
                     <CartProvider>
-                      <NotificationProvider>
-                        <RootNavigator />
-                      </NotificationProvider>
+                      <RootNavigator />
                     </CartProvider>
                   </OrderProvider>
                 </PetProvider>

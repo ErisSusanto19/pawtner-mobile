@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,8 +6,11 @@ import {
   SafeAreaView,
   TouchableOpacity,
   Image,
+  ActivityIndicator,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome5";
+import { useAuth } from "../../context/AuthContext";
+import { apiGetBookingById } from "../../services/api";
 
 const colors = {
   background: "#F8F9FA",
@@ -43,7 +46,48 @@ const InfoRow = ({ iconName, title, value, valueColor, children }) => (
 );
 
 const BookingSuccessScreen = ({ route, navigation }) => {
-  const { bookingData } = route.params;
+  const { bookingId } = route.params;
+  const { token } = useAuth();
+  const [bookingData, setBookingData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchBooking = async () => {
+      if (!bookingId || !token) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const data = await apiGetBookingById(bookingId, token);
+        setBookingData(data);
+      } catch (error) {
+        console.error("Failed to fetch booking details:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchBooking();
+  }, [bookingId, token]);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator
+          size="large"
+          color={colors.accent}
+          style={{ flex: 1 }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!bookingData) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.subtitle}>Could not load booking details.</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -69,12 +113,12 @@ const BookingSuccessScreen = ({ route, navigation }) => {
         <InfoRow
           iconName="money-bill-wave"
           title="Booking Amount"
-          value={`Total: $${bookingData.total.toFixed(2)}`}
+          value={`Total: ${bookingData.totalPrice.toFixed(2)}`}
           valueColor={colors.accent}
         />
         <InfoRow iconName="cut" title="Service">
           <Text style={[styles.infoValue, { color: colors.accent }]}>
-            {bookingData.service.name} for {bookingData.pet}
+            {bookingData.serviceName} for {bookingData.pet.name}
           </Text>
           <Text
             style={[
@@ -82,7 +126,7 @@ const BookingSuccessScreen = ({ route, navigation }) => {
               { color: colors.accent, fontSize: 14, marginTop: 2 },
             ]}
           >
-            {bookingData.bookingDate} at {bookingData.bookingTime}
+            {new Date(bookingData.startTime).toLocaleString()}
           </Text>
         </InfoRow>
       </View>
@@ -96,7 +140,11 @@ const BookingSuccessScreen = ({ route, navigation }) => {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.detailsButton}
-          onPress={() => navigation.replace("BookingDetails", { bookingData })}
+          onPress={() =>
+            navigation.replace("BookingDetails", {
+              bookingId: bookingData.id,
+            })
+          }
         >
           <Text style={styles.detailsButtonText}>Booking details</Text>
         </TouchableOpacity>

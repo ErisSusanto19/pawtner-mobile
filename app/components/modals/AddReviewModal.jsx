@@ -13,18 +13,7 @@ import {
   SafeAreaView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
-const colors = {
-  background: "#FFFFFF",
-  textPrimary: "#495057",
-  textSecondary: "#6F4E37",
-  textMuted: "#6c757d",
-  accent: "#E98074",
-  starDefault: "#D3D3D3",
-  starSelected: "#FFD700",
-  inputBg: "#F8F9FA",
-  borderColor: "#E0E6EB",
-};
+import { colors } from "../../constants/colors";
 
 const StarRating = ({ rating, onRate }) => {
   return (
@@ -34,7 +23,7 @@ const StarRating = ({ rating, onRate }) => {
           <Ionicons
             name={star <= rating ? "star" : "star-outline"}
             size={30}
-            color={star <= rating ? colors.starSelected : colors.starDefault}
+            color={star <= rating ? colors.accent : colors.inputBorder}
             style={styles.star}
           />
         </TouchableOpacity>
@@ -141,7 +130,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContainer: {
-    backgroundColor: colors.background,
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
@@ -151,7 +140,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontFamily: "Besley_700Bold",
     fontSize: 24,
-    color: colors.textSecondary,
+    color: colors.textBrown,
     marginBottom: 20,
   },
   serviceInfo: {
@@ -177,7 +166,7 @@ const styles = StyleSheet.create({
   serviceDate: {
     fontFamily: "Nunito_400Regular",
     fontSize: 14,
-    color: colors.textMuted,
+    color: colors.textSecondary,
     marginVertical: 2,
   },
   starContainer: {
@@ -190,10 +179,10 @@ const styles = StyleSheet.create({
   commentInput: {
     width: "100%",
     height: 120,
-    backgroundColor: colors.inputBg,
+    backgroundColor: colors.buttonSecondaryBg,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.borderColor,
+    borderColor: colors.inputBorder,
     padding: 15,
     textAlignVertical: "top",
     fontFamily: "Nunito_400Regular",

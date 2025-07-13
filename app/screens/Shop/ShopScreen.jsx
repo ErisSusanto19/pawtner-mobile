@@ -185,15 +185,6 @@ const ShopScreen = ({ navigation, route }) => {
         }
         rightComponent={
           <View style={styles.navIcons}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate("NotificationScreen")}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={26}
-                color={colors.iconBrown}
-              />
-            </TouchableOpacity>
             <CartIconWithBadge
               onPress={() => navigation.navigate("Cart")}
               itemCount={cartItemCount}
