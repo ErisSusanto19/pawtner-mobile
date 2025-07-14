@@ -102,8 +102,10 @@ export const AuthProvider = ({ children }) => {
     try {
       const loginResponse = await apiLogin(email, password);
       await SecureStore.setItemAsync("user_token", loginResponse.token);
-      apiClient.defaults.headers.common['Authorization'] = `Bearer ${loginResponse.token}`;
-      
+      apiClient.defaults.headers.common[
+        "Authorization"
+      ] = `Bearer ${loginResponse.token}`;
+
       const fullUserProfile = await apiGetUserProfile(loginResponse.userId);
       const userData = {
         id: loginResponse.userId,
@@ -125,14 +127,17 @@ export const AuthProvider = ({ children }) => {
       ) {
         return { success: false, error: "unverified", userEmail: email };
       }
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        error: "Invalid email or password. Please try again.",
+      };
     }
   };
 
   const logout = async () => {
     setUser(null);
     setToken(null);
-    delete apiClient.defaults.headers.common['Authorization'];
+    delete apiClient.defaults.headers.common["Authorization"];
     await SecureStore.deleteItemAsync("user_token");
     await SecureStore.deleteItemAsync("user_data");
   };
@@ -178,7 +183,9 @@ export const AuthProvider = ({ children }) => {
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(JSON.parse(storedUser));
-          apiClient.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+          apiClient.defaults.headers.common[
+            "Authorization"
+          ] = `Bearer ${storedToken}`;
           registerForPushNotificationsAsync();
         }
       } catch (e) {
@@ -193,10 +200,13 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       const response = await apiRegister(userData);
-      if (response.status === 201) {
+      if (response && response.email) {
         return { success: true, user: { email: userData.email } };
       }
-      return { success: false, error: response.message };
+      return {
+        success: false,
+        error: "Registration failed: Invalid response from server.",
+      };
     } catch (error) {
       return { success: false, error: error.message };
     }
