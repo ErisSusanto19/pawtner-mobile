@@ -22,7 +22,7 @@ const FULL_BUTTON_WIDTH = width - 40;
 const ICON_BUTTON_WIDTH = 60;
 
 const ProductDetailScreen = ({ route, navigation }) => {
-  const { product } = route.params;
+  const { product, businessId } = route.params;
   const { addToCart, cartItemCount } = useCart();
   const [isAdding, setIsAdding] = useState(false);
   const [modalState, setModalState] = useState({
@@ -40,14 +40,26 @@ const ProductDetailScreen = ({ route, navigation }) => {
       Alert.alert("Out of Stock", "This item is currently unavailable.");
       return;
     }
-    if (!product.businessId) {
+
+    if (!businessId) {
+      console.error("[ProductDetailScreen] Missing businessId.");
       Alert.alert("Error", "This item's shop information is missing.");
       return;
     }
+
     setIsAdding(true);
     try {
-      console.log("[ProductDetailScreen] handleAddToCart: Calling addToCart from context with product:", product);
-      await addToCart(product);
+      const productToAdd = {
+        ...product,
+        businessId: businessId,
+      };
+
+      console.log(
+        "[ProductDetailScreen] handleAddToCart: Calling addToCart from context with product:",
+        productToAdd
+      );
+      await addToCart(productToAdd);
+
       console.log("[ProductDetailScreen] handleAddToCart: addToCart call finished.");
       setModalState({
         isVisible: true,

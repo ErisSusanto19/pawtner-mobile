@@ -190,11 +190,12 @@ const BusinessDetailScreen = ({ route, navigation }) => {
   const handlePressCall = useCallback((phoneNumber) => {
     if (phoneNumber) Linking.openURL(`tel:${phoneNumber}`);
   }, []);
+
   const handlePressAddress = useCallback((address) => {
-    if (address)
-      Linking.openURL(
-        `https://maps.google.com/?q=${encodeURIComponent(address)}`
-      );
+    if (address) {
+        const url = `https://maps.google.com/?q=$${encodeURIComponent(address)}`;
+        Linking.openURL(url);
+    }
   }, []);
 
   const renderHeader = () => (
@@ -398,8 +399,10 @@ const BusinessDetailScreen = ({ route, navigation }) => {
                 <ProductCard
                   product={item}
                   onPress={() =>
+                    // Perbaikan: Menambahkan businessId saat navigasi
                     navigation.navigate("ProductDetailScreen", {
                       product: item,
+                      businessId: businessId,
                     })
                   }
                 />
@@ -427,8 +430,10 @@ const BusinessDetailScreen = ({ route, navigation }) => {
                 <ServiceCard
                   service={item}
                   onPress={() =>
+                    // Perbaikan: Menambahkan businessId saat navigasi
                     navigation.navigate("ServiceDetailScreen", {
                       service: item,
+                      businessId: businessId,
                     })
                   }
                 />
