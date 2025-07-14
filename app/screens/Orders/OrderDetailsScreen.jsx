@@ -306,7 +306,6 @@ const OrderDetailsScreen = ({ route, navigation }) => {
         </DetailCard>
         <DetailCard icon="list-outline" title="Order Summary">
           <InfoRow
-            label="Store Name"
             value={orderData.businessName || "N/A"}
             valueColor={colors.textBrown}
           />

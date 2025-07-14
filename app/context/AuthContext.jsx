@@ -297,7 +297,6 @@ export const AuthProvider = ({ children }) => {
     register,
     updateUserProfile,
     changePassword,
-    deleteAccount,
     verifyCode,
     resendVerificationCode,
     resetVerificationState,
