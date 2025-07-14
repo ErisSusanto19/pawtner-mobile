@@ -75,13 +75,19 @@ const PersonalizedHeader = ({ user, navigation, selectedPetName }) => {
         toValue: 0,
         duration: 400,
         useNativeDriver: true,
-      }).start(() => {
-        setAdjectiveIndex((prevIndex) => (prevIndex + 1) % ADJECTIVES.length);
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }).start();
+      }).start(({ finished }) => {
+        if (finished) {
+          setTimeout(() => {
+            setAdjectiveIndex(
+              (prevIndex) => (prevIndex + 1) % ADJECTIVES.length
+            );
+            Animated.timing(fadeAnim, {
+              toValue: 1,
+              duration: 400,
+              useNativeDriver: true,
+            }).start();
+          }, 0);
+        }
       });
     }, 3000);
 
