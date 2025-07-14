@@ -399,7 +399,6 @@ const BusinessDetailScreen = ({ route, navigation }) => {
                 <ProductCard
                   product={item}
                   onPress={() =>
-                    // Perbaikan: Menambahkan businessId saat navigasi
                     navigation.navigate("ProductDetailScreen", {
                       product: item,
                       businessId: businessId,
@@ -430,7 +429,6 @@ const BusinessDetailScreen = ({ route, navigation }) => {
                 <ServiceCard
                   service={item}
                   onPress={() =>
-                    // Perbaikan: Menambahkan businessId saat navigasi
                     navigation.navigate("ServiceDetailScreen", {
                       service: item,
                       businessId: businessId,
