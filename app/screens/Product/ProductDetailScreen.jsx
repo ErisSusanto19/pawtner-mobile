@@ -22,7 +22,16 @@ const FULL_BUTTON_WIDTH = width - 40;
 const ICON_BUTTON_WIDTH = 60;
 
 const ProductDetailScreen = ({ route, navigation }) => {
-  const { product } = route.params;
+  // --- PERBAIKAN DI SINI (BAGIAN 1) ---
+  // Ambil parameter dari route. Ganti nama 'businessId' menjadi 'businessIdFromParams' agar lebih jelas.
+  const { product, businessId: businessIdFromParams } = route.params;
+
+  // Tentukan businessId yang akan digunakan.
+  // Prioritaskan yang dari parameter (alur BusinessDetailScreen),
+  // jika tidak ada, gunakan yang ada di dalam objek produk (alur ShopScreen).
+  const finalBusinessId = businessIdFromParams || product.businessId;
+  // --- AKHIR PERBAIKAN (BAGIAN 1) ---
+
   const { addToCart, cartItemCount } = useCart();
   const [isAdding, setIsAdding] = useState(false);
   const [modalState, setModalState] = useState({
@@ -34,20 +43,35 @@ const ProductDetailScreen = ({ route, navigation }) => {
   const scrollY = useRef(new Animated.Value(0)).current;
   const isOutOfStock = product.stockQuantity <= 0;
 
+  // --- PERBAIKAN DI SINI (BAGIAN 2) ---
   const handleAddToCart = async () => {
     console.log("[ProductDetailScreen] handleAddToCart: Triggered.");
     if (isOutOfStock) {
       Alert.alert("Out of Stock", "This item is currently unavailable.");
       return;
     }
-    if (!product.businessId) {
+
+    // Gunakan 'finalBusinessId' untuk validasi
+    if (!finalBusinessId) {
+      console.error("[ProductDetailScreen] CRITICAL: Could not determine businessId.");
       Alert.alert("Error", "This item's shop information is missing.");
       return;
     }
+
     setIsAdding(true);
     try {
-      console.log("[ProductDetailScreen] handleAddToCart: Calling addToCart from context with product:", product);
-      await addToCart(product);
+      const productToAdd = {
+        ...product,
+        businessId: finalBusinessId,
+      };
+
+      console.log(
+        "[ProductDetailScreen] handleAddToCart: Calling addToCart with product:",
+        productToAdd
+      );
+      
+      await addToCart(productToAdd);
+
       console.log("[ProductDetailScreen] handleAddToCart: addToCart call finished.");
       setModalState({
         isVisible: true,
