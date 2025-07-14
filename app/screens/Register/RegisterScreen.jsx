@@ -30,16 +30,10 @@ const RegisterScreen = ({ navigation }) => {
     if (result.success) {
       navigation.navigate("VerifyCode", { userEmail: formData.email });
     } else {
-      const errorMessage = result.error || "An unknown error occurred.";
-      if (errorMessage.toLowerCase().includes("data integrity violation")) {
-        setModalMessage(
-          "This email address is already registered. Please log in or use a different email."
-        );
-        setErrorModalVisible(true);
-      } else {
-        setModalMessage(errorMessage);
-        setErrorModalVisible(true);
-      }
+      const errorMessage =
+        result.error || "An unknown registration error occurred.";
+      setModalMessage(errorMessage);
+      setErrorModalVisible(true);
     }
   };
 
