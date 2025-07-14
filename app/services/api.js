@@ -172,7 +172,6 @@ export const apiCalculateOrderPrice = (payload) => {
   return apiClient.post("/orders/calculate-price", payload);
 };
 
-// Combined logic for nearby businesses
 export const apiGetNearbyBusinesses = (
   latitude,
   longitude,
@@ -189,7 +188,6 @@ export const apiGetNearbyBusinesses = (
   return apiClient.get("/business/nearby", { params });
 };
 
-// Specific emergency business call using the generic one
 export const apiGetNearbyEmergencyBusinesses = (latitude, longitude) => {
   return apiGetNearbyBusinesses(
     latitude,
@@ -201,7 +199,6 @@ export const apiGetNearbyEmergencyBusinesses = (latitude, longitude) => {
   );
 };
 
-// New from develop
 export const apiGetMyOrders = () => apiClient.get("/orders");
 export const apiGetMyBookings = () => apiClient.get("/bookings");
 export const apiGetBookingById = (bookingId) => {
@@ -220,14 +217,10 @@ export const apiGetOrderById = (orderId) => {
   return apiClient.get(`/orders/${orderId}`);
 };
 
-// New from HEAD (apiGetPetById) - using apiClient
 export const apiGetPetById = (petId) => {
   return apiClient.get(`/pets/${petId}`);
 };
 
 export const apiAddReview = (reviewData) => {
-  // The API endpoint is POST /api/reviews
-  // The reviewData object should contain rating, comment, and one of
-  // businessId, productId, or serviceId.
   return apiClient.post("/reviews", reviewData);
 };
