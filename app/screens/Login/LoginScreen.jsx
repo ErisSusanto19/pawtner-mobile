@@ -21,13 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 const LoginScreen = () => {
   const navigation = useNavigation();
-  const {
-    login,
-    forgotPassword,
-    passwordResetState,
-    loginWithGoogle,
-    isGoogleRequestLoading,
-  } = useAuth();
+  const { login, forgotPassword, passwordResetState } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isForgotPasswordModalVisible, setForgotPasswordModalVisible] =
@@ -40,9 +34,6 @@ const LoginScreen = () => {
     useState(false);
   const [isSubmittingReset, setIsSubmittingReset] = useState(false);
   const [resetCooldown, setResetCooldown] = useState(0);
-
-  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
 
   const passwordRef = useRef(null);
 
@@ -85,14 +76,6 @@ const LoginScreen = () => {
       });
     } else {
       setLoginError(result.error);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    const result = await loginWithGoogle();
-    if (!result.success) {
-      setModalMessage(result.error);
-      setErrorModalVisible(true);
     }
   };
 
@@ -209,29 +192,6 @@ const LoginScreen = () => {
             )}
           </TouchableOpacity>
 
-          <View style={styles.dividerContainer}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <TouchableOpacity
-            style={[
-              styles.googleButton,
-              isGoogleRequestLoading && styles.disabledButton,
-            ]}
-            onPress={handleGoogleLogin}
-            disabled={isGoogleRequestLoading}
-          >
-            <Ionicons
-              name="logo-google"
-              size={22}
-              color={colors.buttonPrimaryText}
-              style={styles.googleIcon}
-            />
-            <Text style={styles.googleButtonText}>Sign in with Google</Text>
-          </TouchableOpacity>
-
           {resetCooldown > 0 ? (
             <Text style={styles.cooldownText}>
               Forgot Password? Try again in {Math.floor(resetCooldown / 60)}:
@@ -257,20 +217,6 @@ const LoginScreen = () => {
             title="Check Your Email"
             message={`If an account with that email exists, a password reset link has been sent.`}
             buttons={resetSuccessModalButtons}
-          />
-          <ActionModal
-            isVisible={isErrorModalVisible}
-            onClose={() => setErrorModalVisible(false)}
-            title="Sign-In Failed"
-            message={modalMessage}
-            buttons={[
-              {
-                text: "OK",
-                style: "primary",
-                onPress: () => setErrorModalVisible(false),
-                color: colors.alertNegative,
-              },
-            ]}
           />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -380,38 +326,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 8,
     textAlign: "center",
-  },
-  dividerContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 20,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.inputBorder,
-  },
-  dividerText: {
-    marginHorizontal: 10,
-    fontFamily: "Nunito_600SemiBold",
-    color: colors.textSecondary,
-  },
-  googleButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.buttonPrimaryBg,
-    borderRadius: 8,
-    paddingVertical: 14,
-    width: "100%",
-  },
-  googleIcon: {
-    marginRight: 12,
-  },
-  googleButtonText: {
-    color: colors.buttonPrimaryText,
-    fontSize: 16,
-    fontFamily: "Nunito_700Bold",
   },
 });
 
