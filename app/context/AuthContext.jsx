@@ -279,13 +279,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const deleteAccount = async (password) => {
-    if (!user) return { success: false, error: "No user is logged in." };
-    console.log(`DELETING ACCOUNT FOR: ${user.id}`);
-    logout();
-    return { success: true };
-  };
-
   const loginWithGoogle = async () => {
     const googleResponse = await promptAsync();
     if (googleResponse?.type === "success") {
