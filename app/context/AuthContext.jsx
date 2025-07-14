@@ -8,7 +8,6 @@ import React, {
 import * as SecureStore from "expo-secure-store";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
-import * as Notifications from "expo-notifications";
 import apiClient from "../services/apiClient";
 import {
   apiLogin,
