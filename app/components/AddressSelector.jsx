@@ -22,12 +22,20 @@ const AddressSelector = ({
   pickupBusiness,
   onUseCurrentGps,
   onEditAddress,
+  isBookingService = false, // New prop
 }) => {
   return (
     <View>
-      <Text style={styles.cardTitleCombined}>Delivery Options</Text>
+      <Text style={styles.cardTitleCombined}>{isBookingService ? "Service Options" : "Delivery Options"}</Text>
       <SegmentedControl
-        segments={[
+        segments={isBookingService ? [
+          { label: "Service at Home", value: "DELIVERY" },
+          {
+            label: "Service at Store",
+            value: "PICKUP",
+            disabled: !isPickupAvailable,
+          },
+        ] : [
           { label: "Deliver to Home", value: "DELIVERY" },
           {
             label: "Pick up at Store",
@@ -43,7 +51,7 @@ const AddressSelector = ({
         <>
           <View style={styles.addressCard}>
             <View style={styles.addressCardHeader}>
-              <Text style={styles.addressCardTitle}>Deliver to</Text>
+              <Text style={styles.addressCardTitle}>{isBookingService ? "Service at" : "Deliver to"}</Text>
               <TouchableOpacity onPress={onEditAddress}>
                 <Ionicons
                   name="pencil-outline"
@@ -125,7 +133,7 @@ const AddressSelector = ({
             />
             <TextInput
               style={styles.detailLocationInput}
-              placeholder="Add delivery notes (e.g., black gate)"
+              placeholder={isBookingService ? "Add service notes (e.g., pet behavior)" : "Add delivery notes (e.g., black gate)"}
               placeholderTextColor={colors.textSecondary}
               value={deliveryAddressDetail}
               onChangeText={setDeliveryAddressDetail}

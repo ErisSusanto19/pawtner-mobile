@@ -495,6 +495,7 @@ import AddressSelector from '../../components/AddressSelector';
                     await fetchUserLocation();
                   }}
                   onEditAddress={() => navigation.navigate("Profile", { screen: "EditProfileScreen" })}
+                  isBookingService={true}
                 />
                 <View style={styles.totalsContainerCombined}>
                   <View style={styles.totalRowCombined}>
